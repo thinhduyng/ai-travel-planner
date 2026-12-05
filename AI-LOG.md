@@ -27,3 +27,10 @@ Asked for: load the shared place data and add filtered search and place details.
 Kept: the Go catalog, search and HTTP handlers, fixture-based tests, and README instructions.
 Changed: independent review caught missing menu prices being treated as free, malformed opening hours qualifying candidates, inconsistent method errors, and incomplete HTTP assertions; the assistant added regression tests and fixed them.
 Rejected: nothing else. The assistant ran `make check`, including race and contract tests; the server was started against the supplied export.
+
+## 2026-12-05: deterministic validator foundations (PA#3)
+Tool: Claude Code.
+Asked for: trusted place and item lookup, opening-hour interval checks, and directed travel matrix loading and lookup.
+Kept: the assistant's Go implementation and tests, including a check against the published matrix.
+Changed: no human rewrites; lint caught test variables shadowing the built-in `min`. Independent review found that unsorted adjacent opening intervals were rejected; a regression test reproduced the error, and the assistant fixed both issues.
+Rejected: the original order-dependent interval scan. Targeted tests and `make check` passed after the fix; budget, weather and Save integration were outside scope.
