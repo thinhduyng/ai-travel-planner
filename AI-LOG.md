@@ -181,3 +181,10 @@ Asked for: make necessary changes after selecting the Gemini API for the model.
 Kept: the provider-neutral backend runner interface and existing safety boundaries; documented Gemini as the selected provider and recorded server-side key and privacy requirements for the teammate.
 Changed: no human rewrites recorded; no model adapter or API call was implemented. The actual model, transmitted data, spending cap and measured cost remain to be verified and documented when the runner is integrated.
 Rejected: adding a provider dependency, inventing model costs or claiming Gemini is connected. No live Gemini call was made.
+
+## 2026-12-05: PA3 verification follow-up (PA#3)
+Tool: Copilot.
+Asked for: validate the TypeScript DTOs, demo-account provisioning, Render throttling identity, live weather retrieval and two-account HTTP flows.
+Kept: the ephemeral TypeScript compile, disposable PostgreSQL provisioning check, direct two-account API flow and local live Open-Meteo validation. No production database was configured or touched.
+Changed: no application code. The initial PowerShell checks exposed a missing HTTP assembly, an accidental GET body, an incorrect expected profile status, and a trust-auth test database that bypassed the bad-password check; the harness was corrected and `make check` passed against a disposable SCRAM-authenticated database.
+Rejected: trusting forwarded-IP headers or claiming Render proxy behavior was verified without a deployed request. TypeScript, local provisioning/idempotency, live weather, the two-account lifecycle and the full local quality gate passed; deployed provisioning and proxy identity remain unverified.
