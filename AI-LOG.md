@@ -153,3 +153,17 @@ Asked for: review and fix the account-provisioning and login-rate-limit work if 
 Kept: the existing stdin provisioning and password-preservation implementation; targeted tests and live PostgreSQL TestLiveAccounts passed, including repeated provisioning without changing the original password.
 Changed: independent review found one client could fill all 4,096 limiter slots by rotating account IDs. A regression test failed before the assistant added a 16-active-account-entry limit per client, then passed; expiry and existing-pair access are covered. No human rewrites recorded. Full non-race go test ./... passed. make check passed lint, format and vet, but Windows ThreadSanitizer allocation error 87 blocked race execution; the quality gate remains incomplete.
 Rejected: trusting forwarded headers or adding a dependency. Provisioning command end-to-end, deployment, distributed throttling and proxy client identity were not verified; reverse-proxy address sharing is documented.
+
+## 2026-12-05: authenticated profile and agent HTTP boundary (PA#3)
+Tool: Copilot.
+Asked for: plan and implement persisted authenticated profile/interests and the first agent HTTP integration routes.
+Kept: session-derived `/v1/me`, profile interests persistence, documented injectable `agenthttp.Runner`, opaque participant aliases, trusted tool adapters and private draft-only candidate/schedule routes. The concrete teammate-owned runner is absent, so the routes return 503 until one is injected.
+Changed: no human rewrites recorded. A profile HTTP test caught omitted/null interests being accepted; the handler now rejects both. The first `make check` caught missing exported-symbol documentation and an unused test field; lint caught the issues and the assistant fixed them. Independent review caught schedules outside the requested trip window; a regression test reproduced it before the handler added Vietnam-local date/hour enforcement. A later full check caught a test setup that had accidentally made the unknown-alias case valid; the fixture was corrected. Final `make check` passed lint, format, vet, race-enabled Go tests and PA2 contract tests.
+Rejected: client-supplied identity, model-facing account IDs, automatic Save, and claiming the teammate's runner is connected. YAML syntax parsed, but full OpenAPI semantic validation and TypeScript compilation were not run (`tsc` unavailable); the optional PostgreSQL profile test skipped because `DATABASE_TEST_URL` is unset. Deployment and real runner/model integration remain unverified.
+
+## 2026-12-05: agent schedule serialization-conflict response (PA#3)
+Tool: Claude Code.
+Asked for: fix the reviewed concurrent schedule update returning HTTP 500 instead of 409.
+Kept: the existing draft handler's SQLSTATE 40001 mapping applied to the agent draft-error boundary, plus an authenticated schedule regression test checking HTTP 409 and the conflict error envelope.
+Changed: no human rewrites recorded. The new regression test reproduced HTTP 500 before the fix; the agent package tests and full non-race `go test ./... -count=1` (including contract tests) passed afterward. `make check` passed lint, formatting and vet, but Windows ThreadSanitizer allocation error 87 blocked race tests in cmd/server, agenthttp, drafts, grouphttp and server; its contract stage was not reached, so the required quality gate remains incomplete.
+Rejected: transaction retries, new dependencies, and unrelated changes; no live PostgreSQL concurrency test was run.

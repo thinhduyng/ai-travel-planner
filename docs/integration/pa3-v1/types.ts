@@ -22,3 +22,10 @@ export interface ConfirmCandidatesRequest { version: number; pinned_place_ids: s
 export interface UpdateScheduleRequest { version: number; stops: Stop[] }
 export interface SaveRequest { version: number }
 export interface APIError { error: { code: string; message: string; details: Violation[] } }
+export interface Profile { id: string; interests: string[] }
+export interface UpdateProfileRequest { interests: string[] }
+export interface TripRequest {
+  dates: string[]; daily_start: string; daily_end: string; start_place_id: string;
+}
+export interface AgentCandidatesRequest { trip: TripRequest }
+export interface AgentScheduleRequest { version: number; trip: TripRequest }
