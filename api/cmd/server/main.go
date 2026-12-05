@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
@@ -25,9 +26,20 @@ func main() {
 	if err != nil {
 		log.Fatalf("load place catalog: %v", err)
 	}
+	matrix, err := places.LoadTravelMatrix("../data/atp-data-export")
+	if err != nil {
+		log.Fatal("load travel matrix failed")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	opts, closeDB, err := backend(ctx, os.Getenv("DATABASE_URL"), os.Getenv("PUBLIC_ORIGIN"), catalog, matrix)
+	cancel()
+	if err != nil {
+		log.Fatalf("configure backend: %v", err)
+	}
+	defer closeDB()
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),
-		Handler:           server.New(server.Options{Catalog: catalog}),
+		Handler:           server.New(opts),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("listening on :%d", port)

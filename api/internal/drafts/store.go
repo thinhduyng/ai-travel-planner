@@ -1,0 +1,362 @@
+// Package drafts stores private drafts and published plans.
+package drafts
+
+import (
+	"context"
+	"database/sql"
+	_ "embed"
+	"encoding/json"
+	"errors"
+
+	"github.com/thinhduyng/ai-travel-planner/api/internal/groups"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
+)
+
+var (
+	// ErrNotFound indicates a missing resource.
+	ErrNotFound = errors.New("not found")
+	// ErrForbidden indicates an unauthorized actor.
+	ErrForbidden = errors.New("forbidden")
+	// ErrConflict indicates a stale version or invalid state.
+	ErrConflict = errors.New("conflict")
+	// ErrInvalid indicates invalid input.
+	ErrInvalid = errors.New("invalid input")
+	// ErrValidation indicates schedule violations.
+	ErrValidation = errors.New("invalid schedule")
+)
+
+//go:embed 001_drafts.sql
+var migration string
+
+// Validator checks trusted candidate IDs and schedules.
+type Validator interface {
+	Validate(context.Context, groups.Group, []planvalidation.Stop, []string, []string) planvalidation.Result
+	ValidCandidate(string) bool
+}
+
+// Store persists drafts and plans.
+type Store struct {
+	db        *sql.DB
+	validator Validator
+}
+
+// New creates a store for trusted actor IDs.
+func New(db *sql.DB, validator Validator) *Store { return &Store{db, validator} }
+
+// Draft is a private versioned draft.
+type Draft struct {
+	ID         string                `json:"id"`
+	GroupID    string                `json:"group_id"`
+	OwnerID    string                `json:"owner_id"`
+	State      string                `json:"state"`
+	Version    int64                 `json:"version"`
+	Candidates []string              `json:"candidates"`
+	Pinned     []string              `json:"pinned"`
+	Removed    []string              `json:"removed"`
+	Stops      []planvalidation.Stop `json:"stops"`
+	Result     planvalidation.Result `json:"result"`
+}
+
+// Plan is a published group plan.
+type Plan struct {
+	ID      string                `json:"id"`
+	DraftID string                `json:"draft_id"`
+	GroupID string                `json:"group_id"`
+	Version int64                 `json:"version"`
+	Stops   []planvalidation.Stop `json:"stops"`
+	Result  planvalidation.Result `json:"result"`
+}
+
+// Migrate applies only the drafts schema under an advisory lock.
+func Migrate(ctx context.Context, db *sql.DB) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err = tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(7063241001)`); err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, migration); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+func encode(v any) []byte { b, _ := json.Marshal(v); return b }
+
+// Create creates a private draft for a group member.
+func (s *Store) Create(ctx context.Context, id, groupID, actor string, candidates []string) (Draft, error) {
+	if id == "" || groupID == "" || actor == "" || s.validator == nil {
+		return Draft{}, ErrInvalid
+	}
+	seen := map[string]bool{}
+	for _, v := range candidates {
+		if v == "" || seen[v] || !s.validator.ValidCandidate(v) {
+			return Draft{}, ErrInvalid
+		}
+		seen[v] = true
+	}
+	if candidates == nil {
+		candidates = []string{}
+	}
+	d := Draft{ID: id, GroupID: groupID, OwnerID: actor, State: "candidates_pending", Version: 1, Candidates: candidates, Pinned: []string{}, Removed: []string{}, Stops: []planvalidation.Stop{}}
+	var exists bool
+	err := s.db.QueryRowContext(ctx, `INSERT INTO drafts (id,group_id,owner_id,state,version,candidates,pinned,removed,stops) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9 WHERE EXISTS (SELECT 1 FROM group_members WHERE group_id=$2 AND member_id=$3) ON CONFLICT DO NOTHING RETURNING true`, id, groupID, actor, d.State, d.Version, encode(d.Candidates), encode(d.Pinned), encode(d.Removed), encode(d.Stops)).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Draft{}, ErrForbidden
+	}
+	return d, err
+}
+
+type rowScanner interface{ Scan(...any) error }
+
+func scanDraft(r rowScanner) (Draft, error) {
+	var d Draft
+	var c, p, rm, st, result []byte
+	err := r.Scan(&d.ID, &d.GroupID, &d.OwnerID, &d.State, &d.Version, &c, &p, &rm, &st, &result)
+	if errors.Is(err, sql.ErrNoRows) {
+		return d, ErrNotFound
+	}
+	if err != nil {
+		return d, err
+	}
+	for _, v := range []struct {
+		b   []byte
+		out any
+	}{{c, &d.Candidates}, {p, &d.Pinned}, {rm, &d.Removed}, {st, &d.Stops}, {result, &d.Result}} {
+		if err = json.Unmarshal(v.b, v.out); err != nil {
+			return Draft{}, err
+		}
+	}
+	return d, nil
+}
+
+const draftColumns = `id,group_id,owner_id,state,version,candidates,pinned,removed,stops,result`
+
+// Get retrieves a private draft for its owner.
+func (s *Store) Get(ctx context.Context, id, actor string) (Draft, error) {
+	d, err := scanDraft(s.db.QueryRowContext(ctx, `SELECT `+draftColumns+` FROM drafts WHERE id=$1`, id))
+	if err != nil {
+		return d, err
+	}
+	if actor == "" || d.OwnerID != actor {
+		return Draft{}, ErrForbidden
+	}
+	var allowed bool
+	err = s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM group_members WHERE group_id=$1 AND member_id=$2)`, d.GroupID, actor).Scan(&allowed)
+	if err != nil {
+		return Draft{}, err
+	}
+	if !allowed {
+		return Draft{}, ErrForbidden
+	}
+	return d, nil
+}
+func (s *Store) locked(ctx context.Context, tx *sql.Tx, id, actor string) (Draft, groups.Group, error) {
+	d, err := scanDraft(tx.QueryRowContext(ctx, `SELECT `+draftColumns+` FROM drafts WHERE id=$1 FOR UPDATE`, id))
+	if err != nil {
+		return d, groups.Group{}, err
+	}
+	if actor == "" || actor != d.OwnerID {
+		return Draft{}, groups.Group{}, ErrForbidden
+	}
+	var g groups.Group
+	err = tx.QueryRowContext(ctx, `SELECT cap_vnd FROM groups WHERE id=$1 FOR UPDATE`, d.GroupID).Scan(&g.CapVND)
+	if err != nil {
+		return d, g, err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT member_id,cap_vnd FROM group_members WHERE group_id=$1 ORDER BY member_id FOR UPDATE`, d.GroupID)
+	if err != nil {
+		return d, g, err
+	}
+	defer func() { _ = rows.Close() }()
+	g.Members = map[string]*int64{}
+	for rows.Next() {
+		var id string
+		var limit sql.NullInt64
+		if err = rows.Scan(&id, &limit); err != nil {
+			return d, g, err
+		}
+		if limit.Valid {
+			v := limit.Int64
+			g.Members[id] = &v
+		} else {
+			g.Members[id] = nil
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return d, g, err
+	}
+	if _, ok := g.Members[actor]; !ok {
+		return d, g, ErrForbidden
+	}
+	return d, g, nil
+}
+
+// Confirm records the candidate selection.
+func (s *Store) Confirm(ctx context.Context, id, actor string, version int64, pinned, removed []string) (Draft, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+	if err != nil {
+		return Draft{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	d, _, err := s.locked(ctx, tx, id, actor)
+	if err != nil {
+		return Draft{}, err
+	}
+	if d.State != "candidates_pending" || d.Version != version {
+		return Draft{}, ErrConflict
+	}
+	allowed := map[string]bool{}
+	for _, v := range d.Candidates {
+		allowed[v] = true
+	}
+	seen := map[string]bool{}
+	for _, list := range [][]string{pinned, removed} {
+		for _, v := range list {
+			if !allowed[v] || seen[v] || s.validator == nil || !s.validator.ValidCandidate(v) {
+				return Draft{}, ErrInvalid
+			}
+			seen[v] = true
+		}
+	}
+	if pinned == nil {
+		pinned = []string{}
+	}
+	if removed == nil {
+		removed = []string{}
+	}
+	d.Pinned = pinned
+	d.Removed = removed
+	d.State = "schedule_pending"
+	d.Version++
+	_, err = tx.ExecContext(ctx, `UPDATE drafts SET pinned=$2,removed=$3,state=$4,version=$5 WHERE id=$1`, id, encode(pinned), encode(removed), d.State, d.Version)
+	if err != nil {
+		return Draft{}, err
+	}
+	if err = tx.Commit(); err != nil {
+		return Draft{}, err
+	}
+	return d, nil
+}
+
+// Update saves a reviewed schedule and its validation result.
+func (s *Store) Update(ctx context.Context, id, actor string, version int64, stops []planvalidation.Stop) (Draft, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+	if err != nil {
+		return Draft{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	d, g, err := s.locked(ctx, tx, id, actor)
+	if err != nil {
+		return Draft{}, err
+	}
+	if (d.State != "schedule_pending" && d.State != "review") || d.Version != version {
+		return Draft{}, ErrConflict
+	}
+	if s.validator == nil || len(stops) > 100 {
+		return Draft{}, ErrInvalid
+	}
+	stopsJSON, err := json.Marshal(stops)
+	if err != nil {
+		return Draft{}, ErrInvalid
+	}
+	d.Stops = stops
+	d.Result = s.validator.Validate(ctx, g, stops, d.Pinned, d.Removed)
+	d.State = "review"
+	d.Version++
+	_, err = tx.ExecContext(ctx, `UPDATE drafts SET stops=$2,state=$3,version=$4,result=$5 WHERE id=$1`, id, stopsJSON, d.State, d.Version, encode(d.Result))
+	if err != nil {
+		return Draft{}, err
+	}
+	if err = tx.Commit(); err != nil {
+		return Draft{}, err
+	}
+	return d, nil
+}
+
+// Save revalidates and publishes the requested draft version.
+func (s *Store) Save(ctx context.Context, id, actor string, version int64) (Plan, planvalidation.Result, error) {
+	for attempt := 0; ; attempt++ {
+		p, result, err := s.save(ctx, id, actor, version)
+		var pgErr interface{ SQLState() string }
+		if attempt >= 2 || !errors.As(err, &pgErr) || pgErr.SQLState() != "40001" {
+			return p, result, err
+		}
+	}
+}
+
+func (s *Store) save(ctx context.Context, id, actor string, version int64) (Plan, planvalidation.Result, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+	if err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	d, g, err := s.locked(ctx, tx, id, actor)
+	if err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	if d.Version != version {
+		return Plan{}, planvalidation.Result{}, ErrConflict
+	}
+	if d.State == "saved" {
+		p, err := scanPlan(tx.QueryRowContext(ctx, `SELECT id,draft_id,group_id,version,stops,result FROM draft_plans WHERE draft_id=$1`, id))
+		return p, p.Result, err
+	}
+	if d.State != "review" {
+		return Plan{}, planvalidation.Result{}, ErrConflict
+	}
+	if s.validator == nil {
+		return Plan{}, planvalidation.Result{}, ErrInvalid
+	}
+	result := s.validator.Validate(ctx, g, d.Stops, d.Pinned, d.Removed)
+	if len(result.Violations) > 0 {
+		return Plan{}, result, ErrValidation
+	}
+	p := Plan{ID: id, DraftID: id, GroupID: d.GroupID, Version: version, Stops: d.Stops, Result: result}
+	_, err = tx.ExecContext(ctx, `INSERT INTO draft_plans (id,draft_id,group_id,version,stops,result) VALUES ($1,$2,$3,$4,$5,$6)`, p.ID, p.DraftID, p.GroupID, p.Version, encode(p.Stops), encode(p.Result))
+	if err != nil {
+		return Plan{}, result, err
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE drafts SET state='saved' WHERE id=$1`, id)
+	if err != nil {
+		return Plan{}, result, err
+	}
+	if err = tx.Commit(); err != nil {
+		return Plan{}, result, err
+	}
+	return p, result, nil
+}
+func scanPlan(r rowScanner) (Plan, error) {
+	var p Plan
+	var st, re []byte
+	err := r.Scan(&p.ID, &p.DraftID, &p.GroupID, &p.Version, &st, &re)
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, ErrNotFound
+	}
+	if err != nil {
+		return p, err
+	}
+	if err = json.Unmarshal(st, &p.Stops); err != nil {
+		return Plan{}, err
+	}
+	err = json.Unmarshal(re, &p.Result)
+	return p, err
+}
+
+// GetPlan retrieves a published plan for a group member.
+func (s *Store) GetPlan(ctx context.Context, groupID, planID, actor string) (Plan, error) {
+	p, err := scanPlan(s.db.QueryRowContext(ctx, `SELECT id,draft_id,group_id,version,stops,result FROM draft_plans WHERE id=$1 AND group_id=$2`, planID, groupID))
+	if err != nil {
+		return p, err
+	}
+	var allowed bool
+	err = s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM group_members WHERE group_id=$1 AND member_id=$2)`, groupID, actor).Scan(&allowed)
+	if err != nil {
+		return Plan{}, err
+	}
+	if actor == "" || !allowed {
+		return Plan{}, ErrForbidden
+	}
+	return p, nil
+}
