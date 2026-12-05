@@ -34,3 +34,17 @@ Asked for: trusted place and item lookup, opening-hour interval checks, and dire
 Kept: the assistant's Go implementation and tests, including a check against the published matrix.
 Changed: no human rewrites; lint caught test variables shadowing the built-in `min`. Independent review found that unsorted adjacent opening intervals were rejected; a regression test reproduced the error, and the assistant fixed both issues.
 Rejected: the original order-dependent interval scan. Targeted tests and `make check` passed after the fix; budget, weather and Save integration were outside scope.
+
+## 2026-12-05: schedule checks (PA#3)
+Tool: Claude Code.
+Asked for: implement standalone place, item, opening-hours and travel-gap checks.
+Kept: deterministic checks and regression tests using the existing catalog and matrix.
+Changed: lint and formatting checks caught issues in the initial implementation. Review found travel-duration overflow and missing dependency handling; regression tests reproduced them and the assistant fixed both.
+Rejected: the original overflow-prone travel comparison. The assistant reported that `make check` passed, including race and contract tests; budget, weather and Save remain unimplemented.
+
+## 2026-12-05: group domain foundation (PA#3)
+Tool: Claude Code.
+Asked for: begin the group and Save work without publishing schedules before complete validation.
+Kept: standalone in-memory group and cap operations and tests; unset personal caps remain distinct from zero.
+Changed: no human rewrites. Authentication, durable storage, invitations and Save were deferred because their foundations are not present.
+Rejected: implementing evaluator spending rules without the published specification. Parallel checks encountered ThreadSanitizer allocation failures; the final `make check` passed after implementation.
