@@ -48,3 +48,10 @@ Asked for: begin the group and Save work without publishing schedules before com
 Kept: standalone in-memory group and cap operations and tests; unset personal caps remain distinct from zero.
 Changed: no human rewrites. Authentication, durable storage, invitations and Save were deferred because their foundations are not present.
 Rejected: implementing evaluator spending rules without the published specification. Parallel checks encountered ThreadSanitizer allocation failures; the final `make check` passed after implementation.
+
+## 2026-12-05: two-person PA3 delivery plan (PA#3)
+Tool: Claude Code.
+Asked for: divide PA3 work between two members and describe integration boundaries.
+Kept: a task plan with ownership, proposed interfaces, integration checkpoints, tests and submission requirements.
+Changed: the plan treats missing evaluation materials as team-authored work based on the user's clarification; compatibility with a lecturer evaluator is unverified.
+Rejected: assuming missing evaluator materials block all development.
