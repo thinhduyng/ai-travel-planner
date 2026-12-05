@@ -8,12 +8,14 @@ import (
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/api"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/itinerary"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planner"
 )
 
 // Options configures the server. A nil Planner means planner.Fake.
 type Options struct {
 	Planner planner.Planner
+	Catalog *places.Catalog
 }
 
 // New returns the API's HTTP handler.
@@ -22,6 +24,7 @@ func New(opts Options) http.Handler {
 		opts.Planner = planner.Fake{}
 	}
 	mux := http.NewServeMux()
+	places.Register(mux, opts.Catalog)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
