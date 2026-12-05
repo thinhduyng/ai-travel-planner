@@ -10,6 +10,21 @@ Use a same-origin HTTPS proxy for web and `/v1`. Send JSON with `Content-Type: a
 
 Login `POST /v1/sessions` takes `{id,password}` and returns **204 with no JSON body**. Logout `POST /v1/sessions/logout` also returns 204. A restart clears sessions. There is no `/me` endpoint yet: do not invent an actor from login input for authorization or guess session validity. Use the authenticated group/profile integration when available. Render 401 as sign-in required; 403 as denied. A write with missing/wrong Origin can return 403 before authentication.
 
+## Implemented groups and invitations
+
+| Method / path | Request | Response |
+|---|---|---|
+| `POST /v1/groups` | `{"total_cap_vnd":4000000}` | 201 Group; session actor is sole initial member |
+| `GET /v1/groups/{group_id}` | None | 200 Group; members only |
+| `PUT /v1/groups/{group_id}/cap` | `{"total_cap_vnd":4000000}` | 204; any member may update total cap |
+| `PUT /v1/groups/{group_id}/members/{member_id}/cap` | `{"cap_vnd":1000000}` | 204; session actor must equal member_id |
+| `POST /v1/groups/{group_id}/invites` | No body | 201 `{token,expires_at,redeem_path}`; members only |
+| `POST /v1/group-invites/{token}/join` | No body | 200 `{"group_id":"..."}` |
+
+Group response is `{id,total_cap_vnd,members:[{member_id,cap_vnd}]}`, sorted by member_id. New members have null personal cap, distinct from zero. Missing/null/negative cap inputs return 400; clearing a personal cap is not implemented. Bodies are bounded to 4 KiB and unknown fields rejected. Refetch Group after cap writes (204 has no JSON). Group creation does not accept an actor or initial membership list.
+
+Invitations expire after 24 hours and are single-use, including when redeemed by an existing member. Invalid/expired/replayed invitations return 400. Only a token hash is stored; token responses use Cache-Control no-store. `redeem_path` is an API POST path, not a browser page or GET-to-join link: the UI owns its share page, requires login and explicit join, and must not send tokens to a model or analytics. Avoid logging token-bearing paths in reverse-proxy access logs. Concurrent redemption has one winner; a failed membership insertion does not consume the token.
+
 ## Implemented workflow
 
 1. Obtain candidate place IDs from the agent-owned proposal step or existing place search. Creation does **not** invoke a model. `POST /v1/groups/{group_id}/drafts` takes `{candidate_place_ids:[...]}` and returns a private `Draft` with version 1 and `candidates_pending`.

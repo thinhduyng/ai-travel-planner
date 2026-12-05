@@ -10,6 +10,12 @@ export interface Draft {
   candidates: string[]; pinned: string[]; removed: string[]; stops: Stop[] | null; result: ValidationResult;
 }
 export interface Plan { id: string; draft_id: string; group_id: string; version: number; stops: Stop[]; result: ValidationResult }
+export interface GroupMember { member_id: string; cap_vnd: number | null }
+export interface Group { id: string; total_cap_vnd: number; members: GroupMember[] }
+export interface GroupCapRequest { total_cap_vnd: number }
+export interface PersonalCapRequest { cap_vnd: number }
+export interface Invitation { token: string; expires_at: string; redeem_path: string }
+export interface JoinResponse { group_id: string }
 export interface LoginRequest { id: string; password: string }
 export interface CreateDraftRequest { candidate_place_ids: string[] }
 export interface ConfirmCandidatesRequest { version: number; pinned_place_ids: string[]; removed_place_ids: string[] }

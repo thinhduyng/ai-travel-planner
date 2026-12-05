@@ -46,7 +46,7 @@ The runner owns request schema, candidate generation, warnings, tool logs and li
 
 ## Missing backend endpoints — do not assume available
 
-Group creation/read, cap updates, invitations/join, session profile `/me`, list groups/plans and provisioning are not exposed by this snapshot. Account/group repositories exist and test setup provisions directly. Backend owner supplies these separately; UI can use explicit fixture group/member IDs in development mocks, never as authenticated authorization. No cross-origin/CORS support, public registration, persisted user interests or participant subset exists.
+Group creation/read, cap updates and invitations/join are now implemented (see README and OpenAPI). Session profile `/me`, list groups/plans and account provisioning remain unavailable. Account repositories exist and test setup provisions directly. UI can retain returned group IDs; do not invent a groups-list endpoint or trust mock IDs for authorization. No cross-origin/CORS support, public registration, persisted user interests or participant subset exists.
 
 ## Integration acceptance
 

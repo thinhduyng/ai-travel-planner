@@ -132,3 +132,10 @@ Asked for: prepare the API contract and supporting artifacts for parallel teamma
 Kept: implemented-route OpenAPI snapshot, TypeScript DTOs, synthetic lifecycle fixtures, Go fixture compatibility test and parallel handoff under docs/integration/pa3-v1. Existing PA2 contracts were not modified.
 Changed: the assistant corrected an initial test fixture path after the test failed; nullable initial results and plaintext router errors are documented rather than concealed. No human rewrites recorded.
 Rejected: presenting pending group/profile or agent-generation endpoints as implemented. Fixture tests and the non-race Go suite passed; make check passed lint/format/vet but the new race test binary failed Windows ThreadSanitizer allocation error 87. OpenAPI validation and TypeScript compilation were not run; no dependency was added.
+
+## 2026-12-05: authenticated group and invitation APIs (PA#3)
+Tool: Claude Code.
+Asked for: plan and implement group management and invitation HTTP flows for parallel UI integration.
+Kept: session-derived group creation/read, self-only personal cap updates, member-authorized group cap updates, single-use 24-hour invites and join endpoints; runtime wiring, API snapshot and DTO updates.
+Changed: no human rewrites recorded. Lint caught a test assertion style issue; the assistant corrected it. Independent review found no confirmed defects. Live isolated PostgreSQL tests verify concurrent redemption and rollback of token consumption after a failed member insert.
+Rejected: client-supplied actors, membership lists or invitation expiry and cap clearing via null. Full non-race tests with local PostgreSQL and PA2 contract tests passed; make check passed lint/format/vet but failed Windows ThreadSanitizer allocation error 87. Deployment and OpenAPI/TypeScript validation were not exercised; no dependency was added.

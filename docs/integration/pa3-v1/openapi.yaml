@@ -8,6 +8,97 @@ servers:
 security:
   - session: []
 paths:
+  /v1/groups:
+    post:
+      operationId: createGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupCapRequest'}
+      responses:
+        '201':
+          description: Created group; authenticated creator is its sole member
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Group'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+    get:
+      operationId: getGroup
+      responses:
+        '200':
+          description: Current group snapshot; members only
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Group'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}/cap:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+    put:
+      operationId: updateGroupCap
+      description: Any current group member may update the total cap.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupCapRequest'}
+      responses:
+        '204': {description: Updated; no response body}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}/members/{member_id}/cap:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+      - {name: member_id, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: updatePersonalCap
+      description: Session actor must equal member_id. Clearing a cap to null is not supported.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [cap_vnd]
+              properties:
+                cap_vnd: {type: integer, format: int64, minimum: 0}
+      responses:
+        '204': {description: Updated own personal cap; no response body}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}/invites:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+    post:
+      operationId: createInvitation
+      description: Members only; send no body. Fixed 24-hour expiry, single use. Treat token as a secret, never log or send to a model.
+      responses:
+        '201':
+          description: Invitation; Cache-Control no-store
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Invitation'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/group-invites/{token}/join:
+    parameters:
+      - {name: token, in: path, required: true, schema: {type: string, minLength: 43, maxLength: 43}}
+    post:
+      operationId: redeemInvitation
+      description: Send no body. Session actor joins. Invalid, expired or already-consumed token returns 400; existing member also consumes a valid token.
+      responses:
+        '200':
+          description: Membership established
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [group_id]
+                properties:
+                  group_id: {type: string}
+        default: {$ref: '#/components/responses/Error'}
   /v1/sessions:
     post:
       operationId: login
@@ -170,6 +261,34 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/APIError'}
   schemas:
+    GroupCapRequest:
+      type: object
+      additionalProperties: false
+      required: [total_cap_vnd]
+      properties:
+        total_cap_vnd: {type: integer, format: int64, minimum: 0}
+    Group:
+      type: object
+      required: [id, total_cap_vnd, members]
+      properties:
+        id: {type: string}
+        total_cap_vnd: {type: integer, format: int64, minimum: 0}
+        members:
+          type: array
+          description: Sorted by member_id; null personal cap is unset, zero is set.
+          items:
+            type: object
+            required: [member_id, cap_vnd]
+            properties:
+              member_id: {type: string}
+              cap_vnd: {type: integer, format: int64, minimum: 0, nullable: true}
+    Invitation:
+      type: object
+      required: [token, expires_at, redeem_path]
+      properties:
+        token: {type: string}
+        expires_at: {type: string, format: date-time}
+        redeem_path: {type: string, description: Relative API POST path, not a frontend invitation page}
     Selection:
       type: object
       additionalProperties: false
