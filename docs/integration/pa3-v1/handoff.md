@@ -30,7 +30,7 @@ An agent route must run under `auth.Require`. Derive actor from request context,
 
 The backend exposes `GET /v1/me` and `PUT /v1/me/profile`; interests are stored by the authenticated account ID. The injectable `agenthttp.Runner` boundary is wired to `POST /v1/groups/{group_id}/agent/candidates` and `POST /v1/drafts/{draft_id}/agent/schedule`. The concrete teammate-owned runner is not present yet: server startup passes no runner, so both routes return 503 until one is injected. Candidate generation creates an owner-private draft; schedule generation requires a confirmed current version and only updates the private draft. Neither route calls Save.
 
-The concrete runner must implement this interface from `api/internal/agenthttp`:
+The selected model provider is Google Gemini. The teammate-owned runner must implement the provider adapter and the interface below; the existing backend boundary is provider-neutral and does not yet call Gemini. Keep the Gemini API key on the server, never in browser code, source, fixtures or logs. Record the actual model, request data sent to Google, cost per plan and spending cap in the README and AI-LOG once verified. Continue using opaque participant aliases; do not send credentials, names or account IDs to the model. The concrete runner must implement this interface from `api/internal/agenthttp`:
 
 ```go
 type Runner interface {

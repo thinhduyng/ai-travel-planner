@@ -398,7 +398,7 @@ components:
       properties:
         token: {type: string}
         expires_at: {type: string, format: date-time}
-        redeem_path: {type: string, description: Relative API POST path, not a frontend invitation page}
+        redeem_path: {type: string, description: 'Relative API POST path, not a frontend invitation page'}
     Selection:
       type: object
       additionalProperties: false

@@ -167,3 +167,17 @@ Asked for: fix the reviewed concurrent schedule update returning HTTP 500 instea
 Kept: the existing draft handler's SQLSTATE 40001 mapping applied to the agent draft-error boundary, plus an authenticated schedule regression test checking HTTP 409 and the conflict error envelope.
 Changed: no human rewrites recorded. The new regression test reproduced HTTP 500 before the fix; the agent package tests and full non-race `go test ./... -count=1` (including contract tests) passed afterward. `make check` passed lint, formatting and vet, but Windows ThreadSanitizer allocation error 87 blocked race tests in cmd/server, agenthttp, drafts, grouphttp and server; its contract stage was not reached, so the required quality gate remains incomplete.
 Rejected: transaction retries, new dependencies, and unrelated changes; no live PostgreSQL concurrency test was run.
+
+## 2026-12-05: parallel backend verification and integration schema (PA#3)
+Tool: Claude Code.
+Asked for: work on remaining backend tasks independently of the teammate's runner and UI.
+Kept: existing backend implementation; the full non-race Go suite and local PostgreSQL profile, draft, group HTTP and account tests passed.
+Changed: OpenAPI semantic validation using the existing Go dependency caught an unquoted comma in the invitation description; the assistant quoted it and validation passed. No human rewrites recorded. make check passed lint, formatting and vet but Windows ThreadSanitizer allocation error 87 blocked race tests; the quality gate remains incomplete.
+Rejected: installing a TypeScript compiler or adding dependencies without approval. TypeScript compilation, deployment, real runner integration and live weather were not exercised.
+
+## 2026-12-05: select Gemini for the model runner (PA#3)
+Tool: Claude Code.
+Asked for: make necessary changes after selecting the Gemini API for the model.
+Kept: the provider-neutral backend runner interface and existing safety boundaries; documented Gemini as the selected provider and recorded server-side key and privacy requirements for the teammate.
+Changed: no human rewrites recorded; no model adapter or API call was implemented. The actual model, transmitted data, spending cap and measured cost remain to be verified and documented when the runner is integrated.
+Rejected: adding a provider dependency, inventing model costs or claiming Gemini is connected. No live Gemini call was made.

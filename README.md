@@ -2,6 +2,8 @@
 
 Generates day-by-day travel itineraries with an LLM.
 
+The selected model provider is Google Gemini; its runner and backend integration are not yet implemented. The specific model, spending cap and measured cost per plan must be documented after implementation and verification. The provider key must remain server-side and out of source control and logs.
+
 ## Run the API
 
 ```bash
