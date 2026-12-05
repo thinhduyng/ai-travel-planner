@@ -7,6 +7,8 @@ import (
 	"net/http"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/api"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/itinerary"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planner"
@@ -16,6 +18,8 @@ import (
 type Options struct {
 	Planner planner.Planner
 	Catalog *places.Catalog
+	Auth    *authhttp.Handler
+	Drafts  *drafts.Handler
 }
 
 // New returns the API's HTTP handler.
@@ -25,6 +29,13 @@ func New(opts Options) http.Handler {
 	}
 	mux := http.NewServeMux()
 	places.Register(mux, opts.Catalog)
+	if opts.Auth != nil {
+		mux.HandleFunc("POST /v1/sessions", opts.Auth.Login)
+		mux.HandleFunc("POST /v1/sessions/logout", opts.Auth.Logout)
+	}
+	if opts.Auth != nil && opts.Drafts != nil {
+		opts.Drafts.Register(mux, opts.Auth)
+	}
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
