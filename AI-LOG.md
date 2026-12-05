@@ -13,3 +13,17 @@ Asked for: the Go API skeleton, CI, assistant rules and permissions, the contrac
 Kept: all of it: `CLAUDE.md`, `.claude/settings.json`, `Makefile`, `ci.yml`, `docs/contract/create-itinerary.*`, the 36 contract tests and the handler. Checked with `make check` locally and the 7 CI jobs. Lint (gosec, errcheck) caught two issues in its first draft (an unvalidated `PORT` written to the log, an unchecked `Body.Close`), and it fixed them before we committed.
 Changed: nothing.
 Rejected: nothing.
+
+## 2026-12-05: repair local quality-check environment (PA#3)
+Tool: Claude Code.
+Asked for: fix the local `make check` failure and install missing tools.
+Kept: MSYS2 UCRT64 GCC, Go cgo configuration, user PATH update, and LF checkout line endings for tracked Go files.
+Changed: the initial compiler configuration alone failed because GCC's companion tools were not on PATH; adding the UCRT64 bin directory fixed the race-enabled build.
+Rejected: skipping race tests; `make check` passed with lint, formatting, vet, race-enabled unit tests, and contract tests after the environment fix.
+
+## 2026-12-05: shared place search (PA#3)
+Tool: Claude Code.
+Asked for: load the shared place data and add filtered search and place details.
+Kept: the Go catalog, search and HTTP handlers, fixture-based tests, and README instructions.
+Changed: independent review caught missing menu prices being treated as free, malformed opening hours qualifying candidates, inconsistent method errors, and incomplete HTTP assertions; the assistant added regression tests and fixed them.
+Rejected: nothing else. The assistant ran `make check`, including race and contract tests; the server was started against the supplied export.

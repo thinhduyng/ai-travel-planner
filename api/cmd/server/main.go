@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/server"
 )
 
@@ -20,9 +21,13 @@ func main() {
 		}
 		port = p
 	}
+	catalog, err := places.Load("../data/atp-data-export")
+	if err != nil {
+		log.Fatalf("load place catalog: %v", err)
+	}
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),
-		Handler:           server.New(server.Options{}),
+		Handler:           server.New(server.Options{Catalog: catalog}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("listening on :%d", port)
