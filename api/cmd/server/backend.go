@@ -10,6 +10,7 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/database"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/grouphttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/groupstore"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
@@ -54,6 +55,7 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 		return weather.Fetch(ctx, client, place.Lat, place.Lon, time.Now())
 	}}
 	opts.Auth = auth
+	opts.Groups = grouphttp.New(groupstore.New(db))
 	opts.Drafts = drafts.NewHandler(drafts.New(db, validator))
 	return opts, closeDB, nil
 }

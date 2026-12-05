@@ -9,6 +9,7 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/api"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/grouphttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/itinerary"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planner"
@@ -20,6 +21,7 @@ type Options struct {
 	Catalog *places.Catalog
 	Auth    *authhttp.Handler
 	Drafts  *drafts.Handler
+	Groups  *grouphttp.Handler
 }
 
 // New returns the API's HTTP handler.
@@ -32,6 +34,9 @@ func New(opts Options) http.Handler {
 	if opts.Auth != nil {
 		mux.HandleFunc("POST /v1/sessions", opts.Auth.Login)
 		mux.HandleFunc("POST /v1/sessions/logout", opts.Auth.Logout)
+	}
+	if opts.Auth != nil && opts.Groups != nil {
+		opts.Groups.Register(mux, opts.Auth)
 	}
 	if opts.Auth != nil && opts.Drafts != nil {
 		opts.Drafts.Register(mux, opts.Auth)
