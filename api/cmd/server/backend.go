@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/accounts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/database"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
@@ -14,8 +15,11 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/groupstore"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/profilehttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/profiles"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/server"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/sessions"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/spending"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/weather"
 )
 
@@ -38,7 +42,7 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 		closeDB()
 		return opts, noop, err
 	}
-	err = database.Migrate(ctx, db, []database.Migration{{Name: "001_accounts", SQL: accounts.Migration}, {Name: "002_groups", SQL: groupstore.Migration}, {Name: "003_invitations", SQL: groupstore.InvitationMigration}})
+	err = database.Migrate(ctx, db, []database.Migration{{Name: "001_accounts", SQL: accounts.Migration}, {Name: "002_groups", SQL: groupstore.Migration}, {Name: "003_invitations", SQL: groupstore.InvitationMigration}, {Name: "004_account_profiles", SQL: profiles.Migration}})
 	if err == nil {
 		err = drafts.Migrate(ctx, db)
 	}
@@ -55,7 +59,18 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 		return weather.Fetch(ctx, client, place.Lat, place.Lon, time.Now())
 	}}
 	opts.Auth = auth
-	opts.Groups = grouphttp.New(groupstore.New(db))
-	opts.Drafts = drafts.NewHandler(drafts.New(db, validator))
+	groupStore := groupstore.New(db)
+	profileStore := profiles.New(db)
+	draftStore := drafts.New(db, validator)
+	opts.Groups = grouphttp.New(groupStore)
+	opts.Profile = profilehttp.New(profileStore)
+	opts.Drafts = drafts.NewHandler(draftStore)
+	opts.Agent = agenthttp.NewHandler(
+		groupStore, draftStore, profileStore, catalog, matrix, validator, validator.Weather,
+		func(members map[string]*int64, selections []spending.Selection) (spending.Result, error) {
+			return spending.Calculate(catalog, nil, members, selections)
+		},
+		nil,
+	)
 	return opts, closeDB, nil
 }
