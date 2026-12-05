@@ -104,3 +104,10 @@ Asked for: add PostgreSQL-backed group and cap operations.
 Kept: internal repository, migration and isolated PostgreSQL tests; no HTTP routes or invitations were added.
 Changed: lint caught two issues in the earlier HTTP session code; the assistant corrected them. Independent review found no confirmed group-store defects.
 Rejected: exposing group operations without authenticated wiring. Local PostgreSQL group tests and the ordinary Go suite passed; make check passed lint but stopped at existing CRLF formatting issues.
+
+## 2026-12-05: invitation and validation foundations (PA#3)
+Tool: Claude Code.
+Asked for: continue backend and safety implementation.
+Kept: invitation storage and standalone spending and weather checks with tests; none is wired to HTTP or Save.
+Changed: lint caught a spending parameter shadowing a built-in; the assistant renamed it. Review noted Save integration is missing and invitation concurrency and rollback tests are absent.
+Rejected: treating standalone checks as complete Save validation. The ordinary Go suite and lint passed; make check stopped at formatting differences in existing files. Race checks were not verified.
