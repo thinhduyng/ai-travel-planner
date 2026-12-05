@@ -1,0 +1,36 @@
+# PA3 backend integration boundary v1
+
+Status: implemented-route snapshot for parallel integration, not a lecturer contract. This does not replace or modify `docs/contract/` or PA2 `POST /v1/itineraries`.
+
+Artifacts: [OpenAPI](openapi.yaml), [TypeScript DTOs](types.ts), [lifecycle fixtures](fixtures.json), [parallel handoff](handoff.md). Version `pa3-integration-v1` identifies these artifacts; it is not a URL prefix or HTTP header. Coordinate additive/breaking changes with both owners and update fixtures/tests together.
+
+## Browser transport
+
+Use a same-origin HTTPS proxy for web and `/v1`. Send JSON with `Content-Type: application/json` and `credentials: 'same-origin'` (the fetch default). Session cookies are HttpOnly, Secure, SameSite=Strict, Path `/`; JavaScript must not read/store a session token. Login and all writes require the exact configured `Origin`. Do not set Origin in browser code: the browser supplies it. Cross-origin development/CORS is not implemented; proxy API requests rather than weakening cookies.
+
+Login `POST /v1/sessions` takes `{id,password}` and returns **204 with no JSON body**. Logout `POST /v1/sessions/logout` also returns 204. A restart clears sessions. There is no `/me` endpoint yet: do not invent an actor from login input for authorization or guess session validity. Use the authenticated group/profile integration when available. Render 401 as sign-in required; 403 as denied. A write with missing/wrong Origin can return 403 before authentication.
+
+## Implemented workflow
+
+1. Obtain candidate place IDs from the agent-owned proposal step or existing place search. Creation does **not** invoke a model. `POST /v1/groups/{group_id}/drafts` takes `{candidate_place_ids:[...]}` and returns a private `Draft` with version 1 and `candidates_pending`.
+2. Display candidates. `POST /v1/drafts/{id}/candidates/confirm` takes `{version,pinned_place_ids,removed_place_ids}`. IDs must belong to the draft candidates, cannot be duplicated or in both lists. Returns version 2, `schedule_pending`.
+3. Only after successful confirmation, ask the agent to construct the schedule. `PUT /v1/drafts/{id}/schedule` takes `{version,stops}`. Returns version 3, `review`, with server-computed result. This endpoint **persists invalid schedules privately** and can return 200 with violations. Do not interpret 200 as safe to publish.
+4. User reviews/edits. Each PUT uses the last returned version and increments it, including invalid edits. Save only on an explicit user action: `POST /v1/drafts/{id}/save` with `{version}`. 200 returns `Plan`; 422 returns named violations and publishes nothing. Save uses the stored schedule, not a schedule in the Save request.
+5. A published plan is available at `GET /v1/groups/{group_id}/plans/{plan_id}` to current members. Currently `plan_id == draft_id`; use the returned `Plan.id`, not that implementation detail. Repeated same-version Save returns the same Plan; Save does not increment the version. Saved drafts cannot be edited.
+
+GET `/v1/drafts/{id}` remains owner-only even after Save; use the group-plan route for shared reads. Before Save, group-plan GET returns 404. There is no plan-list endpoint. 409 means stale version, wrong lifecycle or a transaction conflict: refetch the owner draft and ask the user to reconcile; do not blindly retry an edit or auto-Save. A duplicate Save of a published version returns its original validation snapshot, not a new weather/cap assessment.
+
+## Data and validation
+
+- Stop timestamps are RFC3339 with offsets; use Vietnam `+07:00` or UTC. Opening hours are evaluated in Vietnam time. No client prices or totals are accepted. JSON unknown request fields/trailing values are rejected. Maximum draft request body: 256 KiB; maximum stops: 100. Quantities are positive integer int64 values. Keep timestamps, versions and money within JavaScript-safe ranges; the wire uses Go int64 integers and does not enforce the JavaScript safe-integer maximum.
+- All current group members participate at each stop: every member needs a selected item; paid-admission places require a selected catalog item of kind `ticket` for each member. Do not add the displayed ticket price again. Invalid item/place relationships and unknown members fail validation. The current backend does not support a participant subset or ticket eligibility by age/residency.
+- Each member's cost must fit the lowest **set personal cap**; group total must fit its separate group cap. Unset personal cap is unlimited; zero is set. Do not reuse `spending.Result.GroupExceeded` as the final cap verdict: its earlier provisional semantics differ. Use `planvalidation.Service.Validate`.
+- Draft Result before any schedule PUT is currently `{member_vnd:null,total_vnd:0,violations:null}`. After a normal validation run, `member_vnd` is an object and `violations` an array. The DTOs deliberately model both; normalize null to empty in the UI. Error `details` is always an array.
+- Violation: `{rule,stop_index,member_id?}`. Stop index is zero-based, `-1` means plan-wide. Rule values currently include `schema`, `place`, `opening_hours`, `travel_data`, `travel`, `spending`, `price_data`, `member_selection`, `admission`, `personal_cap`, `group_cap`, `forecast`, `rain`, `weather_data`, `pinned`, `removed`. UI must tolerate new rules and show a safe generic label; there is no per-violation message on the wire.
+- Weather is trusted server data. Outdoor/mixed stops require coverage inside the seven-day forecast window. Missing/unavailable required forecasts reject Save. Outside that window the current rain rule does not assert future safety. Forecast requests send only public catalog coordinates to Open-Meteo. Final Save validation also bounds visits to 24h and their starts to now through one year ahead.
+
+## Errors and route availability
+
+Known session/draft error envelope: `{"error":{"code":"...","message":"...","details":[]}}`. Draft codes: `invalid_request` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `validation_failed` (422), `internal_error` (500). Place routes use uppercase codes. Never branch on message text. Unknown paths/methods can use Go router plaintext 404/405; error parsing must tolerate non-JSON responses. Session/draft routes are absent if backend auth configuration is disabled, not a promise that every 404 means a missing draft.
+
+Public search is unchanged: GET `/v1/places` returns `{places:[...]}` and GET `/v1/places/{id}` returns `{place,menu}`. Optional search filters: `category`, `district`, `price_level` (1–4), paired `weekday` (`mon`–`sun`) and `time` (`HH:MM` Vietnam time). Details may include places unsuitable for agent candidates; the agent must exclude missing ticket price, hours or menu. Catalog models remain defined in `api/internal/places/catalog.go`; this snapshot schema covers session/draft integration only.

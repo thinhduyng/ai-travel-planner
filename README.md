@@ -30,6 +30,10 @@ cd api
 DATABASE_TEST_URL='postgres://travel_demo:travel_demo_password@127.0.0.1:55432/travel_demo?sslmode=disable' go test ./internal/database -run TestOpenLivePostgres -v
 ```
 
+## Agent/UI integration
+
+The versioned implemented-route snapshot, OpenAPI schema, TypeScript DTOs, synthetic fixtures and parallel ownership handoff are in [`docs/integration/pa3-v1/`](docs/integration/pa3-v1/README.md). It distinguishes available routes from pending group/profile and agent-generation endpoints. Fixture compatibility is tested in `api/internal/integrationcontract/`.
+
 ## Authenticated drafts and explicit Save
 
 Set `DATABASE_URL` and `PUBLIC_ORIGIN` in the server process environment to enable the authenticated routes. `PUBLIC_ORIGIN` is the exact HTTPS origin, e.g. `https://planner.example.com` (no trailing slash). Both must be set together; leaving both unset preserves the offline PA2 server. Startup applies versioned account/group migrations and the draft schema. Existing manually-created tables must be reconciled with the migration ledger before enabling startup migrations; never drop application data to resolve a conflict.

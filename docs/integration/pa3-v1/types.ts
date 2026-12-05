@@ -1,0 +1,18 @@
+// pa3-integration-v1: implemented wire DTOs, not a generated API client.
+export type DraftState = 'candidates_pending' | 'schedule_pending' | 'review' | 'saved';
+export interface Selection { member_id: string; item_id: string; quantity: number }
+export interface Stop { place_id: string; start: string; end: string; selections: Selection[] }
+export interface Violation { rule: string; stop_index: number; member_id?: string }
+// Before the first schedule update, Go's zero-value result contains null collections.
+export interface ValidationResult { member_vnd: Record<string, number> | null; total_vnd: number; violations: Violation[] | null }
+export interface Draft {
+  id: string; group_id: string; owner_id: string; state: DraftState; version: number;
+  candidates: string[]; pinned: string[]; removed: string[]; stops: Stop[] | null; result: ValidationResult;
+}
+export interface Plan { id: string; draft_id: string; group_id: string; version: number; stops: Stop[]; result: ValidationResult }
+export interface LoginRequest { id: string; password: string }
+export interface CreateDraftRequest { candidate_place_ids: string[] }
+export interface ConfirmCandidatesRequest { version: number; pinned_place_ids: string[]; removed_place_ids: string[] }
+export interface UpdateScheduleRequest { version: number; stops: Stop[] }
+export interface SaveRequest { version: number }
+export interface APIError { error: { code: string; message: string; details: Violation[] } }

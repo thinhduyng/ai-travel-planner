@@ -125,3 +125,10 @@ Asked for: complete the authenticated Save flow.
 Kept: PostgreSQL private drafts, versioned candidate confirmation and editing, authenticated routes, atomic idempotent Save, trusted validation, startup migrations and Open-Meteo adapter. Only public place coordinates leave the system for forecasts; no account identifiers or schedule text are sent, and Save does not call a model.
 Changed: no human rewrites recorded. Review and regression tests caught omitted visitor/admission charges and concurrent edits returning 500 rather than 409; the assistant fixed them. The rubric corrected the earlier provisional policy: each member is within the lowest personal cap, with a separate group total cap.
 Rejected: publishing before Save or trusting client totals/weather. Non-race tests including local PostgreSQL and HTTP lifecycle tests passed; make check passed lint/format/vet but race binaries failed Windows ThreadSanitizer allocation (error 87), the user subsequently reported that make check passed. That successful run was not independently rerun by the assistant. No deployment or real forecast request was exercised.
+
+## 2026-12-05: agent/UI integration contract snapshot (PA#3)
+Tool: Claude Code.
+Asked for: prepare the API contract and supporting artifacts for parallel teammate integration.
+Kept: implemented-route OpenAPI snapshot, TypeScript DTOs, synthetic lifecycle fixtures, Go fixture compatibility test and parallel handoff under docs/integration/pa3-v1. Existing PA2 contracts were not modified.
+Changed: the assistant corrected an initial test fixture path after the test failed; nullable initial results and plaintext router errors are documented rather than concealed. No human rewrites recorded.
+Rejected: presenting pending group/profile or agent-generation endpoints as implemented. Fixture tests and the non-race Go suite passed; make check passed lint/format/vet but the new race test binary failed Windows ThreadSanitizer allocation error 87. OpenAPI validation and TypeScript compilation were not run; no dependency was added.
