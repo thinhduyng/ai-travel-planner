@@ -97,3 +97,10 @@ Asked for: implement and test secure HTTP login, logout and session identity mid
 Kept: isolated handlers with server-side identity, secure cookies and origin checks; server wiring and rate limiting remain unfinished.
 Changed: no human rewrites recorded; independent security review found no high-confidence high or medium issues.
 Rejected: exposing provider errors. Focused and non-race Go tests and vet passed according to the implementing agent; make check did not pass and race checks could not start due to ThreadSanitizer allocation.
+
+## 2026-12-05: persistent group foundation (PA#3)
+Tool: Claude Code.
+Asked for: add PostgreSQL-backed group and cap operations.
+Kept: internal repository, migration and isolated PostgreSQL tests; no HTTP routes or invitations were added.
+Changed: lint caught two issues in the earlier HTTP session code; the assistant corrected them. Independent review found no confirmed group-store defects.
+Rejected: exposing group operations without authenticated wiring. Local PostgreSQL group tests and the ordinary Go suite passed; make check passed lint but stopped at existing CRLF formatting issues.

@@ -20,6 +20,7 @@ type Verifier interface {
 	Verify(context.Context, string, string) (string, error)
 }
 
+// Handler provides session authentication over HTTP.
 type Handler struct {
 	verifier Verifier
 	sessions *sessions.Store

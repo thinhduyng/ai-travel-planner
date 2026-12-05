@@ -41,7 +41,7 @@ func TestLoginAndSession(t *testing.T) {
 	}
 	login := http.HandlerFunc(h.Login)
 	logout := http.HandlerFunc(h.Logout)
-	protected := h.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(Actor(r.Context()))) }))
+	protected := h.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(Actor(r.Context()))) }))
 	good := `{"id":"alice","password":"correct password"}`
 	for _, tc := range []struct {
 		body, origin string
