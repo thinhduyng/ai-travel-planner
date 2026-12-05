@@ -118,3 +118,10 @@ Asked for: fix the `make check` command.
 Kept: the existing Go formatting check and CI behavior.
 Changed: the local check identified CRLF checkout line endings caused by `core.autocrlf=true`; `.gitattributes` now pins Go files to LF, and `make fmt` normalized the checkout. `make check` passed.
 Rejected: skipping or weakening the formatting check; it caught a line-ending mismatch, not Go formatting errors.
+
+## 2026-12-05: authenticated private draft and Save flow (PA#3)
+Tool: Claude Code.
+Asked for: complete the authenticated Save flow.
+Kept: PostgreSQL private drafts, versioned candidate confirmation and editing, authenticated routes, atomic idempotent Save, trusted validation, startup migrations and Open-Meteo adapter. Only public place coordinates leave the system for forecasts; no account identifiers or schedule text are sent, and Save does not call a model.
+Changed: no human rewrites recorded. Review and regression tests caught omitted visitor/admission charges and concurrent edits returning 500 rather than 409; the assistant fixed them. The rubric corrected the earlier provisional policy: each member is within the lowest personal cap, with a separate group total cap.
+Rejected: publishing before Save or trusting client totals/weather. Non-race tests including local PostgreSQL and HTTP lifecycle tests passed; make check passed lint/format/vet but race binaries failed Windows ThreadSanitizer allocation (error 87), the user subsequently reported that make check passed. That successful run was not independently rerun by the assistant. No deployment or real forecast request was exercised.
