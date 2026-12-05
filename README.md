@@ -55,6 +55,29 @@ Use IDs from the actual catalog, not the illustrative IDs above. Creation consum
 
 Spending uses menu item prices only (including admission where represented by the menu), each member is limited by the lowest set personal cap, and total spending by the group cap. Unset personal caps do not contribute a limit; zero is a real cap. Outdoor/mixed stops require trusted hourly coverage inside the seven-day window; provider failure rejects Save rather than skipping rain validation. The server sends only public catalog coordinates to Open-Meteo to obtain rain probabilities, never account identifiers, credentials or schedule text. No model is called by Save.
 
+## Provision four demonstration accounts
+
+The operator-only provisioning command reads a JSON array from standard input and uses `DATABASE_URL`. Supply exactly four unique account IDs and four distinct passwords of at least 12 characters. Keep this input in a secret manager or a protected file outside the repository; never put demo passwords in source, shell arguments, CI logs or committed fixtures.
+
+```json
+[
+  {"id":"demo-one","password":"<unique secret, 12+ characters>"},
+  {"id":"demo-two","password":"<unique secret, 12+ characters>"},
+  {"id":"demo-three","password":"<unique secret, 12+ characters>"},
+  {"id":"demo-four","password":"<unique secret, 12+ characters>"}
+]
+```
+
+Run from `api/` after setting `DATABASE_URL`:
+
+```bash
+go run ./cmd/provision-demo-accounts < /secure/path/demo-accounts.json
+```
+
+The command applies the account migration if needed, creates missing accounts, and leaves existing credentials unchanged. It prints only the number of accounts created. If provisioning stops partway through, rerun it with the same input to finish safely.
+
+Login allows five validly-shaped attempts per client-address/account pair per 15-minute window. A successful login clears that pair's counter; blocked requests return `429` with `Retry-After`. Each client address may occupy at most 16 active account entries, so rotating account IDs cannot fill the shared 4,096-entry table from one address. The limiter is in memory and resets on process restart; it uses the connection address and does not trust forwarded-IP headers. Behind a reverse proxy, users sharing a proxy address share this capacity; verify this on Render before deployment. It is not a distributed or account-wide brute-force defense.
+
 Run database-backed draft tests with `DATABASE_TEST_URL` pointing to the local demo database. Tests create isolated schemas and remove only those test schemas.
 
 ## Checks (same commands as CI)

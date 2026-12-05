@@ -139,3 +139,17 @@ Asked for: plan and implement group management and invitation HTTP flows for par
 Kept: session-derived group creation/read, self-only personal cap updates, member-authorized group cap updates, single-use 24-hour invites and join endpoints; runtime wiring, API snapshot and DTO updates.
 Changed: no human rewrites recorded. Lint caught a test assertion style issue; the assistant corrected it. Independent review found no confirmed defects. Live isolated PostgreSQL tests verify concurrent redemption and rollback of token consumption after a failed member insert.
 Rejected: client-supplied actors, membership lists or invitation expiry and cap clearing via null. Full non-race tests with local PostgreSQL and PA2 contract tests passed; make check passed lint/format/vet but failed Windows ThreadSanitizer allocation error 87. Deployment and OpenAPI/TypeScript validation were not exercised; no dependency was added.
+
+## 2026-12-05: demo-account provisioning and login rate limits (PA#3)
+Tool: Copilot.
+Asked for: correct the backend status plans and implement repeatable provisioning for four demo accounts plus login throttling.
+Kept: an operator-only stdin JSON command that creates missing accounts without replacing existing password hashes, and a bounded in-memory per-client/account limit of five attempts per 15 minutes. Focused tests cover input validation, partial retries, expiry, reset, capacity and concurrency.
+Changed: the first successful-login reset test attempted login after the limit was already exhausted; the test caught the incorrect setup with a 429, so the case now verifies reset while still under the limit. The final `make check` passed lint, format, vet, race-enabled unit tests and PA2 contract tests.
+Rejected: password defaults or secrets in source, shell arguments or logs; resetting existing credentials; trusting forwarded-IP headers; adding a dependency. Render deployment and live database provisioning were not exercised.
+
+## 2026-12-05: review demo provisioning and login throttling (PA#3)
+Tool: Claude Code.
+Asked for: review and fix the account-provisioning and login-rate-limit work if needed.
+Kept: the existing stdin provisioning and password-preservation implementation; targeted tests and live PostgreSQL TestLiveAccounts passed, including repeated provisioning without changing the original password.
+Changed: independent review found one client could fill all 4,096 limiter slots by rotating account IDs. A regression test failed before the assistant added a 16-active-account-entry limit per client, then passed; expiry and existing-pair access are covered. No human rewrites recorded. Full non-race go test ./... passed. make check passed lint, format and vet, but Windows ThreadSanitizer allocation error 87 blocked race execution; the quality gate remains incomplete.
+Rejected: trusting forwarded headers or adding a dependency. Provisioning command end-to-end, deployment, distributed throttling and proxy client identity were not verified; reverse-proxy address sharing is documented.
