@@ -6,12 +6,16 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
+
 	"github.com/thinhduyng/ai-travel-planner/api/internal/api"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/grouphttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/itinerary"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planner"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/profilehttp"
 )
 
 // Options configures the server. A nil Planner means planner.Fake.
@@ -20,6 +24,9 @@ type Options struct {
 	Catalog *places.Catalog
 	Auth    *authhttp.Handler
 	Drafts  *drafts.Handler
+	Groups  *grouphttp.Handler
+	Profile *profilehttp.Handler
+	Agent   *agenthttp.Handler
 }
 
 // New returns the API's HTTP handler.
@@ -28,10 +35,21 @@ func New(opts Options) http.Handler {
 		opts.Planner = planner.Fake{}
 	}
 	mux := http.NewServeMux()
+	if opts.Auth != nil && opts.Profile != nil {
+		mux.Handle("GET /v1/me", opts.Auth.Require(http.HandlerFunc(opts.Profile.Me)))
+		mux.Handle("PUT /v1/me/profile", opts.Auth.Require(http.HandlerFunc(opts.Profile.UpdateProfile)))
+	}
+	if opts.Auth != nil && opts.Agent != nil {
+		mux.Handle("POST /v1/groups/{group_id}/agent/candidates", opts.Auth.Require(http.HandlerFunc(opts.Agent.Candidates)))
+		mux.Handle("POST /v1/drafts/{draft_id}/agent/schedule", opts.Auth.Require(http.HandlerFunc(opts.Agent.GenerateSchedule)))
+	}
 	places.Register(mux, opts.Catalog)
 	if opts.Auth != nil {
 		mux.HandleFunc("POST /v1/sessions", opts.Auth.Login)
 		mux.HandleFunc("POST /v1/sessions/logout", opts.Auth.Logout)
+	}
+	if opts.Auth != nil && opts.Groups != nil {
+		opts.Groups.Register(mux, opts.Auth)
 	}
 	if opts.Auth != nil && opts.Drafts != nil {
 		opts.Drafts.Register(mux, opts.Auth)

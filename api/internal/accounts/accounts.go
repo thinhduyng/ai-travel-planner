@@ -102,6 +102,29 @@ func (s *Store) Create(ctx context.Context, id, password string) error {
 	return err
 }
 
+// CreateIfMissing provisions an account without replacing an existing password.
+func (s *Store) CreateIfMissing(ctx context.Context, id, password string) (bool, error) {
+	if !validID(id) || !validPassword(password) {
+		return false, ErrInvalidInput
+	}
+	hash, err := hashPassword(password)
+	if err != nil {
+		return false, err
+	}
+	result, err := s.db.ExecContext(ctx, "INSERT INTO accounts (id, password_hash) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", id, hash)
+	if err != nil {
+		return false, err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	if rows > 1 {
+		return false, errors.New("account provisioning affected multiple rows")
+	}
+	return rows == 1, nil
+}
+
 // Verify returns the trusted account ID on success and generic errors for invalid credentials.
 func (s *Store) Verify(ctx context.Context, id, password string) (string, error) {
 	if !validID(id) || !validPassword(password) {

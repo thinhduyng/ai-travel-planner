@@ -8,6 +8,124 @@ servers:
 security:
   - session: []
 paths:
+  /v1/me:
+    get:
+      operationId: getCurrentProfile
+      description: Returns the account identified by the authenticated session and its persisted interests.
+      responses:
+        '200':
+          description: Current authenticated profile; Cache-Control no-store
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/me/profile:
+    put:
+      operationId: updateCurrentProfile
+      description: Replaces interests for the authenticated session actor; client identity fields are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateProfileRequest'}
+      responses:
+        '200':
+          description: Updated current profile; Cache-Control no-store
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups:
+    post:
+      operationId: createGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupCapRequest'}
+      responses:
+        '201':
+          description: Created group; authenticated creator is its sole member
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Group'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+    get:
+      operationId: getGroup
+      responses:
+        '200':
+          description: Current group snapshot; members only
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Group'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}/cap:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+    put:
+      operationId: updateGroupCap
+      description: Any current group member may update the total cap.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupCapRequest'}
+      responses:
+        '204': {description: Updated; no response body}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}/members/{member_id}/cap:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+      - {name: member_id, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: updatePersonalCap
+      description: Session actor must equal member_id. Clearing a cap to null is not supported.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [cap_vnd]
+              properties:
+                cap_vnd: {type: integer, format: int64, minimum: 0}
+      responses:
+        '204': {description: Updated own personal cap; no response body}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}/invites:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+    post:
+      operationId: createInvitation
+      description: Members only; send no body. Fixed 24-hour expiry, single use. Treat token as a secret, never log or send to a model.
+      responses:
+        '201':
+          description: Invitation; Cache-Control no-store
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Invitation'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/group-invites/{token}/join:
+    parameters:
+      - {name: token, in: path, required: true, schema: {type: string, minLength: 43, maxLength: 43}}
+    post:
+      operationId: redeemInvitation
+      description: Send no body. Session actor joins. Invalid, expired or already-consumed token returns 400; existing member also consumes a valid token.
+      responses:
+        '200':
+          description: Membership established
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [group_id]
+                properties:
+                  group_id: {type: string}
+        default: {$ref: '#/components/responses/Error'}
   /v1/sessions:
     post:
       operationId: login
@@ -54,6 +172,24 @@ paths:
       responses:
         '201':
           description: Created private draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Draft'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/groups/{group_id}/agent/candidates:
+    parameters:
+      - {$ref: '#/components/parameters/GroupID'}
+    post:
+      operationId: generateCandidateDraft
+      description: Requires current group membership. The server passes opaque participant aliases to the injected runner and creates a private draft; this route never publishes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AgentCandidatesRequest'}
+      responses:
+        '201':
+          description: Private candidates_pending draft; Cache-Control no-store
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Draft'}
@@ -119,6 +255,24 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Draft'}
         default: {$ref: '#/components/responses/Error'}
+  /v1/drafts/{draft_id}/agent/schedule:
+    parameters:
+      - {$ref: '#/components/parameters/DraftID'}
+    post:
+      operationId: generateConfirmedSchedule
+      description: Owner-only; requires schedule_pending and the current version. Updates a private review draft only. Explicit Save remains the sole publication path. Returns 503 until a runner is injected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AgentScheduleRequest'}
+      responses:
+        '200':
+          description: Private review draft with server-computed validation result; Cache-Control no-store
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Draft'}
+        default: {$ref: '#/components/responses/Error'}
   /v1/drafts/{draft_id}/save:
     parameters:
       - {$ref: '#/components/parameters/DraftID'}
@@ -170,6 +324,81 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/APIError'}
   schemas:
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [id, interests]
+      properties:
+        id: {type: string}
+        interests:
+          type: array
+          maxItems: 10
+          items: {type: string, minLength: 1, maxLength: 30}
+    UpdateProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [interests]
+      properties:
+        interests:
+          type: array
+          maxItems: 10
+          items: {type: string, minLength: 1, maxLength: 30}
+    TripRequest:
+      type: object
+      additionalProperties: false
+      required: [dates, daily_start, daily_end, start_place_id]
+      description: Generated stops must be on the requested dates and within daily_start/daily_end in Vietnam local time (UTC+07:00).
+      properties:
+        dates:
+          type: array
+          minItems: 1
+          maxItems: 7
+          description: Consecutive ISO dates.
+          items: {type: string, format: date}
+        daily_start: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+        daily_end: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+        start_place_id: {type: string}
+    AgentCandidatesRequest:
+      type: object
+      additionalProperties: false
+      required: [trip]
+      properties:
+        trip: {$ref: '#/components/schemas/TripRequest'}
+    AgentScheduleRequest:
+      type: object
+      additionalProperties: false
+      required: [version, trip]
+      properties:
+        version: {type: integer, format: int64, minimum: 1}
+        trip: {$ref: '#/components/schemas/TripRequest'}
+    GroupCapRequest:
+      type: object
+      additionalProperties: false
+      required: [total_cap_vnd]
+      properties:
+        total_cap_vnd: {type: integer, format: int64, minimum: 0}
+    Group:
+      type: object
+      required: [id, total_cap_vnd, members]
+      properties:
+        id: {type: string}
+        total_cap_vnd: {type: integer, format: int64, minimum: 0}
+        members:
+          type: array
+          description: Sorted by member_id; null personal cap is unset, zero is set.
+          items:
+            type: object
+            required: [member_id, cap_vnd]
+            properties:
+              member_id: {type: string}
+              cap_vnd: {type: integer, format: int64, minimum: 0, nullable: true}
+    Invitation:
+      type: object
+      required: [token, expires_at, redeem_path]
+      properties:
+        token: {type: string}
+        expires_at: {type: string, format: date-time}
+        redeem_path: {type: string, description: 'Relative API POST path, not a frontend invitation page'}
     Selection:
       type: object
       additionalProperties: false

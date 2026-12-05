@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,6 +27,7 @@ type Handler struct {
 	sessions *sessions.Store
 	origin   string
 	lifetime time.Duration
+	limiter  *loginLimiter
 }
 type actorKey struct{}
 
@@ -37,7 +39,13 @@ func New(v Verifier, s *sessions.Store, origin string, lifetime time.Duration) (
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || origin != "https://"+u.Host || v == nil || s == nil || lifetime <= 0 {
 		return nil, errors.New("invalid auth configuration")
 	}
-	return &Handler{v, s, origin, lifetime}, nil
+	return &Handler{
+		verifier: v,
+		sessions: s,
+		origin:   origin,
+		lifetime: lifetime,
+		limiter:  newLoginLimiter(defaultLoginLimit, defaultLoginWindow, time.Now, maxLoginLimiterEntries),
+	}, nil
 }
 
 // Actor returns the authenticated actor, or an empty string outside Require.
@@ -86,6 +94,16 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "invalid_request", "Invalid request")
 		return
 	}
+	limit := h.limiter.Allow(r.RemoteAddr, input.ID)
+	if !limit.Allowed {
+		retryAfter := int((limit.RetryAfter + time.Second - 1) / time.Second)
+		if retryAfter < 1 {
+			retryAfter = 1
+		}
+		w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
+		fail(w, http.StatusTooManyRequests, "too_many_requests", "Too many login attempts")
+		return
+	}
 	actor, err := h.verifier.Verify(r.Context(), input.ID, input.Password)
 	if err != nil {
 		if errors.Is(err, accounts.ErrInvalidCredentials) {
@@ -100,6 +118,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "internal_error", "Internal error")
 		return
 	}
+	h.limiter.Reset(r.RemoteAddr, input.ID)
 	h.sessions.Revoke(token(r))
 	http.SetCookie(w, cookie(value, 0))
 	w.WriteHeader(http.StatusNoContent)

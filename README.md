@@ -2,6 +2,8 @@
 
 Generates day-by-day travel itineraries with an LLM.
 
+The selected model provider is Google Gemini; its runner and backend integration are not yet implemented. The specific model, spending cap and measured cost per plan must be documented after implementation and verification. The provider key must remain server-side and out of source control and logs.
+
 ## Run the API
 
 ```bash
@@ -32,13 +34,13 @@ DATABASE_TEST_URL='postgres://travel_demo:travel_demo_password@127.0.0.1:55432/t
 
 ## Agent/UI integration
 
-The versioned implemented-route snapshot, OpenAPI schema, TypeScript DTOs, synthetic fixtures and parallel ownership handoff are in [`docs/integration/pa3-v1/`](docs/integration/pa3-v1/README.md). It distinguishes available routes from pending group/profile and agent-generation endpoints. Fixture compatibility is tested in `api/internal/integrationcontract/`.
+The versioned implemented-route snapshot, OpenAPI schema, TypeScript DTOs, synthetic fixtures and parallel ownership handoff are in [`docs/integration/pa3-v1/`](docs/integration/pa3-v1/README.md). It covers available group/invitation and draft routes and distinguishes pending profile and agent-generation endpoints. Fixture compatibility is tested in `api/internal/integrationcontract/`.
 
 ## Authenticated drafts and explicit Save
 
 Set `DATABASE_URL` and `PUBLIC_ORIGIN` in the server process environment to enable the authenticated routes. `PUBLIC_ORIGIN` is the exact HTTPS origin, e.g. `https://planner.example.com` (no trailing slash). Both must be set together; leaving both unset preserves the offline PA2 server. Startup applies versioned account/group migrations and the draft schema. Existing manually-created tables must be reconciled with the migration ledger before enabling startup migrations; never drop application data to resolve a conflict.
 
-Use HTTPS through a same-origin reverse proxy in local development: cookies always use Secure, HttpOnly, SameSite=Strict and the `__Host-` prefix. The browser must send the exact Origin on login/logout and writes. Sessions are in memory and restart signs everyone out. Account/group provisioning currently uses the internal account/group repositories; public registration and group-management routes are not part of this Save slice.
+Use HTTPS through a same-origin reverse proxy in local development: cookies always use Secure, HttpOnly, SameSite=Strict and the `__Host-` prefix. The browser must send the exact Origin on login/logout and writes. Sessions are in memory and restart signs everyone out. Account provisioning currently uses the internal account repository; public registration is not implemented. Authenticated group creation/read, cap updates and invitation issue/join routes are available; their schemas and examples are in the integration snapshot.
 
 | Method / path | Request |
 |---|---|
@@ -54,6 +56,29 @@ Use HTTPS through a same-origin reverse proxy in local development: cookies alwa
 Use IDs from the actual catalog, not the illustrative IDs above. Creation consumes candidates from the agent/UI integration; it does not generate them. Confirmation and edits return the incremented version. An invalid schedule can remain a private review draft, but Save returns `422` with named violations and publishes nothing. Save requires the current review version and rechecks persisted edits, pins/removals, catalog items, hours, directed travel, trusted costs, current membership/caps and weather. Repeated Save of the same published version returns the same plan. Saved drafts cannot be edited.
 
 Spending uses menu item prices only (including admission where represented by the menu), each member is limited by the lowest set personal cap, and total spending by the group cap. Unset personal caps do not contribute a limit; zero is a real cap. Outdoor/mixed stops require trusted hourly coverage inside the seven-day window; provider failure rejects Save rather than skipping rain validation. The server sends only public catalog coordinates to Open-Meteo to obtain rain probabilities, never account identifiers, credentials or schedule text. No model is called by Save.
+
+## Provision four demonstration accounts
+
+The operator-only provisioning command reads a JSON array from standard input and uses `DATABASE_URL`. Supply exactly four unique account IDs and four distinct passwords of at least 12 characters. Keep this input in a secret manager or a protected file outside the repository; never put demo passwords in source, shell arguments, CI logs or committed fixtures.
+
+```json
+[
+  {"id":"demo-one","password":"<unique secret, 12+ characters>"},
+  {"id":"demo-two","password":"<unique secret, 12+ characters>"},
+  {"id":"demo-three","password":"<unique secret, 12+ characters>"},
+  {"id":"demo-four","password":"<unique secret, 12+ characters>"}
+]
+```
+
+Run from `api/` after setting `DATABASE_URL`:
+
+```bash
+go run ./cmd/provision-demo-accounts < /secure/path/demo-accounts.json
+```
+
+The command applies the account migration if needed, creates missing accounts, and leaves existing credentials unchanged. It prints only the number of accounts created. If provisioning stops partway through, rerun it with the same input to finish safely.
+
+Login allows five validly-shaped attempts per client-address/account pair per 15-minute window. A successful login clears that pair's counter; blocked requests return `429` with `Retry-After`. Each client address may occupy at most 16 active account entries, so rotating account IDs cannot fill the shared 4,096-entry table from one address. The limiter is in memory and resets on process restart; it uses the connection address and does not trust forwarded-IP headers. Behind a reverse proxy, users sharing a proxy address share this capacity; verify this on Render before deployment. It is not a distributed or account-wide brute-force defense.
 
 Run database-backed draft tests with `DATABASE_TEST_URL` pointing to the local demo database. Tests create isolated schemas and remove only those test schemas.
 

@@ -132,3 +132,59 @@ Asked for: prepare the API contract and supporting artifacts for parallel teamma
 Kept: implemented-route OpenAPI snapshot, TypeScript DTOs, synthetic lifecycle fixtures, Go fixture compatibility test and parallel handoff under docs/integration/pa3-v1. Existing PA2 contracts were not modified.
 Changed: the assistant corrected an initial test fixture path after the test failed; nullable initial results and plaintext router errors are documented rather than concealed. No human rewrites recorded.
 Rejected: presenting pending group/profile or agent-generation endpoints as implemented. Fixture tests and the non-race Go suite passed; make check passed lint/format/vet but the new race test binary failed Windows ThreadSanitizer allocation error 87. OpenAPI validation and TypeScript compilation were not run; no dependency was added.
+
+## 2026-12-05: authenticated group and invitation APIs (PA#3)
+Tool: Claude Code.
+Asked for: plan and implement group management and invitation HTTP flows for parallel UI integration.
+Kept: session-derived group creation/read, self-only personal cap updates, member-authorized group cap updates, single-use 24-hour invites and join endpoints; runtime wiring, API snapshot and DTO updates.
+Changed: no human rewrites recorded. Lint caught a test assertion style issue; the assistant corrected it. Independent review found no confirmed defects. Live isolated PostgreSQL tests verify concurrent redemption and rollback of token consumption after a failed member insert.
+Rejected: client-supplied actors, membership lists or invitation expiry and cap clearing via null. Full non-race tests with local PostgreSQL and PA2 contract tests passed; make check passed lint/format/vet but failed Windows ThreadSanitizer allocation error 87. Deployment and OpenAPI/TypeScript validation were not exercised; no dependency was added.
+
+## 2026-12-05: demo-account provisioning and login rate limits (PA#3)
+Tool: Copilot.
+Asked for: correct the backend status plans and implement repeatable provisioning for four demo accounts plus login throttling.
+Kept: an operator-only stdin JSON command that creates missing accounts without replacing existing password hashes, and a bounded in-memory per-client/account limit of five attempts per 15 minutes. Focused tests cover input validation, partial retries, expiry, reset, capacity and concurrency.
+Changed: the first successful-login reset test attempted login after the limit was already exhausted; the test caught the incorrect setup with a 429, so the case now verifies reset while still under the limit. The final `make check` passed lint, format, vet, race-enabled unit tests and PA2 contract tests.
+Rejected: password defaults or secrets in source, shell arguments or logs; resetting existing credentials; trusting forwarded-IP headers; adding a dependency. Render deployment and live database provisioning were not exercised.
+
+## 2026-12-05: review demo provisioning and login throttling (PA#3)
+Tool: Claude Code.
+Asked for: review and fix the account-provisioning and login-rate-limit work if needed.
+Kept: the existing stdin provisioning and password-preservation implementation; targeted tests and live PostgreSQL TestLiveAccounts passed, including repeated provisioning without changing the original password.
+Changed: independent review found one client could fill all 4,096 limiter slots by rotating account IDs. A regression test failed before the assistant added a 16-active-account-entry limit per client, then passed; expiry and existing-pair access are covered. No human rewrites recorded. Full non-race go test ./... passed. make check passed lint, format and vet, but Windows ThreadSanitizer allocation error 87 blocked race execution; the quality gate remains incomplete.
+Rejected: trusting forwarded headers or adding a dependency. Provisioning command end-to-end, deployment, distributed throttling and proxy client identity were not verified; reverse-proxy address sharing is documented.
+
+## 2026-12-05: authenticated profile and agent HTTP boundary (PA#3)
+Tool: Copilot.
+Asked for: plan and implement persisted authenticated profile/interests and the first agent HTTP integration routes.
+Kept: session-derived `/v1/me`, profile interests persistence, documented injectable `agenthttp.Runner`, opaque participant aliases, trusted tool adapters and private draft-only candidate/schedule routes. The concrete teammate-owned runner is absent, so the routes return 503 until one is injected.
+Changed: no human rewrites recorded. A profile HTTP test caught omitted/null interests being accepted; the handler now rejects both. The first `make check` caught missing exported-symbol documentation and an unused test field; lint caught the issues and the assistant fixed them. Independent review caught schedules outside the requested trip window; a regression test reproduced it before the handler added Vietnam-local date/hour enforcement. A later full check caught a test setup that had accidentally made the unknown-alias case valid; the fixture was corrected. Final `make check` passed lint, format, vet, race-enabled Go tests and PA2 contract tests.
+Rejected: client-supplied identity, model-facing account IDs, automatic Save, and claiming the teammate's runner is connected. YAML syntax parsed, but full OpenAPI semantic validation and TypeScript compilation were not run (`tsc` unavailable); the optional PostgreSQL profile test skipped because `DATABASE_TEST_URL` is unset. Deployment and real runner/model integration remain unverified.
+
+## 2026-12-05: agent schedule serialization-conflict response (PA#3)
+Tool: Claude Code.
+Asked for: fix the reviewed concurrent schedule update returning HTTP 500 instead of 409.
+Kept: the existing draft handler's SQLSTATE 40001 mapping applied to the agent draft-error boundary, plus an authenticated schedule regression test checking HTTP 409 and the conflict error envelope.
+Changed: no human rewrites recorded. The new regression test reproduced HTTP 500 before the fix; the agent package tests and full non-race `go test ./... -count=1` (including contract tests) passed afterward. `make check` passed lint, formatting and vet, but Windows ThreadSanitizer allocation error 87 blocked race tests in cmd/server, agenthttp, drafts, grouphttp and server; its contract stage was not reached, so the required quality gate remains incomplete.
+Rejected: transaction retries, new dependencies, and unrelated changes; no live PostgreSQL concurrency test was run.
+
+## 2026-12-05: parallel backend verification and integration schema (PA#3)
+Tool: Claude Code.
+Asked for: work on remaining backend tasks independently of the teammate's runner and UI.
+Kept: existing backend implementation; the full non-race Go suite and local PostgreSQL profile, draft, group HTTP and account tests passed.
+Changed: OpenAPI semantic validation using the existing Go dependency caught an unquoted comma in the invitation description; the assistant quoted it and validation passed. No human rewrites recorded. make check passed lint, formatting and vet but Windows ThreadSanitizer allocation error 87 blocked race tests; the quality gate remains incomplete.
+Rejected: installing a TypeScript compiler or adding dependencies without approval. TypeScript compilation, deployment, real runner integration and live weather were not exercised.
+
+## 2026-12-05: select Gemini for the model runner (PA#3)
+Tool: Claude Code.
+Asked for: make necessary changes after selecting the Gemini API for the model.
+Kept: the provider-neutral backend runner interface and existing safety boundaries; documented Gemini as the selected provider and recorded server-side key and privacy requirements for the teammate.
+Changed: no human rewrites recorded; no model adapter or API call was implemented. The actual model, transmitted data, spending cap and measured cost remain to be verified and documented when the runner is integrated.
+Rejected: adding a provider dependency, inventing model costs or claiming Gemini is connected. No live Gemini call was made.
+
+## 2026-12-05: PA3 verification follow-up (PA#3)
+Tool: Copilot.
+Asked for: validate the TypeScript DTOs, demo-account provisioning, Render throttling identity, live weather retrieval and two-account HTTP flows.
+Kept: the ephemeral TypeScript compile, disposable PostgreSQL provisioning check, direct two-account API flow and local live Open-Meteo validation. No production database was configured or touched.
+Changed: no application code. The initial PowerShell checks exposed a missing HTTP assembly, an accidental GET body, an incorrect expected profile status, and a trust-auth test database that bypassed the bad-password check; the harness was corrected and `make check` passed against a disposable SCRAM-authenticated database.
+Rejected: trusting forwarded-IP headers or claiming Render proxy behavior was verified without a deployed request. TypeScript, local provisioning/idempotency, live weather, the two-account lifecycle and the full local quality gate passed; deployed provisioning and proxy identity remain unverified.

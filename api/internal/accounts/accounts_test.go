@@ -107,6 +107,23 @@ func TestLiveAccounts(t *testing.T) {
 	if err := store.Create(ctx, "test-user", password); err == nil {
 		t.Fatal("accepted duplicate account")
 	}
+	t.Run("demo provisioning is repeatable without resetting passwords", func(t *testing.T) {
+		const demoPassword = "first demo password"
+		created, err := store.CreateIfMissing(ctx, "demo-provision-test", demoPassword)
+		if err != nil || !created {
+			t.Fatalf("first provision = %t, %v", created, err)
+		}
+		created, err = store.CreateIfMissing(ctx, "demo-provision-test", "replacement demo password")
+		if err != nil || created {
+			t.Fatalf("second provision = %t, %v; want existing account unchanged", created, err)
+		}
+		if _, err := store.Verify(ctx, "demo-provision-test", demoPassword); err != nil {
+			t.Fatalf("existing password was not preserved: %v", err)
+		}
+		if _, err := store.Verify(ctx, "demo-provision-test", "replacement demo password"); !errors.Is(err, ErrInvalidCredentials) {
+			t.Fatalf("replacement password unexpectedly accepted: %v", err)
+		}
+	})
 	id, err := store.Verify(ctx, "test-user", password)
 	if err != nil || id != "test-user" {
 		t.Fatalf("verify = %q, %v", id, err)
