@@ -3,113 +3,63 @@
 These rules apply to Claude Code and any other coding agent working in this repo.
 The permissions that enforce them are in `.claude/settings.json`.
 
-## Layout
-- `api/`: Go backend (Go module `github.com/thinhduyng/ai-travel-planner/api`, standard `net/http`).
-  - `cmd/server`: entry point only.
+## Stack and layout
+- `api/`: Go backend (`github.com/thinhduyng/ai-travel-planner/api`, standard `net/http`, PostgreSQL via `pgx/v5`).
+  - `cmd/server`: HTTP server entry point; `cmd/provision-demo-accounts`: operator-only demo account provisioning.
   - `internal/server`: route wiring (`server.New`).
-  - `internal/api`: **generated** from the OpenAPI spec. Never edit `api.gen.go`; run `make generate`.
-  - `internal/itinerary`: handlers and validation for the contract endpoints.
-  - `internal/planner`: the `Planner` interface in front of the LLM, plus `Fake` for tests/CI.
+  - `internal/api`: **generated** from the OpenAPI spec (`make generate`).
+  - `internal/places`, `internal/validator`, `internal/drafts`, `internal/groupstore`, `internal/grouphttp`, `internal/profiles`, `internal/agenthttp`, `internal/accounts`, `internal/database`: domain, persistence, validation, and HTTP handlers.
+  - `internal/planner`: legacy PA#2 `Planner` interface + `Fake` for offline tests.
   - `contract/`: HTTP contract tests.
-- `docs/contract/`: endpoint contracts (`*.md` rules + `*.openapi.yaml` schema).
-- `web/`: frontend (not created yet).
+- `data/atp-data-export/`: shared place catalog, menus, and precomputed motorbike travel matrix.
+- `docs/contract/`: PA#2 endpoint contracts (`*.md` rules + `*.openapi.yaml` schema).
+- `docs/integration/pa3-v1/`: versioned API snapshot, OpenAPI schema, TypeScript DTOs, and synthetic fixtures.
+- `web/`: frontend (TypeScript/React, built for PA#3+).
 
-## Commands. The same ones run in CI (`.github/workflows/ci.yml`)
+## Commands (identical locally and in `.github/workflows/ci.yml`)
 | Check | Command |
 |---|---|
-| Lint | `make lint` (golangci-lint, version pinned in `Makefile`) |
+| Lint | `make lint` (`golangci-lint`, version pinned in `Makefile`) |
 | Format check | `make fmt-check` (fix with `make fmt`) |
 | Type check | `make typecheck` (`go vet`) |
 | Generated code up to date | `make generate-check` (regenerate with `make generate`) |
 | Unit tests | `make test` |
 | Contract tests | `make contract` |
-| All of the above | `make check` |
+| All local checks | `make check` |
 
 Run `make check` before saying a task is done. If it fails, the task is not done.
 
-## The contract is the source of truth
-- `docs/contract/*.md` defines the behaviour; each rule has a § number. Do **not** edit
-  contracts. If one looks wrong, stop and say which sentence and why.
-- The OpenAPI file next to it is the schema used for codegen. If it and the Markdown disagree, the Markdown wins. Report the mismatch.
-- Do not edit `api/contract/**` to make a failing test pass. Fix the code.
-- Contract test names start with the § they check (`§2.1 ...`).
+## Conventions
+- **Contracts are the source of truth:** `docs/contract/*.md` rules (§x.y) win over the sibling OpenAPI file; contract test names start with the § they check.
+- **Error shape:** API errors use the documented JSON envelope (`{"error":{"code","message","details":[]}}`, with `details` never null) and never leak stack traces, provider names, credentials, or raw model output.
+- **Trusted server-side logic:** The LLM reaches place/menu/travel/weather/profile data only through backend tools; money is computed only in Go code; `Save` re-validates all five rules (`V1–V5`) in the backend on every write.
+- **Line endings:** Keep Go files on LF (enforced by `.gitattributes` — added after Windows CRLF broke `make fmt-check`, see `AI-LOG.md` 2026-12-05).
+- **Concurrency & validation:** Map PostgreSQL serialization conflicts (`SQLSTATE 40001`) to HTTP `409`, not `500` (caught in review, see `AI-LOG.md` 2026-12-05). Treat missing menu prices or malformed opening hours as invalid/ineligible, never as free or open (caught in review, see `AI-LOG.md` 2026-12-05).
+- **Dependencies & git:** Standard library first; ask before adding a dependency. Work on a branch and open a PR (`main` is protected). The human makes commits unless explicitly asked.
+- **Context:** Use `.ai/project-context.md`, `.ai/decisions.md`, and `.ai/tasks/` only when relevant; inspect before modifying and keep changes minimal.
 
-## Code rules
-- Errors always use the contract shape `{"error":{"code","message","details":[]}}`; `details` is never null.
-- The LLM sits behind `planner.Planner`. Tests and CI use `planner.Fake` and never call a real
-  model or need an API key.
-- Never put provider errors, stack traces or secrets in a response. Log them instead.
-- Standard library first; ask before adding a dependency.
+## Never
+- **Never put a model API key or secret in the browser bundle (`web/`), client-side code, logs, or API responses.** Keys stay server-side only.
+- **Never call a real LLM or require an API key in unit tests or standard CI (`make test`, `make contract`).** Use fakes/stubs behind the runner/planner interface.
+- **Never edit a test, `api/contract/**`, eval data, or a validator rule (`V1–V5`) to make a failing check pass.** Fix the code (or report a contract mismatch and stop).
+- **Never let a draft schedule reach the group before explicit user `Save`**, and never bypass the two confirmations, backend validation, or agent limits (2 repair rounds, 12 tool calls, 90 seconds).
+- **Never send user names, emails, account IDs, or credentials to a model or weather provider.** Only places/interests go to the model; only public catalog coordinates go to Open-Meteo.
+- **Never edit `docs/contract/**`, `api/internal/api/api.gen.go`, or `.github/workflows/**` directly** without explicit approval; regenerate `api.gen.go` with `make generate`.
+- **Never read, print, or commit `.env`, `marking.env`, or `ACCESS.md`.** Document new variables in `.env.example` with empty values.
+- **Never force-push, push directly to `main`, or claim unverified test passes.**
 
 ## AI-LOG.md (course requirement, CSC13114)
-`AI-LOG.md` at the root records every task where an assistant did part of the work. It is part
-of every milestone submission (PA#1–PA#5). When you finish a task, append an entry (or draft one
-for the human to confirm). Newest entries go at the bottom.
+`AI-LOG.md` at the root records every task where an assistant did part of the work (PA#1–PA#5). When finishing a task, append an entry at the bottom:
 
 ```md
-## <YYYY-MM-DD>: <what was worked on> (<milestone, e.g. PA#2>)
+## <YYYY-MM-DD>: <what was worked on> (<milestone, e.g. PA#3>)
 
 - **Tool:** <Claude Code / Copilot / Cursor / none>
 - **Asked for:** <the task, in one sentence>
 - **Kept:** <what was taken as it came>
-- **Changed:** <what the human rewrote, and why>
+- **Changed:** <what was rewritten, and which check/review caught it>
 - **Rejected:** <what was thrown away, and why>
 ```
 
-- Three honest lines are enough: an account, not a transcript. Write it as you go, not the night before.
-- `Changed` and `Rejected` are read most closely: say what the assistant got wrong and **which
-  check caught it** (lint, a contract test, a review). "Nothing went wrong" is fine if it says what was run.
-- Never overstate the human's part or understate the assistant's. Heavy use declared honestly is fine;
-  the team must be able to explain everything in it at the oral.
-- Never put secrets, API keys, real user data or a classmate's work in a prompt or in the log.
-- For the product's own LLM feature, the log (or the docs) must say what data leaves the system and why that is acceptable.
-- Bad entry (don't write this): "Week 3. Used AI for the frontend. Fixed some things."
-
-## Git and secrets
-- `main` is protected: work on a branch, open a PR, and let CI decide. Never force-push.
-- The human makes the commits. Prepare changes and stop; don't run `git commit` unless asked.
-- Never read, print or commit `.env`. Document new variables in `.env.example` with an empty value.
-
-# Project Instructions
-
-## Development
-- Follow existing architecture and conventions.
-- Inspect before modifying.
-- Prefer minimal changes.
-- Write tests for important logic.
-- Do not modify unrelated modules.
-
-## Model Routing
-- Main model: Sonnet.
-- Haiku: exploration and simple read-only work.
-- Opus: complex reasoning and architecture.
-
-## Context Management
-- Use .ai/project-context.md for stable project facts.
-- Use .ai/decisions.md for architectural decisions.
-- Use .ai/tasks/ for task-specific state.
-- Read only relevant context files.
-- Never load every task handoff automatically.
-
-## Git
-- Inspect git status before implementation.
-- Never overwrite unrelated user changes.
-- Do not commit or push unless requested.
-
-## Quality
-- Run relevant tests.
-- Report actual test results.
-- Never claim unverified completion.
-
-## Skill Selection Policy
-
-- Before starting a task, inspect available skills.
-- Automatically invoke relevant skills based on task requirements.
-- Use multiple skills when their responsibilities complement each other.
-- Do not invoke unrelated skills.
-- For simple tasks, avoid unnecessary orchestration.
-- For complex tasks, prefer orchestrate.
-- Apply Ponytail principles to all code changes.
-- Use Context7 when working with external libraries or frameworks.
-- Use Playwright for browser-based testing when applicable.
-- Use handoff when preparing to transition sessions.
+- Be honest and concise: an account, not a transcript. Never put secrets, API keys, or real user data in `AI-LOG.md`.
+- For the LLM feature, document what model is used, its spending cap, what data leaves the system, and measured cost per plan.
