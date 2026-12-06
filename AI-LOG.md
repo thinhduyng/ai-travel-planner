@@ -1,190 +1,217 @@
 # AI-LOG.md
 
 ## 2026-11-24: choosing the stack (PA#2)
-Tool: Claude Code.
-Asked for: a plan for the PA#2 checkpoint and a stack to build the AI Travel Planner on.
-Kept: the plan (rules file, permissions, one command per check, protected main, contract, contract tests).
-Changed: nothing.
-Rejected: its suggested TypeScript/Node backend (Fastify + Zod). The team prefers working in Go, so we switched the backend to Go and kept the TypeScript idea only for the future frontend.
+
+- **Tool:** Claude Code.
+- **Asked for:** a plan for the PA#2 checkpoint and a stack to build the AI Travel Planner on.
+- **Kept:** the plan (rules file, permissions, one command per check, protected main, contract, contract tests).
+- **Changed:** nothing.
+- **Rejected:** its suggested TypeScript/Node backend (Fastify + Zod). The team prefers working in Go, so we switched the backend to Go and kept the TypeScript idea only for the future frontend.
 
 ## 2026-11-25: initial code and the API contract (PA#2)
-Tool: Claude Code.
-Asked for: the Go API skeleton, CI, assistant rules and permissions, the contract for `POST /v1/itineraries` (Markdown rules + OpenAPI schema for codegen), its contract tests, and the implementation.
-Kept: all of it: `CLAUDE.md`, `.claude/settings.json`, `Makefile`, `ci.yml`, `docs/contract/create-itinerary.*`, the 36 contract tests and the handler. Checked with `make check` locally and the 7 CI jobs. Lint (gosec, errcheck) caught two issues in its first draft (an unvalidated `PORT` written to the log, an unchecked `Body.Close`), and it fixed them before we committed.
-Changed: nothing.
-Rejected: nothing.
+
+- **Tool:** Claude Code.
+- **Asked for:** the Go API skeleton, CI, assistant rules and permissions, the contract for `POST /v1/itineraries` (Markdown rules + OpenAPI schema for codegen), its contract tests, and the implementation.
+- **Kept:** all of it: `CLAUDE.md`, `.claude/settings.json`, `Makefile`, `ci.yml`, `docs/contract/create-itinerary.*`, the 36 contract tests and the handler. Checked with `make check` locally and the 7 CI jobs. Lint (gosec, errcheck) caught two issues in its first draft (an unvalidated `PORT` written to the log, an unchecked `Body.Close`), and it fixed them before we committed.
+- **Changed:** nothing.
+- **Rejected:** nothing.
 
 ## 2026-12-05: repair local quality-check environment (PA#3)
-Tool: Claude Code.
-Asked for: fix the local `make check` failure and install missing tools.
-Kept: MSYS2 UCRT64 GCC, Go cgo configuration, user PATH update, and LF checkout line endings for tracked Go files.
-Changed: the initial compiler configuration alone failed because GCC's companion tools were not on PATH; adding the UCRT64 bin directory fixed the race-enabled build.
-Rejected: skipping race tests; `make check` passed with lint, formatting, vet, race-enabled unit tests, and contract tests after the environment fix.
+
+- **Tool:** Claude Code.
+- **Asked for:** fix the local `make check` failure and install missing tools.
+- **Kept:** MSYS2 UCRT64 GCC, Go cgo configuration, user PATH update, and LF checkout line endings for tracked Go files.
+- **Changed:** the initial compiler configuration alone failed because GCC's companion tools were not on PATH; adding the UCRT64 bin directory fixed the race-enabled build.
+- **Rejected:** skipping race tests; `make check` passed with lint, formatting, vet, race-enabled unit tests, and contract tests after the environment fix.
 
 ## 2026-12-05: shared place search (PA#3)
-Tool: Claude Code.
-Asked for: load the shared place data and add filtered search and place details.
-Kept: the Go catalog, search and HTTP handlers, fixture-based tests, and README instructions.
-Changed: independent review caught missing menu prices being treated as free, malformed opening hours qualifying candidates, inconsistent method errors, and incomplete HTTP assertions; the assistant added regression tests and fixed them.
-Rejected: nothing else. The assistant ran `make check`, including race and contract tests; the server was started against the supplied export.
+
+- **Tool:** Claude Code.
+- **Asked for:** load the shared place data and add filtered search and place details.
+- **Kept:** the Go catalog, search and HTTP handlers, fixture-based tests, and README instructions.
+- **Changed:** independent review caught missing menu prices being treated as free, malformed opening hours qualifying candidates, inconsistent method errors, and incomplete HTTP assertions; the assistant added regression tests and fixed them.
+- **Rejected:** nothing else. The assistant ran `make check`, including race and contract tests; the server was started against the supplied export.
 
 ## 2026-12-05: deterministic validator foundations (PA#3)
-Tool: Claude Code.
-Asked for: trusted place and item lookup, opening-hour interval checks, and directed travel matrix loading and lookup.
-Kept: the assistant's Go implementation and tests, including a check against the published matrix.
-Changed: no human rewrites; lint caught test variables shadowing the built-in `min`. Independent review found that unsorted adjacent opening intervals were rejected; a regression test reproduced the error, and the assistant fixed both issues.
-Rejected: the original order-dependent interval scan. Targeted tests and `make check` passed after the fix; budget, weather and Save integration were outside scope.
+
+- **Tool:** Claude Code.
+- **Asked for:** trusted place and item lookup, opening-hour interval checks, and directed travel matrix loading and lookup.
+- **Kept:** the assistant's Go implementation and tests, including a check against the published matrix.
+- **Changed:** no human rewrites; lint caught test variables shadowing the built-in `min`. Independent review found that unsorted adjacent opening intervals were rejected; a regression test reproduced the error, and the assistant fixed both issues.
+- **Rejected:** the original order-dependent interval scan. Targeted tests and `make check` passed after the fix; budget, weather and Save integration were outside scope.
 
 ## 2026-12-05: schedule checks (PA#3)
-Tool: Claude Code.
-Asked for: implement standalone place, item, opening-hours and travel-gap checks.
-Kept: deterministic checks and regression tests using the existing catalog and matrix.
-Changed: lint and formatting checks caught issues in the initial implementation. Review found travel-duration overflow and missing dependency handling; regression tests reproduced them and the assistant fixed both.
-Rejected: the original overflow-prone travel comparison. The assistant reported that `make check` passed, including race and contract tests; budget, weather and Save remain unimplemented.
+
+- **Tool:** Claude Code.
+- **Asked for:** implement standalone place, item, opening-hours and travel-gap checks.
+- **Kept:** deterministic checks and regression tests using the existing catalog and matrix.
+- **Changed:** lint and formatting checks caught issues in the initial implementation. Review found travel-duration overflow and missing dependency handling; regression tests reproduced them and the assistant fixed both.
+- **Rejected:** the original overflow-prone travel comparison. The assistant reported that `make check` passed, including race and contract tests; budget, weather and Save remain unimplemented.
 
 ## 2026-12-05: group domain foundation (PA#3)
-Tool: Claude Code.
-Asked for: begin the group and Save work without publishing schedules before complete validation.
-Kept: standalone in-memory group and cap operations and tests; unset personal caps remain distinct from zero.
-Changed: no human rewrites. Authentication, durable storage, invitations and Save were deferred because their foundations are not present.
-Rejected: implementing evaluator spending rules without the published specification. Parallel checks encountered ThreadSanitizer allocation failures; the final `make check` passed after implementation.
+
+- **Tool:** Claude Code.
+- **Asked for:** begin the group and Save work without publishing schedules before complete validation.
+- **Kept:** standalone in-memory group and cap operations and tests; unset personal caps remain distinct from zero.
+- **Changed:** no human rewrites. Authentication, durable storage, invitations and Save were deferred because their foundations are not present.
+- **Rejected:** implementing evaluator spending rules without the published specification. Parallel checks encountered ThreadSanitizer allocation failures; the final `make check` passed after implementation.
 
 ## 2026-12-05: two-person PA3 delivery plan (PA#3)
-Tool: Claude Code.
-Asked for: divide PA3 work between two members and describe integration boundaries.
-Kept: a task plan with ownership, proposed interfaces, integration checkpoints, tests and submission requirements.
-Changed: the plan treats missing evaluation materials as team-authored work based on the user's clarification; compatibility with a lecturer evaluator is unverified.
-Rejected: assuming missing evaluator materials block all development.
+
+- **Tool:** Claude Code.
+- **Asked for:** divide PA3 work between two members and describe integration boundaries.
+- **Kept:** a task plan with ownership, proposed interfaces, integration checkpoints, tests and submission requirements.
+- **Changed:** the plan treats missing evaluation materials as team-authored work based on the user's clarification; compatibility with a lecturer evaluator is unverified.
+- **Rejected:** assuming missing evaluator materials block all development.
 
 ## 2026-12-05: PA3 integration interface proposal (PA#3)
-Tool: Claude Code.
-Asked for: begin backend and safety work and prepare interfaces for the other member.
-Kept: a draft interface proposal with security boundaries, example requests and integration checks, pending joint agreement.
-Changed: no human rewrites recorded; the user chose to draft interfaces before implementation.
-Rejected: treating unagreed routes and schemas as already implemented.
+
+- **Tool:** Claude Code.
+- **Asked for:** begin backend and safety work and prepare interfaces for the other member.
+- **Kept:** a draft interface proposal with security boundaries, example requests and integration checks, pending joint agreement.
+- **Changed:** no human rewrites recorded; the user chose to draft interfaces before implementation.
+- **Rejected:** treating unagreed routes and schemas as already implemented.
 
 ## 2026-12-05: session foundation (PA#3)
-Tool: Claude Code.
-Asked for: begin the backend and safety implementation with a secure session foundation.
-Kept: an in-memory opaque session store and tests; authentication and HTTP integration remain unimplemented.
-Changed: independent review found expired sessions could accumulate; the assistant added cleanup and a regression test.
-Rejected: exposing session issuance without authenticated identity. Non-race Go tests passed; race testing failed to start due to ThreadSanitizer allocation, and make check stopped at fmt-check on existing CRLF files.
+
+- **Tool:** Claude Code.
+- **Asked for:** begin the backend and safety implementation with a secure session foundation.
+- **Kept:** an in-memory opaque session store and tests; authentication and HTTP integration remain unimplemented.
+- **Changed:** independent review found expired sessions could accumulate; the assistant added cleanup and a regression test.
+- **Rejected:** exposing session issuance without authenticated identity. Non-race Go tests passed; race testing failed to start due to ThreadSanitizer allocation, and make check stopped at fmt-check on existing CRLF files.
 
 ## 2026-12-05: PostgreSQL connection foundation (PA#3)
-Tool: Claude Code.
-Asked for: prepare a Go backend connection to PostgreSQL for the selected Render deployment.
-Kept: pgx connection setup and offline tests; the user approved the pgx dependency.
-Changed: no human rewrites recorded; tests use invalid or cancelled connections rather than a live database.
-Rejected: exposing connection errors containing credentials. Non-race Go tests and vet passed; make check stopped at existing formatting issues and race tests failed to start due to ThreadSanitizer allocation.
+
+- **Tool:** Claude Code.
+- **Asked for:** prepare a Go backend connection to PostgreSQL for the selected Render deployment.
+- **Kept:** pgx connection setup and offline tests; the user approved the pgx dependency.
+- **Changed:** no human rewrites recorded; tests use invalid or cancelled connections rather than a live database.
+- **Rejected:** exposing connection errors containing credentials. Non-race Go tests and vet passed; make check stopped at existing formatting issues and race tests failed to start due to ThreadSanitizer allocation.
 
 ## 2026-12-05: local PostgreSQL development (PA#3)
-Tool: Claude Code.
-Asked for: use Docker for local database development and continue backend work.
-Kept: a localhost-only PostgreSQL Compose service and opt-in real connection test; ordinary tests stay offline.
-Changed: no human rewrites recorded; the live test also checks sanitized authentication failure.
-Rejected: deleting database volumes. The local PostgreSQL test and Go suite passed; make check stopped on existing CRLF formatting issues.
+
+- **Tool:** Claude Code.
+- **Asked for:** use Docker for local database development and continue backend work.
+- **Kept:** a localhost-only PostgreSQL Compose service and opt-in real connection test; ordinary tests stay offline.
+- **Changed:** no human rewrites recorded; the live test also checks sanitized authentication failure.
+- **Rejected:** deleting database volumes. The local PostgreSQL test and Go suite passed; make check stopped on existing CRLF formatting issues.
 
 ## 2026-12-05: account credential foundation (PA#3)
-Tool: Claude Code.
-Asked for: implement PostgreSQL-backed account credential provisioning and verification.
-Kept: salted PBKDF2 password hashes, bounded input, parameterized queries and isolated PostgreSQL tests; HTTP login is not implemented.
-Changed: independent review found unknown accounts skipped password derivation, exposing a timing difference; the assistant added dummy verification and a regression test.
-Rejected: exposing account-specific credential errors. Offline and local database tests passed; make check stopped on existing formatting issues and race checks could not start because of ThreadSanitizer allocation failures.
+
+- **Tool:** Claude Code.
+- **Asked for:** implement PostgreSQL-backed account credential provisioning and verification.
+- **Kept:** salted PBKDF2 password hashes, bounded input, parameterized queries and isolated PostgreSQL tests; HTTP login is not implemented.
+- **Changed:** independent review found unknown accounts skipped password derivation, exposing a timing difference; the assistant added dummy verification and a regression test.
+- **Rejected:** exposing account-specific credential errors. Offline and local database tests passed; make check stopped on existing formatting issues and race checks could not start because of ThreadSanitizer allocation failures.
 
 ## 2026-12-05: HTTP session foundation (PA#3)
-Tool: Claude Code.
-Asked for: implement and test secure HTTP login, logout and session identity middleware.
-Kept: isolated handlers with server-side identity, secure cookies and origin checks; server wiring and rate limiting remain unfinished.
-Changed: no human rewrites recorded; independent security review found no high-confidence high or medium issues.
-Rejected: exposing provider errors. Focused and non-race Go tests and vet passed according to the implementing agent; make check did not pass and race checks could not start due to ThreadSanitizer allocation.
+
+- **Tool:** Claude Code.
+- **Asked for:** implement and test secure HTTP login, logout and session identity middleware.
+- **Kept:** isolated handlers with server-side identity, secure cookies and origin checks; server wiring and rate limiting remain unfinished.
+- **Changed:** no human rewrites recorded; independent security review found no high-confidence high or medium issues.
+- **Rejected:** exposing provider errors. Focused and non-race Go tests and vet passed according to the implementing agent; make check did not pass and race checks could not start due to ThreadSanitizer allocation.
 
 ## 2026-12-05: persistent group foundation (PA#3)
-Tool: Claude Code.
-Asked for: add PostgreSQL-backed group and cap operations.
-Kept: internal repository, migration and isolated PostgreSQL tests; no HTTP routes or invitations were added.
-Changed: lint caught two issues in the earlier HTTP session code; the assistant corrected them. Independent review found no confirmed group-store defects.
-Rejected: exposing group operations without authenticated wiring. Local PostgreSQL group tests and the ordinary Go suite passed; make check passed lint but stopped at existing CRLF formatting issues.
+
+- **Tool:** Claude Code.
+- **Asked for:** add PostgreSQL-backed group and cap operations.
+- **Kept:** internal repository, migration and isolated PostgreSQL tests; no HTTP routes or invitations were added.
+- **Changed:** lint caught two issues in the earlier HTTP session code; the assistant corrected them. Independent review found no confirmed group-store defects.
+- **Rejected:** exposing group operations without authenticated wiring. Local PostgreSQL group tests and the ordinary Go suite passed; make check passed lint but stopped at existing CRLF formatting issues.
 
 ## 2026-12-05: invitation and validation foundations (PA#3)
-Tool: Claude Code.
-Asked for: continue backend and safety implementation.
-Kept: invitation storage and standalone spending and weather checks with tests; none is wired to HTTP or Save.
-Changed: lint caught a spending parameter shadowing a built-in; the assistant renamed it. Review noted Save integration is missing and invitation concurrency and rollback tests are absent.
-Rejected: treating standalone checks as complete Save validation. The ordinary Go suite and lint passed; make check stopped at formatting differences in existing files. Race checks were not verified.
+
+- **Tool:** Claude Code.
+- **Asked for:** continue backend and safety implementation.
+- **Kept:** invitation storage and standalone spending and weather checks with tests; none is wired to HTTP or Save.
+- **Changed:** lint caught a spending parameter shadowing a built-in; the assistant renamed it. Review noted Save integration is missing and invitation concurrency and rollback tests are absent.
+- **Rejected:** treating standalone checks as complete Save validation. The ordinary Go suite and lint passed; make check stopped at formatting differences in existing files. Race checks were not verified.
 
 ## 2026-12-05: fix Windows `make check` formatting failure (PA#3)
-Tool: Copilot.
-Asked for: fix the `make check` command.
-Kept: the existing Go formatting check and CI behavior.
-Changed: the local check identified CRLF checkout line endings caused by `core.autocrlf=true`; `.gitattributes` now pins Go files to LF, and `make fmt` normalized the checkout. `make check` passed.
-Rejected: skipping or weakening the formatting check; it caught a line-ending mismatch, not Go formatting errors.
+
+- **Tool:** Copilot.
+- **Asked for:** fix the `make check` command.
+- **Kept:** the existing Go formatting check and CI behavior.
+- **Changed:** the local check identified CRLF checkout line endings caused by `core.autocrlf=true`; `.gitattributes` now pins Go files to LF, and `make fmt` normalized the checkout. `make check` passed.
+- **Rejected:** skipping or weakening the formatting check; it caught a line-ending mismatch, not Go formatting errors.
 
 ## 2026-12-05: authenticated private draft and Save flow (PA#3)
-Tool: Claude Code.
-Asked for: complete the authenticated Save flow.
-Kept: PostgreSQL private drafts, versioned candidate confirmation and editing, authenticated routes, atomic idempotent Save, trusted validation, startup migrations and Open-Meteo adapter. Only public place coordinates leave the system for forecasts; no account identifiers or schedule text are sent, and Save does not call a model.
-Changed: no human rewrites recorded. Review and regression tests caught omitted visitor/admission charges and concurrent edits returning 500 rather than 409; the assistant fixed them. The rubric corrected the earlier provisional policy: each member is within the lowest personal cap, with a separate group total cap.
-Rejected: publishing before Save or trusting client totals/weather. Non-race tests including local PostgreSQL and HTTP lifecycle tests passed; make check passed lint/format/vet but race binaries failed Windows ThreadSanitizer allocation (error 87), the user subsequently reported that make check passed. That successful run was not independently rerun by the assistant. No deployment or real forecast request was exercised.
+
+- **Tool:** Claude Code.
+- **Asked for:** complete the authenticated Save flow.
+- **Kept:** PostgreSQL private drafts, versioned candidate confirmation and editing, authenticated routes, atomic idempotent Save, trusted validation, startup migrations and Open-Meteo adapter. Only public place coordinates leave the system for forecasts; no account identifiers or schedule text are sent, and Save does not call a model.
+- **Changed:** no human rewrites recorded. Review and regression tests caught omitted visitor/admission charges and concurrent edits returning 500 rather than 409; the assistant fixed them. The rubric corrected the earlier provisional policy: each member is within the lowest personal cap, with a separate group total cap.
+- **Rejected:** publishing before Save or trusting client totals/weather. Non-race tests including local PostgreSQL and HTTP lifecycle tests passed; make check passed lint/format/vet but race binaries failed Windows ThreadSanitizer allocation (error 87), the user subsequently reported that make check passed. That successful run was not independently rerun by the assistant. No deployment or real forecast request was exercised.
 
 ## 2026-12-05: agent/UI integration contract snapshot (PA#3)
-Tool: Claude Code.
-Asked for: prepare the API contract and supporting artifacts for parallel teammate integration.
-Kept: implemented-route OpenAPI snapshot, TypeScript DTOs, synthetic lifecycle fixtures, Go fixture compatibility test and parallel handoff under docs/integration/pa3-v1. Existing PA2 contracts were not modified.
-Changed: the assistant corrected an initial test fixture path after the test failed; nullable initial results and plaintext router errors are documented rather than concealed. No human rewrites recorded.
-Rejected: presenting pending group/profile or agent-generation endpoints as implemented. Fixture tests and the non-race Go suite passed; make check passed lint/format/vet but the new race test binary failed Windows ThreadSanitizer allocation error 87. OpenAPI validation and TypeScript compilation were not run; no dependency was added.
+
+- **Tool:** Claude Code.
+- **Asked for:** prepare the API contract and supporting artifacts for parallel teammate integration.
+- **Kept:** implemented-route OpenAPI snapshot, TypeScript DTOs, synthetic lifecycle fixtures, Go fixture compatibility test and parallel handoff under docs/integration/pa3-v1. Existing PA2 contracts were not modified.
+- **Changed:** the assistant corrected an initial test fixture path after the test failed; nullable initial results and plaintext router errors are documented rather than concealed. No human rewrites recorded.
+- **Rejected:** presenting pending group/profile or agent-generation endpoints as implemented. Fixture tests and the non-race Go suite passed; make check passed lint/format/vet but the new race test binary failed Windows ThreadSanitizer allocation error 87. OpenAPI validation and TypeScript compilation were not run; no dependency was added.
 
 ## 2026-12-05: authenticated group and invitation APIs (PA#3)
-Tool: Claude Code.
-Asked for: plan and implement group management and invitation HTTP flows for parallel UI integration.
-Kept: session-derived group creation/read, self-only personal cap updates, member-authorized group cap updates, single-use 24-hour invites and join endpoints; runtime wiring, API snapshot and DTO updates.
-Changed: no human rewrites recorded. Lint caught a test assertion style issue; the assistant corrected it. Independent review found no confirmed defects. Live isolated PostgreSQL tests verify concurrent redemption and rollback of token consumption after a failed member insert.
-Rejected: client-supplied actors, membership lists or invitation expiry and cap clearing via null. Full non-race tests with local PostgreSQL and PA2 contract tests passed; make check passed lint/format/vet but failed Windows ThreadSanitizer allocation error 87. Deployment and OpenAPI/TypeScript validation were not exercised; no dependency was added.
+
+- **Tool:** Claude Code.
+- **Asked for:** plan and implement group management and invitation HTTP flows for parallel UI integration.
+- **Kept:** session-derived group creation/read, self-only personal cap updates, member-authorized group cap updates, single-use 24-hour invites and join endpoints; runtime wiring, API snapshot and DTO updates.
+- **Changed:** no human rewrites recorded. Lint caught a test assertion style issue; the assistant corrected it. Independent review found no confirmed defects. Live isolated PostgreSQL tests verify concurrent redemption and rollback of token consumption after a failed member insert.
+- **Rejected:** client-supplied actors, membership lists or invitation expiry and cap clearing via null. Full non-race tests with local PostgreSQL and PA2 contract tests passed; make check passed lint/format/vet but failed Windows ThreadSanitizer allocation error 87. Deployment and OpenAPI/TypeScript validation were not exercised; no dependency was added.
 
 ## 2026-12-05: demo-account provisioning and login rate limits (PA#3)
-Tool: Copilot.
-Asked for: correct the backend status plans and implement repeatable provisioning for four demo accounts plus login throttling.
-Kept: an operator-only stdin JSON command that creates missing accounts without replacing existing password hashes, and a bounded in-memory per-client/account limit of five attempts per 15 minutes. Focused tests cover input validation, partial retries, expiry, reset, capacity and concurrency.
-Changed: the first successful-login reset test attempted login after the limit was already exhausted; the test caught the incorrect setup with a 429, so the case now verifies reset while still under the limit. The final `make check` passed lint, format, vet, race-enabled unit tests and PA2 contract tests.
-Rejected: password defaults or secrets in source, shell arguments or logs; resetting existing credentials; trusting forwarded-IP headers; adding a dependency. Render deployment and live database provisioning were not exercised.
+
+- **Tool:** Copilot.
+- **Asked for:** correct the backend status plans and implement repeatable provisioning for four demo accounts plus login throttling.
+- **Kept:** an operator-only stdin JSON command that creates missing accounts without replacing existing password hashes, and a bounded in-memory per-client/account limit of five attempts per 15 minutes. Focused tests cover input validation, partial retries, expiry, reset, capacity and concurrency.
+- **Changed:** the first successful-login reset test attempted login after the limit was already exhausted; the test caught the incorrect setup with a 429, so the case now verifies reset while still under the limit. The final `make check` passed lint, format, vet, race-enabled unit tests and PA2 contract tests.
+- **Rejected:** password defaults or secrets in source, shell arguments or logs; resetting existing credentials; trusting forwarded-IP headers; adding a dependency. Render deployment and live database provisioning were not exercised.
 
 ## 2026-12-05: review demo provisioning and login throttling (PA#3)
-Tool: Claude Code.
-Asked for: review and fix the account-provisioning and login-rate-limit work if needed.
-Kept: the existing stdin provisioning and password-preservation implementation; targeted tests and live PostgreSQL TestLiveAccounts passed, including repeated provisioning without changing the original password.
-Changed: independent review found one client could fill all 4,096 limiter slots by rotating account IDs. A regression test failed before the assistant added a 16-active-account-entry limit per client, then passed; expiry and existing-pair access are covered. No human rewrites recorded. Full non-race go test ./... passed. make check passed lint, format and vet, but Windows ThreadSanitizer allocation error 87 blocked race execution; the quality gate remains incomplete.
-Rejected: trusting forwarded headers or adding a dependency. Provisioning command end-to-end, deployment, distributed throttling and proxy client identity were not verified; reverse-proxy address sharing is documented.
+
+- **Tool:** Claude Code.
+- **Asked for:** review and fix the account-provisioning and login-rate-limit work if needed.
+- **Kept:** the existing stdin provisioning and password-preservation implementation; targeted tests and live PostgreSQL TestLiveAccounts passed, including repeated provisioning without changing the original password.
+- **Changed:** independent review found one client could fill all 4,096 limiter slots by rotating account IDs. A regression test failed before the assistant added a 16-active-account-entry limit per client, then passed; expiry and existing-pair access are covered. No human rewrites recorded. Full non-race go test ./... passed. make check passed lint, format and vet, but Windows ThreadSanitizer allocation error 87 blocked race execution; the quality gate remains incomplete.
+- **Rejected:** trusting forwarded headers or adding a dependency. Provisioning command end-to-end, deployment, distributed throttling and proxy client identity were not verified; reverse-proxy address sharing is documented.
 
 ## 2026-12-05: authenticated profile and agent HTTP boundary (PA#3)
-Tool: Copilot.
-Asked for: plan and implement persisted authenticated profile/interests and the first agent HTTP integration routes.
-Kept: session-derived `/v1/me`, profile interests persistence, documented injectable `agenthttp.Runner`, opaque participant aliases, trusted tool adapters and private draft-only candidate/schedule routes. The concrete teammate-owned runner is absent, so the routes return 503 until one is injected.
-Changed: no human rewrites recorded. A profile HTTP test caught omitted/null interests being accepted; the handler now rejects both. The first `make check` caught missing exported-symbol documentation and an unused test field; lint caught the issues and the assistant fixed them. Independent review caught schedules outside the requested trip window; a regression test reproduced it before the handler added Vietnam-local date/hour enforcement. A later full check caught a test setup that had accidentally made the unknown-alias case valid; the fixture was corrected. Final `make check` passed lint, format, vet, race-enabled Go tests and PA2 contract tests.
-Rejected: client-supplied identity, model-facing account IDs, automatic Save, and claiming the teammate's runner is connected. YAML syntax parsed, but full OpenAPI semantic validation and TypeScript compilation were not run (`tsc` unavailable); the optional PostgreSQL profile test skipped because `DATABASE_TEST_URL` is unset. Deployment and real runner/model integration remain unverified.
+
+- **Tool:** Copilot.
+- **Asked for:** plan and implement persisted authenticated profile/interests and the first agent HTTP integration routes.
+- **Kept:** session-derived `/v1/me`, profile interests persistence, documented injectable `agenthttp.Runner`, opaque participant aliases, trusted tool adapters and private draft-only candidate/schedule routes. The concrete teammate-owned runner is absent, so the routes return 503 until one is injected.
+- **Changed:** no human rewrites recorded. A profile HTTP test caught omitted/null interests being accepted; the handler now rejects both. The first `make check` caught missing exported-symbol documentation and an unused test field; lint caught the issues and the assistant fixed them. Independent review caught schedules outside the requested trip window; a regression test reproduced it before the handler added Vietnam-local date/hour enforcement. A later full check caught a test setup that had accidentally made the unknown-alias case valid; the fixture was corrected. Final `make check` passed lint, format, vet, race-enabled Go tests and PA2 contract tests.
+- **Rejected:** client-supplied identity, model-facing account IDs, automatic Save, and claiming the teammate's runner is connected. YAML syntax parsed, but full OpenAPI semantic validation and TypeScript compilation were not run (`tsc` unavailable); the optional PostgreSQL profile test skipped because `DATABASE_TEST_URL` is unset. Deployment and real runner/model integration remain unverified.
 
 ## 2026-12-05: agent schedule serialization-conflict response (PA#3)
-Tool: Claude Code.
-Asked for: fix the reviewed concurrent schedule update returning HTTP 500 instead of 409.
-Kept: the existing draft handler's SQLSTATE 40001 mapping applied to the agent draft-error boundary, plus an authenticated schedule regression test checking HTTP 409 and the conflict error envelope.
-Changed: no human rewrites recorded. The new regression test reproduced HTTP 500 before the fix; the agent package tests and full non-race `go test ./... -count=1` (including contract tests) passed afterward. `make check` passed lint, formatting and vet, but Windows ThreadSanitizer allocation error 87 blocked race tests in cmd/server, agenthttp, drafts, grouphttp and server; its contract stage was not reached, so the required quality gate remains incomplete.
-Rejected: transaction retries, new dependencies, and unrelated changes; no live PostgreSQL concurrency test was run.
+
+- **Tool:** Claude Code.
+- **Asked for:** fix the reviewed concurrent schedule update returning HTTP 500 instead of 409.
+- **Kept:** the existing draft handler's SQLSTATE 40001 mapping applied to the agent draft-error boundary, plus an authenticated schedule regression test checking HTTP 409 and the conflict error envelope.
+- **Changed:** no human rewrites recorded. The new regression test reproduced HTTP 500 before the fix; the agent package tests and full non-race `go test ./... -count=1` (including contract tests) passed afterward. `make check` passed lint, formatting and vet, but Windows ThreadSanitizer allocation error 87 blocked race tests in cmd/server, agenthttp, drafts, grouphttp and server; its contract stage was not reached, so the required quality gate remains incomplete.
+- **Rejected:** transaction retries, new dependencies, and unrelated changes; no live PostgreSQL concurrency test was run.
 
 ## 2026-12-05: parallel backend verification and integration schema (PA#3)
-Tool: Claude Code.
-Asked for: work on remaining backend tasks independently of the teammate's runner and UI.
-Kept: existing backend implementation; the full non-race Go suite and local PostgreSQL profile, draft, group HTTP and account tests passed.
-Changed: OpenAPI semantic validation using the existing Go dependency caught an unquoted comma in the invitation description; the assistant quoted it and validation passed. No human rewrites recorded. make check passed lint, formatting and vet but Windows ThreadSanitizer allocation error 87 blocked race tests; the quality gate remains incomplete.
-Rejected: installing a TypeScript compiler or adding dependencies without approval. TypeScript compilation, deployment, real runner integration and live weather were not exercised.
+
+- **Tool:** Claude Code.
+- **Asked for:** work on remaining backend tasks independently of the teammate's runner and UI.
+- **Kept:** existing backend implementation; the full non-race Go suite and local PostgreSQL profile, draft, group HTTP and account tests passed.
+- **Changed:** OpenAPI semantic validation using the existing Go dependency caught an unquoted comma in the invitation description; the assistant quoted it and validation passed. No human rewrites recorded. make check passed lint, formatting and vet but Windows ThreadSanitizer allocation error 87 blocked race tests; the quality gate remains incomplete.
+- **Rejected:** installing a TypeScript compiler or adding dependencies without approval. TypeScript compilation, deployment, real runner integration and live weather were not exercised.
 
 ## 2026-12-05: select Gemini for the model runner (PA#3)
-Tool: Claude Code.
-Asked for: make necessary changes after selecting the Gemini API for the model.
-Kept: the provider-neutral backend runner interface and existing safety boundaries; documented Gemini as the selected provider and recorded server-side key and privacy requirements for the teammate.
-Changed: no human rewrites recorded; no model adapter or API call was implemented. The actual model, transmitted data, spending cap and measured cost remain to be verified and documented when the runner is integrated.
-Rejected: adding a provider dependency, inventing model costs or claiming Gemini is connected. No live Gemini call was made.
+
+- **Tool:** Claude Code.
+- **Asked for:** make necessary changes after selecting the Gemini API for the model.
+- **Kept:** the provider-neutral backend runner interface and existing safety boundaries; documented Gemini as the selected provider and recorded server-side key and privacy requirements for the teammate.
+- **Changed:** no human rewrites recorded; no model adapter or API call was implemented. The actual model, transmitted data, spending cap and measured cost remain to be verified and documented when the runner is integrated.
+- **Rejected:** adding a provider dependency, inventing model costs or claiming Gemini is connected. No live Gemini call was made.
 
 ## 2026-12-05: PA3 verification follow-up (PA#3)
-Tool: Copilot.
-Asked for: validate the TypeScript DTOs, demo-account provisioning, Render throttling identity, live weather retrieval and two-account HTTP flows.
-Kept: the ephemeral TypeScript compile, disposable PostgreSQL provisioning check, direct two-account API flow and local live Open-Meteo validation. No production database was configured or touched.
-Changed: no application code. The initial PowerShell checks exposed a missing HTTP assembly, an accidental GET body, an incorrect expected profile status, and a trust-auth test database that bypassed the bad-password check; the harness was corrected and `make check` passed against a disposable SCRAM-authenticated database.
-Rejected: trusting forwarded-IP headers or claiming Render proxy behavior was verified without a deployed request. TypeScript, local provisioning/idempotency, live weather, the two-account lifecycle and the full local quality gate passed; deployed provisioning and proxy identity remain unverified.
+
+- **Tool:** Copilot.
+- **Asked for:** validate the TypeScript DTOs, demo-account provisioning, Render throttling identity, live weather retrieval and two-account HTTP flows.
+- **Kept:** the ephemeral TypeScript compile, disposable PostgreSQL provisioning check, direct two-account API flow and local live Open-Meteo validation. No production database was configured or touched.
+- **Changed:** no application code. The initial PowerShell checks exposed a missing HTTP assembly, an accidental GET body, an incorrect expected profile status, and a trust-auth test database that bypassed the bad-password check; the harness was corrected and `make check` passed against a disposable SCRAM-authenticated database.
+- **Rejected:** trusting forwarded-IP headers or claiming Render proxy behavior was verified without a deployed request. TypeScript, local provisioning/idempotency, live weather, the two-account lifecycle and the full local quality gate passed; deployed provisioning and proxy identity remain unverified.

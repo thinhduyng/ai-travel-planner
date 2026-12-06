@@ -48,11 +48,12 @@ for the human to confirm). Newest entries go at the bottom.
 
 ```md
 ## <YYYY-MM-DD>: <what was worked on> (<milestone, e.g. PA#2>)
-Tool: <Claude Code / Copilot / Cursor / none>
-Asked for: <the task, in one sentence>
-Kept: <what was taken as it came>
-Changed: <what the human rewrote, and why>
-Rejected: <what was thrown away, and why>
+
+- **Tool:** <Claude Code / Copilot / Cursor / none>
+- **Asked for:** <the task, in one sentence>
+- **Kept:** <what was taken as it came>
+- **Changed:** <what the human rewrote, and why>
+- **Rejected:** <what was thrown away, and why>
 ```
 
 - Three honest lines are enough: an account, not a transcript. Write it as you go, not the night before.
