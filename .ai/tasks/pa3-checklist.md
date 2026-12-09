@@ -1,6 +1,6 @@
 # PA3 checklist
 
-Status as of 2026-12-09 on `feat/pa3-backend-safety`. You = backend/safety. Member 2 = Gemini runner, CLI, UI.
+Status as of 2026-12-09 on `feat/pa3-verify-ci-http-dto`. You = backend/safety. Member 2 = Gemini runner, CLI, UI.
 
 ## Your side (backend and safety)
 
@@ -20,9 +20,9 @@ Status as of 2026-12-09 on `feat/pa3-backend-safety`. You = backend/safety. Memb
 - [x] File weather loader (`weather.LoadFile`)
 - [x] Catalog `Eligible` for agent candidates
 - [x] Docs: README eval commands, two-person plan, `.ai/project-context.md`, `AI-LOG.md`
-- [ ] Open PR / CI green on this branch (`make check` including race)
-- [ ] TypeScript DTO compile in `docs/integration/pa3-v1/` verified here
-- [ ] Direct two-account HTTP: login → group → invite → draft → Save (no runner)
+- [ ] Open PR / CI green on this branch (`make check` including race) — local Windows TSan error 87; CI on Ubuntu is the race gate
+- [x] TypeScript DTO compile in `docs/integration/pa3-v1/` (`npx -p typescript tsc --project docs/integration/pa3-v1/tsconfig.json`)
+- [x] Direct two-account HTTP test (login → group → invite → draft → Save, no runner); skips without `DATABASE_TEST_URL` (Docker daemon was not running here)
 - [ ] Render + PostgreSQL, secrets, four demo accounts on deploy
 - [ ] Confirm limiter behind Render proxy (`RemoteAddr` vs shared proxy IP)
 - [ ] Live Open-Meteo on deployed Save

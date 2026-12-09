@@ -194,3 +194,10 @@ Asked for: plan and fix wrong choices after the lecturer published eval.mjs and 
 Kept: published `data/travel-eval/eval.mjs` and `dev-set/` byte for byte. Copied frozen `weather.json` into `data/atp-data-export/`. File weather loader and catalog `Eligible` for candidates. `"checked_at": "2026-11-24"` on all 150 places after an explicit request. `node data/travel-eval/eval.mjs --data data/atp-data-export --check-data` PASS.
 Changed: earlier team-authored-evaluator assumption in the two-person plan and README. Session handoff written to `.ai/project-context.md`.
 Rejected: editing eval.mjs or the dev set; claiming a team checker is official; switching HTTP Save off live Open-Meteo. Full 12-request eval still needs teammate CLI plans/tool-log. Windows race `make check` not used as the gate.
+
+## 2026-12-09: CI PR, DTO compile, two-account HTTP test (PA#3)
+Tool: Claude Code.
+Asked for: new branch, open PR with CI `make check` including race, verify TypeScript DTOs, add direct two-account HTTP login→group→invite→draft→Save without a runner.
+Kept: `docs/integration/pa3-v1/tsconfig.json`; `npx -p typescript tsc` exit 0. Combined HTTP test `api/internal/server/two_account_flow_test.go` (skips without `DATABASE_TEST_URL`). Lint/fmt/vet, non-race `go test ./...`, contract tests passed.
+Changed: none from review. Windows `make test` with `-race` still fails ThreadSanitizer allocation error 87; CI on Ubuntu is the race gate. Docker was not running, so the Postgres two-account test was not executed live.
+Rejected: adding a TypeScript dependency to the Go module; weakening race checks; inventing a runner.
