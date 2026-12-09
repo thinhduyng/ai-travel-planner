@@ -187,4 +187,10 @@ Tool: Copilot.
 Asked for: validate the TypeScript DTOs, demo-account provisioning, Render throttling identity, live weather retrieval and two-account HTTP flows.
 Kept: the ephemeral TypeScript compile, disposable PostgreSQL provisioning check, direct two-account API flow and local live Open-Meteo validation. No production database was configured or touched.
 Changed: no application code. The initial PowerShell checks exposed a missing HTTP assembly, an accidental GET body, an incorrect expected profile status, and a trust-auth test database that bypassed the bad-password check; the harness was corrected and `make check` passed against a disposable SCRAM-authenticated database.
-Rejected: trusting forwarded-IP headers or claiming Render proxy behavior was verified without a deployed request. TypeScript, local provisioning/idempotency, live weather, the two-account lifecycle and the full local quality gate passed; deployed provisioning and proxy identity remain unverified.
+
+## 2026-12-09: align with published lecturer eval (PA#3)
+Tool: Claude Code.
+Asked for: plan and fix wrong choices after the lecturer published eval.mjs and the 12-request dev set; add `checked_at`; commit and write `.ai/project-context.md`.
+Kept: published `data/travel-eval/eval.mjs` and `dev-set/` byte for byte. Copied frozen `weather.json` into `data/atp-data-export/`. File weather loader and catalog `Eligible` for candidates. `"checked_at": "2026-11-24"` on all 150 places after an explicit request. `node data/travel-eval/eval.mjs --data data/atp-data-export --check-data` PASS.
+Changed: earlier team-authored-evaluator assumption in the two-person plan and README. Session handoff written to `.ai/project-context.md`.
+Rejected: editing eval.mjs or the dev set; claiming a team checker is official; switching HTTP Save off live Open-Meteo. Full 12-request eval still needs teammate CLI plans/tool-log. Windows race `make check` not used as the gate.

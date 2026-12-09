@@ -4,7 +4,7 @@
 
 Deliver a public prototype using the shared place data, a real model, two confirmations and backend validation before group sharing. Scope and marking: `docs/pa3/pa_3_rubric_llm_prototype_23ktpm1.md`; product behavior: `docs/ai_travel_planner_final_project_brief.md`; milestone split: `docs/pa3/final_project_milestones_features_and_rubrics_23ktpm1.md`. The rubric says Dec 10, 2026 at 22:00; the brief says Dec 13. Check the current Classroom assignment; plan against the earlier date.
 
-The lecturer has supplied `data/atp-data-export/` only, according to the team. Preserve those files. A team-authored evaluator, formats and fixtures must be labeled as such. The brief says a lecturer dev set with exact formats will be published; the rubric says marking uses the lecturer's evaluator copy. Compatibility cannot be assumed; adapt if official materials become available without representing team materials as official.
+The lecturer has published `data/travel-eval/eval.mjs`, `dev-set/requests.jsonl` (12 requests) and `dev-set/weather.json`. Keep those files byte for byte. Shared catalog data remains `data/atp-data-export/`. Copy the frozen weather file into that folder for CLI `get_weather`; do not invent a second official evaluator. The CLI must emit the published plan and tool-log formats. Member 2 owns the CLI and Gemini runner; backend validation must stay compatible with the published rules (menu-only cost, lowest-cap reading, outdoor rain above 60%, overnight `26:00`).
 
 ## Ownership
 
