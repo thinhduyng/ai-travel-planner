@@ -51,11 +51,7 @@ type Service struct {
 
 // ValidCandidate checks candidate identity against the trusted catalog.
 func (s *Service) ValidCandidate(id string) bool {
-	if s == nil || s.Catalog == nil {
-		return false
-	}
-	_, ok := s.Catalog.Place(id)
-	return ok
+	return s != nil && s.Catalog != nil && s.Catalog.Eligible(id)
 }
 
 // Validate checks the complete edited plan, membership, caps and confirmations.

@@ -17,6 +17,23 @@ func TestCandidateValidationFailsClosed(t *testing.T) {
 	if service.ValidCandidate("a") || (&Service{}).ValidCandidate("a") {
 		t.Fatal("missing catalog accepted")
 	}
+	dir := t.TempDir()
+	for name, data := range map[string]string{
+		"places.json":     `[{"id":"ok","ticket_price_vnd":0,"opening_hours":{"mon":[["09:00","17:00"]]}},{"id":"nomenu","ticket_price_vnd":0,"opening_hours":{"mon":[["09:00","17:00"]]}}]`,
+		"menu_items.json": `[{"place_id":"ok","item_id":"x","price_vnd":0}]`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	catalog, err := places.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := &Service{Catalog: catalog}
+	if !svc.ValidCandidate("ok") || svc.ValidCandidate("nomenu") || svc.ValidCandidate("missing") {
+		t.Fatal("candidate eligibility")
+	}
 }
 
 func TestFinalEditedSchedule(t *testing.T) {
