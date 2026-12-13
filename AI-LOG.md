@@ -258,3 +258,13 @@
 - **Kept:** `web/` application, A4-printable timetable stylesheet (`web/src/styles.css`), `api/internal/server/static.go` + `static_test.go`, `WEB_DIST_DIR` wiring in `api/cmd/server/main.go`, and updated `docs/pa3/decisions.html`.
 - **Changed:** Replaced the initial SaaS-style card layout with a dense, left-aligned printed travel timetable (serif headings, tabular/mono times and prices, horizontal day rules, single `#2563eb` accent, solid-red left-bordered warnings, no pill badges/shadows/gradients/emojis) after checking visual direction with the user; switched Go `ServeMux` fallback registration from `"GET /"` to `"/"` with an explicit `GET`/`HEAD` guard after `go test` caught a Go 1.22+ pattern conflict with method-agnostic `"/v1/places"`.
 - **Rejected:** Putting any LLM API key or `VITE_*` secret in browser code (verified clean via grep on `web/dist/`); enabling CORS or serving `index.html` on unknown `/v1/*` API paths (guarded by explicit `/v1/` 404 check and tested in `static_test.go`).
+
+
+## 2026-12-13: Đi Sài Gòn Web UI implementation from design-handoff.zip (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Implement the complete `web/` SPA (Vite + React 19 + TypeScript) following `design-handoff.zip` ("Phố cũ Sài Gòn" visual tokens, gạch bông SVG tiles, verbatim Vietnamese copy behind i18n keys, mobile 390px and desktop ≥1024px layouts) and the grounded backend contract.
+- **Kept:** `web/src/styles/tokens.css`, `web/src/styles.css`, `web/src/assets/tile-*.svg`, `web/src/i18n.tsx` (vi + en), `web/src/router.tsx`, `web/src/context.tsx`, `web/src/api.ts` (added `createManualDraft` and `Retry-After` parsing), `web/src/storage.ts`, `web/src/components/` (`Icons.tsx`, `Layout.tsx`, `OsmMap.tsx`, `SignInForm.tsx`, `AgentWorking.tsx`, `ConflictDialog.tsx`), and all v1 screens in `web/src/screens/` (`ExploreScreen.tsx`, `FilterSheet.tsx`, `PlaceDetailScreen.tsx`, `AccountScreen.tsx`, `JoinScreen.tsx`, `GroupScreen.tsx`, `TripSetupScreen.tsx`, `DraftScreen.tsx`, `SavedPlanScreen.tsx`). Verified `npm run build` (`tsc --noEmit && vite build`) and `make check` pass cleanly.
+- **Changed:** Reserved red strictly for agent warnings and validation violations (using neutral/ochre banners for form/auth/network errors); built a zero-dependency Slippy Map OpenStreetMap tile viewer with an offline Saigon SVG fallback rather than adding a map SDK dependency.
+- **Rejected:** Building v2 photo screens (explicitly excluded by `DESIGN-HANDOFF.md`); computing stop/trip prices client-side (all spending totals come strictly from backend `ValidationResult`); persisting or logging invite tokens (fragment token is read into React state only and stripped immediately with `history.replaceState`).
+
