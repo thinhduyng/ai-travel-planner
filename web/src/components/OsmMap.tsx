@@ -1,118 +1,262 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { useI18n } from '../i18n';
 import { Link } from '../router';
 import type { Place } from '../types';
 
-function latLonToWorld(lat: number, lon: number, zoom: number): { x: number; y: number } {
-  const n = Math.pow(2, zoom);
-  const x = ((lon + 180) / 360) * n * 256;
-  const latRad = (lat * Math.PI) / 180;
-  const y =
-    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n * 256;
-  return { x, y };
-}
+const OPENFREEMAP_LIBERTY_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const SAIGON_CENTER: [number, number] = [106.7009, 10.7769];
 
-function chooseZoomAndCenter(places: { lat: number; lon: number }[], width: number, height: number) {
-  if (places.length === 0) {
-    return { lat: 10.7769, lon: 106.7009, zoom: 13 };
-  }
-  if (places.length === 1) {
-    return { lat: places[0].lat, lon: places[0].lon, zoom: 15 };
-  }
-  let minLat = Infinity;
-  let maxLat = -Infinity;
-  let minLon = Infinity;
-  let maxLon = -Infinity;
-  for (const p of places) {
-    if (p.lat < minLat) minLat = p.lat;
-    if (p.lat > maxLat) maxLat = p.lat;
-    if (p.lon < minLon) minLon = p.lon;
-    if (p.lon > maxLon) maxLon = p.lon;
-  }
-  const centerLat = (minLat + maxLat) / 2;
-  const centerLon = (minLon + maxLon) / 2;
+export type MapMarkerTone = 'default' | 'active' | 'pinned' | 'removed' | 'danger' | 'start';
 
-  for (let z = 15; z >= 11; z -= 1) {
-    const tl = latLonToWorld(maxLat, minLon, z);
-    const br = latLonToWorld(minLat, maxLon, z);
-    if (br.x - tl.x <= width * 0.78 && br.y - tl.y <= height * 0.72) {
-      return { lat: centerLat, lon: centerLon, zoom: z };
-    }
-  }
-  return { lat: centerLat, lon: centerLon, zoom: 11 };
+export interface MapMarkerItem {
+  id: string;
+  lat: number;
+  lon: number;
+  label?: string;
+  title: string;
+  subtitle?: string;
+  href?: string;
+  tone?: MapMarkerTone;
 }
 
 interface OsmMapProps {
-  places: Place[];
+  places?: Place[];
+  markers?: MapMarkerItem[];
+  routeCoordinates?: [number, number][]; // [lon, lat][]
   selectedId?: string | null;
   onSelectPlace?: (place: Place) => void;
+  onSelectMarker?: (id: string) => void;
   singlePin?: boolean;
   height?: number;
   style?: CSSProperties;
   ariaLabel: string;
 }
 
+const ROUTE_SOURCE_ID = 'atp-route-source';
+const ROUTE_LAYER_ID = 'atp-route-layer';
+
 export function OsmMap({
   places,
+  markers: explicitMarkers,
+  routeCoordinates,
   selectedId,
   onSelectPlace,
+  onSelectMarker,
   singlePin = false,
   height = 560,
   style,
   ariaLabel,
 }: OsmMapProps) {
   const { t, locale } = useI18n();
-  const [tilesFailed, setTilesFailed] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const mapMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const [mapReady, setMapReady] = useState(false);
+  const [activeCardId, setActiveCardId] = useState<string | null>(selectedId ?? null);
 
-  const viewW = singlePin ? 480 : 540;
-  const viewH = height;
-
-  const { center, zoom, tiles, pins } = useMemo(() => {
-    const valid = places.filter(
-      (p) => Number.isFinite(p.lat) && Number.isFinite(p.lon) && p.lat !== 0 && p.lon !== 0,
-    );
-    const fit = chooseZoomAndCenter(valid, viewW, viewH);
-    const centerWorld = latLonToWorld(fit.lat, fit.lon, fit.zoom);
-    const leftWorld = centerWorld.x - viewW / 2;
-    const topWorld = centerWorld.y - viewH / 2;
-
-    const minTx = Math.floor(leftWorld / 256);
-    const maxTx = Math.floor((leftWorld + viewW) / 256);
-    const minTy = Math.floor(topWorld / 256);
-    const maxTy = Math.floor((topWorld + viewH) / 256);
-    const maxTileIdx = Math.pow(2, fit.zoom) - 1;
-
-    const tileList: { tx: number; ty: number; left: number; top: number; url: string }[] = [];
-    for (let tx = minTx; tx <= maxTx; tx += 1) {
-      for (let ty = minTy; ty <= maxTy; ty += 1) {
-        if (ty < 0 || ty > maxTileIdx) continue;
-        const wrappedX = ((tx % (maxTileIdx + 1)) + (maxTileIdx + 1)) % (maxTileIdx + 1);
-        tileList.push({
-          tx,
-          ty,
-          left: tx * 256 - leftWorld,
-          top: ty * 256 - topWorld,
-          url: `https://tile.openstreetmap.org/${fit.zoom}/${wrappedX}/${ty}.png`,
-        });
-      }
+  const items = useMemo<MapMarkerItem[]>(() => {
+    if (explicitMarkers) {
+      return explicitMarkers.filter(
+        (m) => Number.isFinite(m.lat) && Number.isFinite(m.lon) && m.lat !== 0 && m.lon !== 0,
+      );
     }
+    return (places ?? [])
+      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon) && p.lat !== 0 && p.lon !== 0)
+      .map((p, idx) => ({
+        id: p.id,
+        lat: p.lat,
+        lon: p.lon,
+        label: singlePin ? '' : String(idx + 1),
+        title: locale === 'en' && p.name_en ? p.name_en : p.name,
+        subtitle: p.district,
+        href: `/places/${encodeURIComponent(p.id)}`,
+        tone: 'default' as MapMarkerTone,
+      }));
+  }, [explicitMarkers, places, singlePin, locale]);
 
-    const pinList = valid.slice(0, 40).map((place, idx) => {
-      const w = latLonToWorld(place.lat, place.lon, fit.zoom);
-      const px = ((w.x - leftWorld) / viewW) * 100;
-      const py = ((w.y - topWorld) / viewH) * 100;
-      return {
-        place,
-        index: idx + 1,
-        leftPct: Math.max(5, Math.min(95, px)),
-        topPct: Math.max(8, Math.min(90, py)),
-      };
+  useEffect(() => {
+    if (selectedId !== undefined) {
+      setActiveCardId(selectedId);
+    }
+  }, [selectedId]);
+
+  const selectedItem = useMemo(() => {
+    if (singlePin) return null;
+    if (activeCardId) {
+      return items.find((m) => m.id === activeCardId) ?? null;
+    }
+    return null;
+  }, [items, activeCardId, singlePin]);
+
+  const placeById = useMemo(() => {
+    const map = new Map<string, Place>();
+    for (const p of places ?? []) map.set(p.id, p);
+    return map;
+  }, [places]);
+
+  // Initialize MapLibre GL JS with OpenFreeMap Liberty style once
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const first = items[0];
+    const initialCenter: [number, number] = first ? [first.lon, first.lat] : SAIGON_CENTER;
+
+    const map = new maplibregl.Map({
+      container: el,
+      style: OPENFREEMAP_LIBERTY_STYLE,
+      center: initialCenter,
+      zoom: singlePin ? 15.2 : 13,
+      attributionControl: false,
+      cooperativeGestures: false,
     });
 
-    return { center: fit, zoom: fit.zoom, tiles: tileList, pins: pinList };
-  }, [places, viewW, viewH]);
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
-  const selectedPin = pins.find((p) => p.place.id === selectedId) ?? (!singlePin ? pins[0] : undefined);
+    map.on('load', () => {
+      setMapReady(true);
+    });
+
+    mapRef.current = map;
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.resize();
+    });
+    resizeObserver.observe(el);
+
+    return () => {
+      resizeObserver.disconnect();
+      for (const m of mapMarkersRef.current) m.remove();
+      mapMarkersRef.current = [];
+      map.remove();
+      mapRef.current = null;
+      setMapReady(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Update markers & bounds when items or selectedId change
+  const itemsSignature = useMemo(
+    () => items.map((m) => `${m.id}:${m.lat.toFixed(4)},${m.lon.toFixed(4)}`).join('|'),
+    [items],
+  );
+  const lastFittedSigRef = useRef<string>('');
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    for (const m of mapMarkersRef.current) m.remove();
+    mapMarkersRef.current = [];
+
+    for (const item of items) {
+      const isSelected = !singlePin && activeCardId === item.id;
+      const effectiveTone: MapMarkerTone = isSelected
+        ? 'active'
+        : singlePin
+          ? 'active'
+          : (item.tone ?? 'default');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `ofm-marker ofm-marker--${effectiveTone}${singlePin ? ' ofm-marker--single' : ''}`;
+      btn.setAttribute('aria-label', item.label ? `${item.label}. ${item.title}` : item.title);
+      btn.title = item.title;
+      btn.textContent = item.label ?? '';
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setActiveCardId(item.id);
+        onSelectMarker?.(item.id);
+        const placeObj = placeById.get(item.id);
+        if (placeObj && onSelectPlace) {
+          onSelectPlace(placeObj);
+        }
+      });
+
+      const marker = new maplibregl.Marker({ element: btn, anchor: 'center' })
+        .setLngLat([item.lon, item.lat])
+        .addTo(map);
+      if (isSelected) {
+        marker.getElement().style.zIndex = '10';
+      }
+      mapMarkersRef.current.push(marker);
+    }
+
+    // Fit bounds only when the marker set itself changes (not on every hover/select)
+    if (items.length > 0 && lastFittedSigRef.current !== itemsSignature) {
+      lastFittedSigRef.current = itemsSignature;
+      if (items.length === 1) {
+        map.jumpTo({
+          center: [items[0].lon, items[0].lat],
+          zoom: singlePin ? 15.4 : 14.5,
+        });
+      } else {
+        const bounds = new maplibregl.LngLatBounds();
+        for (const it of items) {
+          bounds.extend([it.lon, it.lat]);
+        }
+        map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 400 });
+      }
+    }
+  }, [items, itemsSignature, activeCardId, singlePin, onSelectMarker, onSelectPlace, placeById]);
+
+  // Smoothly pan to selected marker when selectedId changes externally
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || singlePin || !selectedId) return;
+    const target = items.find((m) => m.id === selectedId);
+    if (!target) return;
+    const bounds = map.getBounds();
+    if (!bounds.contains([target.lon, target.lat])) {
+      map.easeTo({ center: [target.lon, target.lat], duration: 350 });
+    }
+  }, [selectedId, items, singlePin]);
+
+  // Draw optional GeoJSON route line between stops
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    const coords = routeCoordinates ?? [];
+    const data: GeoJSON.Feature<GeoJSON.LineString> = {
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'LineString',
+        coordinates: coords.length >= 2 ? coords : [],
+      },
+    };
+
+    const existing = map.getSource(ROUTE_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+    if (existing) {
+      existing.setData(data);
+    } else if (coords.length >= 2) {
+      map.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data });
+      map.addLayer({
+        id: ROUTE_LAYER_ID,
+        type: 'line',
+        source: ROUTE_SOURCE_ID,
+        layout: {
+          'line-join': 'round',
+          'line-cap': 'round',
+        },
+        paint: {
+          'line-color': '#1F5C46',
+          'line-width': 3.5,
+          'line-dasharray': [2, 1.5],
+          'line-opacity': 0.85,
+        },
+      });
+    }
+  }, [routeCoordinates, mapReady]);
+
+  const firstCoord = items[0];
+  const osmLink = firstCoord
+    ? `https://www.openstreetmap.org/?mlat=${firstCoord.lat.toFixed(5)}&mlon=${firstCoord.lon.toFixed(5)}#map=15/${firstCoord.lat.toFixed(5)}/${firstCoord.lon.toFixed(5)}`
+    : 'https://www.openstreetmap.org/copyright';
 
   return (
     <div
@@ -121,161 +265,65 @@ export function OsmMap({
       aria-label={ariaLabel}
       style={{ height, ...style }}
     >
-      {/* Stylized warm Saigon SVG base (always sits underneath as instant placeholder & offline fallback) */}
-      <svg
-        viewBox="0 0 500 560"
-        preserveAspectRatio="xMidYMid slice"
-        width="100%"
-        height="100%"
-        aria-hidden="true"
-        style={{ position: 'absolute', inset: 0, display: 'block' }}
-      >
-        <rect width="500" height="560" fill="#EFE8D8" />
-        <path
-          d="M400 -20 C 450 120, 520 220, 480 340 S 520 520, 560 580"
-          fill="none"
-          stroke="#C9DCE3"
-          strokeWidth="40"
-        />
-        <g stroke="#FFFFFF" strokeWidth="8" fill="none">
-          <path d="M-20 160 L 520 110" />
-          <path d="M-20 400 L 520 320" />
-          <path d="M130 -20 L 190 580" />
-          <path d="M310 -20 L 340 580" />
-        </g>
-        <rect x="140" y="300" width="80" height="64" rx="10" fill="#D6E3CF" />
-      </svg>
+      <div
+        ref={containerRef}
+        style={{ width: '100%', height: '100%' }}
+      />
 
-      {/* Real OpenStreetMap tiles layered softly on top */}
-      {!tilesFailed && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: '50%',
-            width: viewW,
-            height: viewH,
-            transform: 'translate(-50%, -50%)',
-            opacity: 0.92,
-            filter: 'sepia(14%) saturate(88%) brightness(101%)',
-          }}
-        >
-          {tiles.map((tile) => (
-            <img
-              key={`${zoom}-${tile.tx}-${tile.ty}`}
-              src={tile.url}
-              alt=""
-              loading="lazy"
-              className="osm-map-tile"
-              style={{ left: tile.left, top: tile.top }}
-              onError={() => setTilesFailed(true)}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Pins */}
-      {singlePin ? (
-        <span
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: 24,
-            height: 24,
-            borderRadius: '50%',
-            background: 'var(--green)',
-            border: '3px solid #FFFFFF',
-            boxShadow: '0 2px 8px rgba(28,36,32,.3)',
-            zIndex: 3,
-          }}
-        />
-      ) : (
-        pins.map((pin) => {
-          const isSelected = selectedPin?.place.id === pin.place.id;
-          return (
+      {/* Selected place floating card */}
+      {selectedItem && (
+        <div className="ofm-popup-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>
+                {selectedItem.title}
+              </div>
+              {selectedItem.subtitle && (
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                  {selectedItem.subtitle}
+                </div>
+              )}
+              {selectedItem.href && (
+                <Link
+                  to={selectedItem.href}
+                  style={{
+                    display: 'inline-block',
+                    marginTop: 6,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  {t.viewDetail}
+                </Link>
+              )}
+            </div>
             <button
-              key={pin.place.id}
               type="button"
-              aria-label={`${pin.index}. ${pin.place.name}`}
-              onClick={() => onSelectPlace?.(pin.place)}
+              aria-label={t.close}
+              onClick={() => setActiveCardId(null)}
               style={{
-                position: 'absolute',
-                left: `${pin.leftPct}%`,
-                top: `${pin.topPct}%`,
-                transform: 'translate(-50%, -50%)',
-                width: isSelected ? 34 : 28,
-                height: isSelected ? 34 : 28,
-                borderRadius: '50%',
-                background: isSelected ? 'var(--green)' : 'var(--text)',
-                color: '#FFFFFF',
-                fontSize: 12,
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                border: '2px solid #FFFFFF',
-                boxShadow: '0 2px 6px rgba(28,36,32,.25)',
-                zIndex: isSelected ? 4 : 2,
-                padding: 0,
+                border: 0,
+                background: 'transparent',
+                color: 'var(--text-muted)',
+                fontSize: 16,
+                lineHeight: 1,
+                padding: '2px 4px',
               }}
             >
-              {pin.index}
+              ×
             </button>
-          );
-        })
-      )}
-
-      {/* Selected place popup card in multi-pin mode */}
-      {!singlePin && selectedPin && (
-        <div
-          style={{
-            position: 'absolute',
-            left: `clamp(12px, calc(${selectedPin.leftPct}% - 100px), calc(100% - 224px))`,
-            top:
-              selectedPin.topPct > 68
-                ? `calc(${selectedPin.topPct}% - 96px)`
-                : `calc(${selectedPin.topPct}% + 22px)`,
-            width: 212,
-            background: '#FFFFFF',
-            borderRadius: 12,
-            boxShadow: '0 6px 18px rgba(28,36,32,.18)',
-            border: '1px solid var(--line-card)',
-            padding: '10px 12px',
-            zIndex: 5,
-          }}
-        >
-          <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>
-            {locale === 'en' && selectedPin.place.name_en
-              ? selectedPin.place.name_en
-              : selectedPin.place.name}
           </div>
-          <Link
-            to={`/places/${encodeURIComponent(selectedPin.place.id)}`}
-            style={{
-              display: 'inline-block',
-              marginTop: 4,
-              fontSize: 13,
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            {t.viewDetail}
-          </Link>
         </div>
       )}
 
-      {/* Mandatory OpenStreetMap attribution */}
+      {/* Mandatory OpenFreeMap + OpenStreetMap attribution */}
       <span className="osm-attribution">
-        {t.mapAttribution}{' '}
-        <a
-          href={`https://www.openstreetmap.org/?mlat=${center.lat.toFixed(5)}&mlon=${center.lon.toFixed(5)}#map=${zoom}/${center.lat.toFixed(5)}/${center.lon.toFixed(5)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
+        <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
+          OpenFreeMap
+        </a>{' '}
+        · {t.mapAttribution}{' '}
+        <a href={osmLink} target="_blank" rel="noreferrer">
           OpenStreetMap
         </a>
       </span>

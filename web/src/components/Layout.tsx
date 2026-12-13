@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useApp } from '../context';
-import { categoryLabel, formatPlacePrice, useI18n } from '../i18n';
+import { categoryLabel, formatPlacePrice, getVietnamWeekday, useI18n } from '../i18n';
 import { Link } from '../router';
 import type { Place } from '../types';
 import {
@@ -85,6 +85,10 @@ export function DesktopFooter() {
           {t.mapAttribution}{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
             OpenStreetMap
+          </a>{' '}
+          ·{' '}
+          <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
+            OpenFreeMap
           </a>
         </span>
         <span>
@@ -176,7 +180,7 @@ export function StepHeader({
   const stepLabel = step === 1 ? t.step1Label : step === 2 ? t.step2Label : t.step3Label;
 
   return (
-    <div>
+    <div className="mobile-only">
       <header className="step-header">
         {onBack ? (
           <button
@@ -215,6 +219,92 @@ export function StepHeader({
   );
 }
 
+export function DesktopStepHeader({
+  step,
+  metaLine,
+  title,
+  backTo,
+  backLabel,
+  privacyText,
+}: {
+  step: 1 | 2 | 3;
+  metaLine: string;
+  title: string;
+  backTo: string;
+  backLabel: string;
+  privacyText: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="desktop-only" style={{ marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--text-muted)' }}>
+        <Link
+          to={backTo}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            textDecoration: 'none',
+            fontWeight: 600,
+          }}
+        >
+          <IconChevronLeft size={16} />
+          {backLabel}
+        </Link>
+        <span>·</span>
+        <span>{metaLine}</span>
+      </div>
+      <h1 className="h1" style={{ marginTop: 8 }}>
+        {title}
+      </h1>
+      <div
+        role="group"
+        aria-label={t.planningProgress}
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '6px 20px',
+          alignItems: 'center',
+          marginTop: 12,
+          paddingBottom: 14,
+          borderBottom: '1px solid var(--line)',
+          fontSize: 14,
+        }}
+      >
+        <span
+          aria-current={step === 1 ? 'step' : undefined}
+          style={{
+            color: step === 1 ? 'var(--green)' : 'var(--text-muted)',
+            fontWeight: step === 1 ? 700 : 400,
+          }}
+        >
+          {t.step1Label}
+        </span>
+        <span
+          aria-current={step === 2 ? 'step' : undefined}
+          style={{
+            color: step === 2 ? 'var(--green)' : 'var(--text-muted)',
+            fontWeight: step === 2 ? 700 : 400,
+          }}
+        >
+          {t.step2Label}
+        </span>
+        <span
+          aria-current={step === 3 ? 'step' : undefined}
+          style={{
+            color: step === 3 ? 'var(--green)' : 'var(--text-muted)',
+            fontWeight: step === 3 ? 700 : 400,
+          }}
+        >
+          {t.step3Label}
+        </span>
+        <span style={{ flex: 1 }} />
+        <PrivacyNote text={privacyText} />
+      </div>
+    </div>
+  );
+}
+
 export function WarningBlock({ message, prefix }: { message: string; prefix?: string }) {
   const { t } = useI18n();
   return (
@@ -236,6 +326,30 @@ export function PrivacyNote({ text }: { text: string }) {
   );
 }
 
+export function isPlaceOpenNow(place: Place): boolean | null {
+  const today = getVietnamWeekday();
+  const periods = place.opening_hours?.[today];
+  if (!periods) return null;
+  if (periods.length === 0) return false;
+  const now = new Date();
+  const vn = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  const mins = vn.getUTCHours() * 60 + vn.getUTCMinutes();
+  for (const [openStr, closeStr] of periods) {
+    const [oh, om] = openStr.split(':').map(Number);
+    const [ch, cm] = closeStr.split(':').map(Number);
+    if (!Number.isFinite(oh) || !Number.isFinite(ch)) continue;
+    const oMin = oh * 60 + (om || 0);
+    const cMin = ch * 60 + (cm || 0);
+    if (cMin >= oMin) {
+      if (mins >= oMin && mins <= cMin) return true;
+    } else {
+      // Overnight period e.g. 18:00-02:00
+      if (mins >= oMin || mins <= cMin) return true;
+    }
+  }
+  return false;
+}
+
 export function PlaceRow({
   place,
   to,
@@ -255,7 +369,12 @@ export function PlaceRow({
   const title = locale === 'en' && place.name_en ? place.name_en : place.name;
 
   return (
-    <Link to={to} className="list-row" onMouseEnter={onHover} onFocus={onHover}>
+    <Link
+      to={to}
+      className={`list-row ${active ? 'list-row--active' : ''}`}
+      onMouseEnter={onHover}
+      onFocus={onHover}
+    >
       {numberBadge !== undefined ? (
         <span className={`num-badge ${active ? 'num-badge-active' : ''}`}>{numberBadge}</span>
       ) : (
@@ -287,11 +406,16 @@ export function SheetDialog({
 }) {
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
