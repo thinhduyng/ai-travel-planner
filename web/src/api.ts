@@ -136,6 +136,10 @@ export function getPlaceDetail(id: string): Promise<PlaceDetailResponse> {
 }
 
 // Groups & invitations
+export function listGroups(): Promise<{ groups: Group[] }> {
+  return request<{ groups: Group[] }>('/v1/groups');
+}
+
 export function createGroup(totalCapVnd: number): Promise<Group> {
   return request<Group>('/v1/groups', {
     method: 'POST',
@@ -191,6 +195,10 @@ export function createManualDraft(groupId: string, candidatePlaceIds: string[]):
   });
 }
 
+export function listGroupDrafts(groupId: string): Promise<{ drafts: Draft[] }> {
+  return request<{ drafts: Draft[] }>(`/v1/groups/${encodeURIComponent(groupId)}/drafts`);
+}
+
 export function getDraft(draftId: string): Promise<Draft> {
   return request<Draft>(`/v1/drafts/${encodeURIComponent(draftId)}`);
 }
@@ -238,6 +246,10 @@ export function saveDraft(draftId: string, version: number): Promise<Plan> {
     method: 'POST',
     body: JSON.stringify({ version }),
   });
+}
+
+export function listGroupPlans(groupId: string): Promise<{ plans: Plan[] }> {
+  return request<{ plans: Plan[] }>(`/v1/groups/${encodeURIComponent(groupId)}/plans`);
 }
 
 export function getSavedPlan(groupId: string, planId: string): Promise<Plan> {

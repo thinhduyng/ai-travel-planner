@@ -4,6 +4,9 @@ import {
   createGroup,
   createInvite,
   getGroup,
+  listGroupDrafts,
+  listGroupPlans,
+  listGroups,
   updateGroupCap,
   updatePersonalCap,
 } from '../api';
@@ -29,10 +32,26 @@ import {
   formatCurrency,
   formatShortGroupId,
   loadRecentGroups,
-  loadSavedPlans,
   rememberGroup,
 } from '../storage';
-import type { Group, Invitation } from '../types';
+import type { Draft, Group, Invitation, Plan } from '../types';
+
+function formatPlanDateRange(stops: Plan['stops']): string | null {
+  if (!stops || stops.length === 0) return null;
+  const dates = Array.from(
+    new Set(
+      stops
+        .map((s) => s.start.slice(0, 10))
+        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)),
+    ),
+  ).sort();
+  if (dates.length === 0) return null;
+  const fmt = (iso: string) => {
+    const [, m, d] = iso.split('-');
+    return `${Number(d)}/${Number(m)}`;
+  };
+  return dates.length === 1 ? fmt(dates[0]) : `${fmt(dates[0])} – ${fmt(dates[dates.length - 1])}`;
+}
 
 function formatCountdown(expiresAtIso: string): string {
   const ms = Date.parse(expiresAtIso) - Date.now();
@@ -49,7 +68,11 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
   const { navigate } = useRouter();
 
   const [recentGroups, setRecentGroups] = useState<string[]>(() => loadRecentGroups());
+  const [myGroups, setMyGroups] = useState<Group[]>([]);
+  const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [group, setGroup] = useState<Group | null>(null);
+  const [groupPlans, setGroupPlans] = useState<Plan[]>([]);
+  const [myDrafts, setMyDrafts] = useState<Draft[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,24 +106,64 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
   // Saved plan open-by-ID
   const [openPlanId, setOpenPlanId] = useState('');
 
+  const fetchMyGroups = useCallback(async () => {
+    if (!me) return;
+    try {
+      const res = await listGroups();
+      setMyGroups(res.groups ?? []);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        handleUnauthorized();
+      }
+    } finally {
+      setGroupsLoaded(true);
+    }
+  }, [me, handleUnauthorized]);
+
   useEffect(() => {
-    if (!groupId && me && !authLoading) {
-      const list = loadRecentGroups();
-      setRecentGroups(list);
-      if (list.length > 0) {
-        navigate(`/groups/${encodeURIComponent(list[0])}`, { replace: true });
+    if (me && !authLoading) {
+      void fetchMyGroups();
+    } else if (!me) {
+      setMyGroups([]);
+      setGroupsLoaded(false);
+    }
+  }, [me, authLoading, fetchMyGroups]);
+
+  useEffect(() => {
+    if (!groupId && me && !authLoading && groupsLoaded) {
+      const recent = loadRecentGroups();
+      setRecentGroups(recent);
+      const memberIds = new Set(myGroups.map((g) => g.id));
+      const preferred = recent.find((id) => memberIds.has(id)) ?? myGroups[0]?.id;
+      if (preferred) {
+        navigate(`/groups/${encodeURIComponent(preferred)}`, { replace: true });
       }
     }
-  }, [groupId, me, authLoading, navigate]);
+  }, [groupId, me, authLoading, groupsLoaded, myGroups, navigate]);
 
   const fetchGroup = useCallback(async () => {
     if (!groupId || !me) return;
     setLoading(true);
     setError(null);
     try {
-      const g = await getGroup(groupId);
+      const [g, plansRes, draftsRes] = await Promise.all([
+        getGroup(groupId),
+        listGroupPlans(groupId).catch(() => ({ plans: [] as Plan[] })),
+        listGroupDrafts(groupId).catch(() => ({ drafts: [] as Draft[] })),
+      ]);
       setGroup(g);
+      setGroupPlans(plansRes.plans ?? []);
+      setMyDrafts(draftsRes.drafts ?? []);
       setRecentGroups(rememberGroup(g.id));
+      setMyGroups((prev) => {
+        const idx = prev.findIndex((item) => item.id === g.id);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = g;
+          return next;
+        }
+        return [g, ...prev];
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 401) {
@@ -116,6 +179,8 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
         setError(t.errGeneric);
       }
       setGroup(null);
+      setGroupPlans([]);
+      setMyDrafts([]);
     } finally {
       setLoading(false);
     }
@@ -147,10 +212,27 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
     return caps.length > 0 ? Math.min(...caps) : null;
   }, [group]);
 
-  const savedPlans = useMemo(
-    () => (groupId ? loadSavedPlans(groupId) : []),
-    [groupId],
-  );
+  const switcherGroups = useMemo(() => {
+    const byId = new Map<string, Group>();
+    for (const g of myGroups) {
+      byId.set(g.id, g);
+    }
+    const ordered: Array<{ id: string; group?: Group }> = [];
+    const seen = new Set<string>();
+    for (const id of recentGroups) {
+      if (byId.has(id) && !seen.has(id)) {
+        ordered.push({ id, group: byId.get(id) });
+        seen.add(id);
+      }
+    }
+    for (const g of myGroups) {
+      if (!seen.has(g.id)) {
+        ordered.push({ id: g.id, group: g });
+        seen.add(g.id);
+      }
+    }
+    return ordered;
+  }, [myGroups, recentGroups]);
 
   const openPersonalCapEditor = () => {
     if (!myMember) return;
@@ -345,6 +427,16 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
 
   // Empty hub when no groupId selected
   if (!groupId) {
+    if (!groupsLoaded) {
+      return (
+        <AppShell activeTab="groups">
+          <div className="page-responsive" style={{ padding: 20 }}>
+            <div className="skeleton" style={{ height: 36, width: '40%' }} />
+            <div className="skeleton" style={{ height: 120, marginTop: 20 }} />
+          </div>
+        </AppShell>
+      );
+    }
     return (
       <AppShell activeTab="groups">
         <div className="page-responsive" style={{ padding: '24px 20px 32px' }}>
@@ -664,33 +756,152 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
     </section>
   );
 
+  const draftStateLabel = (state: Draft['state']): string => {
+    if (state === 'candidates_pending') return t.draftStateCandidates;
+    if (state === 'schedule_pending') return t.draftStateSchedulePending;
+    return t.draftStateReview;
+  };
+
+  const renderUnfinishedDraftsSection = () => {
+    if (!group || myDrafts.length === 0) return null;
+    return (
+      <section>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <h2 className="h2" style={{ margin: 0 }}>{t.unfinishedDraftsTitle}</h2>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '2px 9px',
+              borderRadius: 999,
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: '0.02em',
+              background: '#FEF3C7',
+              color: '#92400E',
+              border: '1px solid #F59E0B',
+            }}
+          >
+            {t.draftBadge}
+          </span>
+        </div>
+        <p style={{ margin: '6px 0 6px', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+          {t.unfinishedDraftsPrivateNote}
+        </p>
+
+        {myDrafts.map((d) => {
+          const stopCount = d.stops ? d.stops.length : 0;
+          const dateRange = d.stops ? formatPlanDateRange(d.stops) : null;
+          return (
+            <Link
+              key={d.id}
+              to={`/groups/${encodeURIComponent(group.id)}/drafts/${encodeURIComponent(d.id)}`}
+              className="list-row"
+            >
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    flexWrap: 'wrap',
+                    fontSize: 15,
+                    fontWeight: 600,
+                  }}
+                >
+                  <span>
+                    {dateRange
+                      ? `${t.savedPlanDefaultTitle} · ${dateRange}`
+                      : `${t.savedPlanDefaultTitle} · #${d.id.slice(-4).toUpperCase()}`}
+                  </span>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '1px 7px',
+                      borderRadius: 999,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      background: '#FEF3C7',
+                      color: '#92400E',
+                      border: '1px solid #F59E0B',
+                    }}
+                  >
+                    {t.draftBadge}
+                  </span>
+                </span>
+                <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
+                  {draftStateLabel(d.state)} · {t.draftSummaryMeta(d.candidates.length, stopCount)}
+                </span>
+              </span>
+              <IconChevronRight size={18} style={{ color: 'var(--text-faint)' }} />
+            </Link>
+          );
+        })}
+      </section>
+    );
+  };
+
   const renderSavedPlansSection = () => {
     if (!group) return null;
     return (
       <section>
         <h2 className="h2">{t.savedPlansTitle}</h2>
-        {savedPlans.length === 0 ? (
+        {groupPlans.length === 0 ? (
           <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
             {t.noSavedPlansDevice}
           </p>
         ) : (
-          savedPlans.map((ref) => (
-            <Link
-              key={ref.planId}
-              to={`/groups/${encodeURIComponent(group.id)}/plans/${encodeURIComponent(ref.planId)}`}
-              className="list-row"
-            >
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>
-                  {ref.summary || `${t.savedPlanDefaultTitle} · #${ref.planId.slice(-4).toUpperCase()}`}
+          groupPlans.map((p) => {
+            const dateRange = formatPlanDateRange(p.stops);
+            return (
+              <Link
+                key={p.id}
+                to={`/groups/${encodeURIComponent(group.id)}/plans/${encodeURIComponent(p.id)}`}
+                className="list-row"
+              >
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                      fontSize: 15,
+                      fontWeight: 600,
+                    }}
+                  >
+                    <span>
+                      {dateRange
+                        ? `${t.savedPlanDefaultTitle} · ${dateRange}`
+                        : `${t.savedPlanDefaultTitle} · #${p.id.slice(-4).toUpperCase()}`}
+                    </span>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: '1px 7px',
+                        borderRadius: 999,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        background: 'var(--brand-tint)',
+                        color: 'var(--brand)',
+                      }}
+                    >
+                      {t.sharedBadge}
+                    </span>
+                  </span>
+                  <span
+                    className="tabular"
+                    style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}
+                  >
+                    {t.planStopsAndTotal(p.stops.length, formatCurrency(p.result.total_vnd, locale))}
+                  </span>
                 </span>
-                <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
-                  {t.savedOnDevice}
-                </span>
-              </span>
-              <IconChevronRight size={18} style={{ color: 'var(--text-faint)' }} />
-            </Link>
-          ))
+                <IconChevronRight size={18} style={{ color: 'var(--text-faint)' }} />
+              </Link>
+            );
+          })
         )}
 
         <form onSubmit={handleOpenPlanById} style={{ display: 'flex', gap: 8, marginTop: 14 }}>
@@ -756,7 +967,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
                 color: 'var(--text-muted)',
               }}
             >
-              {t.recentGroups}
+              {t.myGroups}
               <IconChevronDown size={16} />
             </button>
             <h1 className="h1" style={{ marginTop: 2 }}>
@@ -813,11 +1024,12 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
                 {renderGroupBudgetSection()}
                 {renderMembersSection()}
                 {renderInviteSection()}
+                {renderUnfinishedDraftsSection()}
                 {renderSavedPlansSection()}
               </div>
             </div>
 
-            {/* Desktop layout (D5 v3 DesktopGroup: left members/cap cards, right group cap/invite/saved plans cards) */}
+            {/* Desktop layout (D5 v3 DesktopGroup: left members/cap cards, right group cap/invite/drafts/saved plans cards) */}
             <div
               className="desktop-only-flex"
               style={{ flexWrap: 'wrap', gap: 24, padding: '28px 20px 0', alignItems: 'flex-start' }}
@@ -829,6 +1041,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
               <div style={{ flex: '2 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
                 <div className="v3-card">{renderGroupBudgetSection()}</div>
                 <div className="v3-card">{renderInviteSection()}</div>
+                {myDrafts.length > 0 && <div className="v3-card">{renderUnfinishedDraftsSection()}</div>}
                 <div className="v3-card">{renderSavedPlansSection()}</div>
               </div>
             </div>
@@ -878,7 +1091,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
         titleId="group-switcher-title"
       >
         <h2 id="group-switcher-title" className="font-display" style={{ margin: 0, fontSize: 22 }}>
-          {t.recentGroups}
+          {t.myGroups}
         </h2>
 
         {hubError && (
@@ -887,9 +1100,9 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
           </div>
         )}
 
-        {recentGroups.length > 0 && (
+        {switcherGroups.length > 0 && (
           <div style={{ marginTop: 10 }}>
-            {recentGroups.map((gid) => (
+            {switcherGroups.map(({ id: gid, group: g }) => (
               <button
                 key={gid}
                 type="button"
@@ -911,8 +1124,10 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
                   <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>
                     {t.groupTitle(formatShortGroupId(gid))}
                   </span>
-                  <span style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)' }}>
-                    {t.groupIdCopyLabel(gid)}
+                  <span className="tabular" style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)' }}>
+                    {g
+                      ? `${t.memberCount(g.members.length)} · ${formatCurrency(g.total_cap_vnd, locale)}`
+                      : t.groupIdCopyLabel(gid)}
                   </span>
                 </span>
                 <IconChevronRight size={18} style={{ color: 'var(--text-faint)' }} />

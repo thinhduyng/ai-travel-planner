@@ -295,3 +295,11 @@
 - **Kept:** `api/cmd/provision-demo-accounts/demo-accounts.json` (four unique IDs with distinct 12+ character demo passphrases validated against `accounts.DecodeDemoCredentials`) and the account table + provisioning command in `README.md`.
 - **Changed:** Updated the `README.md` provisioning section to point directly to `api/cmd/provision-demo-accounts/demo-accounts.json` while keeping the warning to protect `LLM_API_KEY` and database credentials.
 - **Rejected:** Adding public self-registration or a per-account LLM rate limiter (not required for PA#3; user confirmed to rely on the API spending cap).
+
+## 2026-12-13: Add group, saved-plan, and private-draft list endpoints + UI wiring (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Allow group members to see their groups and shared saved plans automatically without sharing plan links, and show only the signed-in member's own unfinished drafts clearly labeled as Draft.
+- **Kept:** `GET /v1/groups` (`groupstore.Store.List` + `grouphttp`), `GET /v1/groups/{group_id}/plans` (queries `draft_plans` only, `403` for non-members) and `GET /v1/groups/{group_id}/drafts` (`owner_id = actor AND state <> 'saved'`), offline + live PostgreSQL integration tests verifying pre-Save privacy and `403` non-member refusal, and `GroupScreen.tsx` wiring with amber **Bản nháp / Draft** badges and green **Đã chia sẻ / Shared** badges.
+- **Changed:** Replaced `localStorage`-only saved plan display on `GroupScreen` with server-backed `listGroupPlans` + `listGroups` so all group members see saved plans automatically across browsers/sessions.
+- **Rejected:** Exposing another member's unfinished drafts or querying the `drafts` table from `GET /v1/groups/{group_id}/plans` (preserved strict table-level separation between private drafts and published `draft_plans`).
