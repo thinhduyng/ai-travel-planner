@@ -91,6 +91,12 @@ func Load(dir string) (*Catalog, error) {
 	return c, nil
 }
 
+// Eligible reports whether a catalog place may be proposed as a candidate.
+func (c *Catalog) Eligible(id string) bool {
+	p, ok := c.Place(id)
+	return ok && c.eligible(p)
+}
+
 func (c *Catalog) eligible(p Place) bool {
 	if p.TicketPriceVND == nil || len(c.menu[p.ID]) == 0 {
 		return false

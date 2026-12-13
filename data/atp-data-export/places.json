@@ -13,6 +13,7 @@
     "description": "Bảo tàng trưng bày hình ảnh, hiện vật về hậu quả các cuộc chiến tranh tại Việt Nam, gồm khu trưng bày ngoài trời với máy bay, xe tăng. Là một trong những bảo tàng đông khách nhất TP.HCM.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 60000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -104,6 +105,7 @@
     "description": "Bảo tàng lịch sử Việt Nam đặt trong tòa nhà kiến trúc Đông Dương cạnh Thảo Cầm Viên, trưng bày hiện vật từ thời tiền sử đến triều Nguyễn và văn hóa phương Nam.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 60000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -215,6 +217,7 @@
     "description": "Bảo tàng mỹ thuật lớn của miền Nam, nằm trong dinh thự kiến trúc Pháp - Hoa đầu thế kỷ 20, trưng bày tranh, tượng hiện đại và cổ vật mỹ thuật.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 60000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -307,6 +310,7 @@
     "description": "Bảo tàng đặt trong Dinh Gia Long, công trình kiến trúc Pháp cuối thế kỷ 19, trưng bày lịch sử, văn hóa và quá trình phát triển của Sài Gòn - TP.HCM; là điểm chụp ảnh cưới quen thuộc.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 60000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -398,6 +402,7 @@
     "description": "Bảo tàng giới thiệu vai trò của phụ nữ Nam Bộ trong lịch sử và đời sống, có bộ sưu tập áo dài và trang phục truyền thống. Vào cửa miễn phí.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -509,6 +514,7 @@
     "description": "Bảo tàng chuyên đề về lịch sử và văn hóa món phở Việt Nam, với trải nghiệm tham quan khoảng 90 phút.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 750000,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -588,6 +594,7 @@
     "description": "Bảo tàng tư nhân đầu tiên về y học cổ truyền Việt Nam, trưng bày khoảng 3.000 hiện vật về nghề thuốc Nam trong không gian nhà gỗ truyền thống.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 180000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -680,6 +687,7 @@
     "description": "Bảo tàng về cuộc đời và sự nghiệp Chủ tịch Tôn Đức Thắng, nằm bên bờ sông Sài Gòn; vào cửa miễn phí.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -788,6 +796,7 @@
     "description": "Bảo tàng quân sự gần sân bay Tân Sơn Nhất, trưng bày ngoài trời nhiều máy bay chiến đấu, trực thăng và khí tài không quân; vào cửa miễn phí.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -899,6 +908,7 @@
     "description": "Bảo tàng quân sự trưng bày tư liệu, hiện vật về lực lượng vũ trang miền Đông Nam Bộ trong hai cuộc kháng chiến, có khu trưng bày vũ khí, khí tài.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -1001,6 +1011,7 @@
     "description": "Bảo tàng tranh 3D ảo giác, nơi khách tương tác và chụp ảnh với các bức tranh nổi; phù hợp gia đình và giới trẻ.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 150000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -1087,6 +1098,7 @@
     "description": "Bảo tàng tư nhân trưng bày lịch sử chiếc áo dài Việt Nam qua các thời kỳ, trong khuôn viên nhà cổ và vườn cây ven sông ở Long Phước.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 50000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -1171,6 +1183,7 @@
     "description": "Di tích lịch sử quốc gia đặc biệt, nơi làm việc của chính quyền Sài Gòn trước 1975 và gắn với sự kiện 30/4/1975; công trình kiến trúc hiện đại tiêu biểu của KTS Ngô Viết Thụ.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 80000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -1257,6 +1270,7 @@
     "description": "Bưu điện kiến trúc Pháp cuối thế kỷ 19 vẫn hoạt động, nổi bật với mái vòm thép và bản đồ cổ; vào cửa miễn phí, có thể gửi bưu thiếp và mua quà lưu niệm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -1343,6 +1357,7 @@
     "description": "Nhà thờ Công giáo gạch đỏ xây cuối thế kỷ 19, biểu tượng kiến trúc của Sài Gòn; đang trong quá trình đại trùng tu, khách chủ yếu ngắm và chụp ảnh mặt ngoài.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -1469,6 +1484,7 @@
     "description": "Nhà hát kiến trúc Pháp xây năm 1900 trên đường Đồng Khởi, biểu tượng của trung tâm Sài Gòn; bên trong chỉ vào được khi mua vé xem biểu diễn như À Ố Show.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -1555,6 +1571,7 @@
     "description": "Phố đi bộ dài khoảng 670 m giữa trung tâm Quận 1, nối Trụ sở UBND TP với sông Sài Gòn; nơi dạo bộ, xem biểu diễn đường phố và sự kiện lớn về đêm.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -1641,6 +1658,7 @@
     "description": "Con đường sách rợp bóng cây cạnh Bưu điện Trung tâm, gồm các nhà sách, quầy sách cũ và quán cà phê sách; điểm dạo chơi thư giãn giữa trung tâm.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -1733,6 +1751,7 @@
     "description": "Chung cư cũ 9 tầng trên phố đi bộ Nguyễn Huệ được chuyển thành tổ hợp quán cà phê, cửa hàng; ban công các quán nhìn thẳng xuống phố đi bộ.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -1818,6 +1837,7 @@
     "description": "Hồ nước giữa vòng xoay Công trường Quốc tế với tượng đài cách điệu, điểm tụ tập ăn vặt và hóng mát buổi tối quen thuộc của giới trẻ Sài Gòn.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -1908,6 +1928,7 @@
     "description": "Đài quan sát trên tầng 79–81 của tòa nhà cao nhất Việt Nam, ngắm toàn cảnh TP.HCM và sông Sài Gòn, kèm trải nghiệm VR.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 450000,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -1999,6 +2020,7 @@
     "description": "Đài quan sát tầng 49 (khoảng 178 m) của tháp Bitexco hình búp sen, ngắm toàn cảnh trung tâm Sài Gòn và sông Sài Gòn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 240000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -2084,6 +2106,7 @@
     "description": "Di tích lịch sử quốc gia đặc biệt về hệ thống địa đạo thời kháng chiến; khách được chui hầm, xem hầm chỉ huy, bếp Hoàng Cầm và thử bắn súng thể thao.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 35000,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -2177,6 +2200,7 @@
     "description": "Cây cầu đi bộ bắc qua Hồ Bán Nguyệt ở Phú Mỹ Hưng, nổi tiếng với đèn LED đổi màu và phun nước buổi tối cuối tuần; vào tự do, miễn phí.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -2256,6 +2280,7 @@
     "description": "Ngôi chùa cổ do cộng đồng người Hoa xây dựng đầu thế kỷ 20, thờ Ngọc Hoàng cùng nhiều vị thần Đạo giáo và Phật giáo, nổi tiếng với tượng gỗ, đất nung và là nơi cầu con, cầu duyên.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -2362,6 +2387,7 @@
     "description": "Nhà thờ Công giáo xây năm 1876 theo phong cách Gothic pha Roman, nổi bật với toàn bộ mặt ngoài sơn màu hồng, là một trong những nhà thờ lớn và được chụp ảnh nhiều nhất Sài Gòn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -2450,6 +2476,7 @@
     "description": "Ngôi chùa Phật giáo lớn xây dựng năm 1964 theo kiến trúc truyền thống miền Bắc, nổi bật với tháp Quan Âm 7 tầng và tháp đá cao, là trung tâm sinh hoạt Phật giáo lớn của thành phố.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -2542,6 +2569,7 @@
     "description": "Một trong những ngôi chùa cổ nhất Sài Gòn (xây năm 1744), di tích lịch sử văn hóa cấp quốc gia, có tháp Xá Lợi 7 tầng và hàng trăm pho tượng gỗ cổ.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -2626,6 +2654,7 @@
     "description": "Ngôi đền Hindu giáo của cộng đồng người Ấn (Tamil) xây cuối thế kỷ 19, thờ nữ thần Mariamman, có tháp cổng nhiều tượng thần đặc trưng kiến trúc Nam Ấn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -2705,6 +2734,7 @@
     "description": "Hội quán cổ của người Hoa Quảng Đông xây năm 1760, thờ Thiên Hậu Thánh Mẫu, nổi tiếng với mái gốm Thạch Loan tinh xảo và những vòng nhang treo lớn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -2791,6 +2821,7 @@
     "description": "Hội quán của người Hoa gốc Triều Châu, thờ Quan Thánh Đế Quân, nổi bật với chạm khắc gỗ sơn son thếp vàng và là nơi tổ chức lễ hội Nguyên Tiêu lớn ở Chợ Lớn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -2877,6 +2908,7 @@
     "description": "Nhà thờ Công giáo xây năm 1900–1902 của cộng đồng người Hoa, kết hợp kiến trúc Gothic phương Tây với chi tiết Á Đông, có thánh lễ bằng tiếng Việt và tiếng Hoa.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -3025,6 +3057,7 @@
     "description": "Ngôi chùa xây năm 1956, từng là trụ sở Giáo hội Phật giáo, nơi tôn trí xá lợi Phật và có tháp chuông 7 tầng cao, gắn với phong trào Phật giáo năm 1963.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -3130,6 +3163,7 @@
     "description": "Nhà thờ Công giáo kiến trúc Gothic xây 1902–1905 bằng tiền của gia đình ông Huyện Sỹ, là một trong những nhà thờ cổ và đẹp nhất Sài Gòn, có lăng mộ ông bà Huyện Sỹ phía sau cung thánh.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -3215,6 +3249,7 @@
     "description": "Ngôi chùa Phật giáo Nam tông bên sông Đồng Nai, nổi tiếng với bảo tháp Gotama Cetiya mang kiến trúc pha trộn Thái Lan, Myanmar, Ấn Độ, là điểm chụp ảnh nổi tiếng.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -3295,6 +3330,7 @@
     "description": "Thánh đường Hồi giáo do cộng đồng người Ấn xây năm 1935, kiến trúc trắng xanh với các tháp nhỏ, là nơi sinh hoạt tôn giáo của người Hồi giáo ở trung tâm thành phố.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -3372,6 +3408,7 @@
     "description": "Vườn thú và vườn bách thảo lâu đời nhất Việt Nam (thành lập 1864), có hàng trăm loài động vật, cây cổ thụ và Bảo tàng Lịch sử trong khuôn viên, phù hợp cho gia đình.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 60000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -3466,6 +3503,7 @@
     "description": "Công viên cây xanh lâu đời ở trung tâm với nhiều cây cổ thụ, khu cà phê chim buổi sáng và là nơi tổ chức Hội hoa xuân Tao Đàn mỗi dịp Tết.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -3559,6 +3597,7 @@
     "description": "Công viên dài dọc trục Phạm Ngũ Lão – Lê Lai gần chợ Bến Thành và phố Tây Bùi Viện, nơi giới trẻ tụ tập, tập thể dục và tổ chức sự kiện, cạnh ga metro Bến Thành.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -3637,6 +3676,7 @@
     "description": "Công viên cây xanh rộng ở trung tâm Quận 1, nơi người dân tập thể dục, trẻ em vui chơi (khu vui chơi miễn phí) và thường tổ chức các hội chợ, sự kiện.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -3732,6 +3772,7 @@
     "description": "Công viên lớn gần sân bay Tân Sơn Nhất với hồ nước, nhiều cây xanh và đường dạo, khu vui chơi trẻ em, là nơi dã ngoại và tập thể dục quen thuộc của người dân phía bắc thành phố.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -3817,6 +3858,7 @@
     "description": "Công viên ở cửa ngõ sân bay Tân Sơn Nhất với thảm cỏ, cây xanh và lối đi bộ, nơi người dân đi dạo, tập thể dục và ngắm máy bay.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -3901,6 +3943,7 @@
     "description": "Công viên ven sông Sài Gòn ở đầu đường Nguyễn Huệ, nơi ngắm sông, cầu Ba Son, khu Thủ Thiêm và Landmark 81, gần bến Waterbus Bạch Đằng.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -3988,6 +4031,7 @@
     "description": "Công viên văn hóa rộng giữa Quận 10 với hồ nước, cây xanh và khu vui chơi, nơi người dân tập thể dục và thư giãn.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -4072,6 +4116,7 @@
     "description": "Khu du lịch sinh thái của Saigontourist trên bán đảo Thanh Đa ven sông Sài Gòn, tái hiện không gian miệt vườn Nam Bộ, nổi tiếng với buffet đồng quê cuối tuần và câu cá, chụp ảnh.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -4168,6 +4213,7 @@
     "description": "Khu du lịch sinh thái ven rạch Văn Thánh gần trung tâm, có hồ nước, nhà chòi, hồ bơi, câu cá và nhà hàng món Nam Bộ, phù hợp dã ngoại cuối tuần.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -4257,6 +4303,7 @@
     "description": "Công viên giải trí lâu đời của TP.HCM với hồ sen, vườn cảnh, khu trò chơi cảm giác mạnh, thủy cung và lễ hội theo mùa. Phù hợp đi cả ngày cùng gia đình.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 160000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 240,
     "opening_hours": {
@@ -4336,6 +4383,7 @@
     "description": "Công viên nước lớn ở trung tâm TP.HCM với hồ tạo sóng, sông lười và nhiều máng trượt cảm giác mạnh. Điểm vui chơi giải nhiệt phổ biến cho gia đình và nhóm bạn.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 220000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 240,
     "opening_hours": {
@@ -4423,6 +4471,7 @@
     "description": "Công viên chủ đề lớn mang đậm màu sắc văn hóa, truyền thuyết Việt Nam với Biển Tiên Đồng nhân tạo, đền thờ, khu trò chơi và vườn thú. Có ga metro số 1 (Đại học Quốc gia/Suối Tiên) ngay cổng.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 180000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 240,
     "opening_hours": {
@@ -4513,6 +4562,7 @@
     "description": "Công viên giải trí của VinWonders trong Vinhomes Grand Park gồm công viên nước Hòn Đảo Nhiệt Đới và khu trò chơi Khu Vườn Mộng Mơ, có show diễn xiếc và ca nhạc cuối tuần.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 200000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 240,
     "opening_hours": {
@@ -4597,6 +4647,7 @@
     "description": "Tuyến buýt đường sông trên sông Sài Gòn từ bến Bạch Đằng đến Linh Đông (8 bến), giá rẻ, cho cách ngắm thành phố từ mặt sông, đẹp nhất lúc hoàng hôn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 15000,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -4693,6 +4744,7 @@
     "description": "Cụm rạp chiếu phim CGV nằm trong TTTM Vincom Center Đồng Khởi ở trung tâm Quận 1, tiện kết hợp mua sắm, ăn uống.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 115000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 150,
     "opening_hours": {
@@ -4776,6 +4828,7 @@
     "description": "Rạp chiếu phim Galaxy lâu năm ở trung tâm Quận 1, giá vé mềm, có suất chiếu khuya.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 75000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 150,
     "opening_hours": {
@@ -4853,6 +4906,7 @@
     "description": "Trò chơi thoát khỏi phòng (escape room) cho nhóm bạn: giải đố, tìm manh mối để thoát ra trong 1–2 giờ; hoạt động trong nhà, mở đến gần nửa đêm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 169000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -4930,6 +4984,7 @@
     "description": "Khu du lịch sinh thái trong rừng ngập mặn Cần Giờ (khu dự trữ sinh quyển), nổi tiếng với đầm cá sấu, Đầm Dơi và tháp quan sát; đi xuồng xuyên rừng đước.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 60000,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 240,
     "opening_hours": {
@@ -5015,6 +5070,7 @@
     "description": "Du thuyền nhà hàng cao cấp trên sông Sài Gòn, phục vụ set menu ăn tối khoảng 2 giờ, có ban nhạc sống và sân thượng ngắm toàn cảnh thành phố về đêm đến Landmark 81.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 980000,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 210,
     "opening_hours": {
@@ -5101,6 +5157,7 @@
     "description": "Nhà hát chuyên biểu diễn múa rối nước truyền thống kèm nhạc dân tộc, khoảng 40 phút mỗi suất, có thuyết minh tiếng Anh – trải nghiệm văn hóa dân gian ngay trung tâm Quận 1.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 150000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -5186,6 +5243,7 @@
     "description": "Chương trình xiếc tre đương đại của Lune Production tại Nhà hát Thành phố, tái hiện nhịp sống làng quê và đô thị miền Nam qua nhào lộn, nhạc cụ dân gian; không lời thoại, hợp cho khách quốc tế và gia đình.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 800000,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -5277,6 +5335,7 @@
     "description": "Xưởng gốm thủ công nhận workshop nặn và trang trí gốm theo ca cố định (khoảng 2,5 giờ/ca), có lớp cho trẻ em; sản phẩm được nung, tráng men rồi trả cho khách.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 350000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 150,
     "opening_hours": {
@@ -5362,6 +5421,7 @@
     "description": "Xưởng gốm nặn tay giữa Quận 3: khách tự nặn, tạo hình, trang trí sản phẩm gốm trong buổi khoảng 3 giờ với hướng dẫn của thợ trẻ; giá đã gồm nguyên liệu, nung, tráng men và giao sản phẩm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 450000,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -5456,6 +5516,7 @@
     "description": "Không gian workshop làm gốm và đồ gỗ thủ công mở cả tuần, khách tự tay làm sản phẩm trong ca khoảng 3 giờ.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 450000,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -5549,6 +5610,7 @@
     "description": "Lớp làm gốm 3 giờ cho người mới ở trung tâm Quận 3, giá đã gồm phí tham gia, nung và tráng men một sản phẩm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 400000,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -5662,6 +5724,7 @@
     "description": "Gallery nghệ thuật đương đại tiên phong của TP.HCM (từ 2003), triển lãm luân phiên của các nghệ sĩ Việt Nam và quốc tế như Tiffany Chung, Tuấn Andrew Nguyễn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -5741,6 +5804,7 @@
     "description": "Bảo tàng mỹ thuật tư nhân đầu tiên của Việt Nam (mở cửa 2023), trưng bày bộ sưu tập hội họa Việt Nam trong khuôn viên 2.000 m² nhìn ra sông Sài Gòn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 200000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -5822,6 +5886,7 @@
     "description": "Show văn hóa kết hợp ẩm thực trong khuôn viên Dinh Độc Lập (từ 17/02/2026): 9 tiết mục múa đương đại, nhạc cụ dân tộc, nhã nhạc cung đình, chầu văn, hát bội đi kèm thực đơn 8 món fusion, diễn hai suất mỗi ngày.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 1600000,
+    "checked_at": "2026-11-24",
     "price_level": 4,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -5942,6 +6007,7 @@
     "description": "Trò chơi thoát khỏi phòng (escape room) theo nhóm: giải câu đố trong 60–120 phút để thoát ra, có phòng chế độ 13+; hoạt động trong nhà phù hợp ngày mưa.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 169000,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -6025,6 +6091,7 @@
     "description": "Trung tâm thương mại cao cấp ở trung tâm Quận 1 với bách hóa Nhật Bản Takashimaya, khu ẩm thực tầng B2 và vườn trên cao tầng 6. Phù hợp mua sắm hàng hiệu, mỹ phẩm và ăn uống món Nhật.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -6115,6 +6182,7 @@
     "description": "Trung tâm thương mại lớn ngay trung tâm Quận 1 với nhiều thương hiệu thời trang quốc tế, nhà hàng, rạp CGV tầng 3 và khu vui chơi Vuivuiland tầng B2.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -6214,6 +6282,7 @@
     "description": "Trung tâm thương mại dưới chân tòa nhà cao nhất Việt Nam, có sân trượt băng Vincom Ice Rink, rạp CGV và lối lên đài quan sát Landmark 81 SkyView.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -6316,6 +6385,7 @@
     "description": "Trung tâm thương mại lớn ở Phú Mỹ Hưng cạnh hồ Bán Nguyệt, có rạp CGV, khu trò chơi và nhiều nhà hàng như Haidilao. Thuận tiện kết hợp dạo hồ Bán Nguyệt và cầu Ánh Sao.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 150,
     "opening_hours": {
@@ -6415,6 +6485,7 @@
     "description": "Trung tâm thương mại do Mapletree (Singapore) phát triển trên đại lộ Nguyễn Văn Linh, có siêu thị, rạp CGV tầng 5 và nhiều nhà hàng, cửa hàng thời trang.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -6501,6 +6572,7 @@
     "description": "Trung tâm thương mại Nhật Bản lớn ở khu đô thị Celadon với siêu thị AEON, rạp CGV, nhiều khu vui chơi trẻ em và khu ẩm thực; gửi xe miễn phí.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -6601,6 +6673,7 @@
     "description": "Trung tâm thương mại AEON phía tây thành phố với siêu thị, rạp CGV (có IMAX), bowling Dream Games và khu ẩm thực; gửi xe miễn phí.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -6694,6 +6767,7 @@
     "description": "Trung tâm thương mại lớn nhất Quận 10, nổi tiếng với giới trẻ nhờ rạp CGV, bowling Power Bowl, siêu thị CoopXtra và nhiều nhà hàng lẩu, buffet.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 150,
     "opening_hours": {
@@ -6780,6 +6854,7 @@
     "description": "Trung tâm thương mại trong khu Masteri Thảo Điền, cạnh ga metro An Phú, có rạp BHD Star, khu vui chơi Vuivuiland và nhiều nhà hàng.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -6879,6 +6954,7 @@
     "description": "Trung tâm thương mại lớn trên đường Phạm Văn Đồng với rạp CGV, công viên khủng long JPARK, khu JP World, bowling và khu ẩm thực Asiana Food Town.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 180,
     "opening_hours": {
@@ -6973,6 +7049,7 @@
     "description": "Khu mua sắm bình dân trong nhà gần chợ Bến Thành, nhiều sạp quần áo, giày dép, túi xách và phụ kiện; có thể mặc cả.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -7063,6 +7140,7 @@
     "description": "Trung tâm thương mại lớn ở Quận 8 với rạp Galaxy, Timezone, khu vui chơi trẻ em tiNiWorld/Kidzoona và khu ẩm thực; gửi xe máy miễn phí ở hầm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 150,
     "opening_hours": {
@@ -7157,6 +7235,7 @@
     "description": "Ngôi chợ biểu tượng của Sài Gòn với tháp đồng hồ, bán đặc sản, quà lưu niệm, vải vóc và có khu ăn uống với bánh bèo, bún riêu, chè, bánh canh cua.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -7256,6 +7335,7 @@
     "description": "Khu chợ đêm hình thành quanh chợ Bến Thành sau 19:00 với hàng đồ nướng, hải sản, bia, ăn vặt và sạp quần áo, quà lưu niệm.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -7354,6 +7434,7 @@
     "description": "Chợ đầu mối lớn nhất khu Chợ Lớn, kiến trúc kết hợp Á – Âu do thương nhân Quách Đàm xây dựng; bán sỉ khô, gia vị, vải, đồ gia dụng và có hàng ăn như phá lấu, chè, ốc.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -7446,6 +7527,7 @@
     "description": "Một trong những chợ lâu đời nhất thành phố (khánh thành năm 1927), mặt tiền kiến trúc Pháp, nổi tiếng với vải vóc, thực phẩm và hàng ăn như cháo ếch, súp cua.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -7537,6 +7619,7 @@
     "description": "Chợ sỉ thời trang lớn của Sài Gòn gồm chợ cũ, An Đông Plaza và khu thực phẩm, chuyên quần áo, vải, giày dép và phụ kiện giá sỉ.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -7619,6 +7702,7 @@
     "description": "Chợ hoa sỉ lớn hoạt động gần như suốt ngày đêm, kết hợp con hẻm ẩm thực đường phố nổi tiếng với món Campuchia, bún, hủ tiếu, nem bò nướng sả và chè.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -7719,6 +7803,7 @@
     "description": "Chợ lâu đời, từng là chợ trung tâm tỉnh Gia Định, bán đồ gia dụng, quần áo, nón lá, hàng cũ; xung quanh có nhiều món ăn vặt như xôi sầu riêng, ốc, phá lấu.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -7805,6 +7890,7 @@
     "description": "Chợ dân sinh lâu đời của Quận 4 với nhiều hàng ăn bình dân như bún mắm, bánh bột lọc, bánh bèo Huế.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -7882,6 +7968,7 @@
     "description": "Chợ hình thành từ năm 1954, nổi tiếng với hàng quân dụng cũ, đồ cổ và kim khí, phụ tùng; điểm đến của khách du lịch và người sưu tầm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -7965,6 +8052,7 @@
     "description": "Chợ dân sinh ở Quận 5 bán thực phẩm và món Việt bình dân.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -8041,6 +8129,7 @@
     "description": "Chợ dân sinh lâu đời giữa khu Bàn Cờ (Quận 3): buổi sáng bán rau, thịt, hải sản; nổi tiếng với các sạp quần áo secondhand, vải, giày dép và hẻm ăn uống gần chợ (cháo, hủ tiếu, cơm tấm).",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -8131,6 +8220,7 @@
     "description": "Chợ lớn của quận Tân Bình (trước đây là chợ Ông Tạ, hoạt động từ 1981) với hơn 1.600 sạp: quần áo giá rẻ chủ yếu đồ nữ, chợ sỉ thịt heo, và khu ăn vặt buổi tối nổi tiếng với cháo sườn, bánh xèo, huyết chưng.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -8226,6 +8316,7 @@
     "description": "Tiệm bánh mì thập cẩm nổi tiếng bậc nhất Sài Gòn, mở từ năm 1989, nổi bật với ổ bánh mì đầy pate, chả lụa, dăm bông. Khách thường xếp hàng mua mang đi.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -8311,6 +8402,7 @@
     "description": "Xe bánh mì gần 90 năm tuổi trên đường Huỳnh Khương Ninh, nổi tiếng với pate tự làm, chà bông và chả; được vinh danh trong các thương hiệu bánh mì TP.HCM năm 2025.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -8419,6 +8511,7 @@
     "description": "Quán bánh xèo miền Tây lâu đời ở Tân Định, nổi tiếng với chiếc bánh xèo cỡ lớn giòn rụm, được Michelin Guide xếp hạng Bib Gourmand.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -8533,6 +8626,7 @@
     "description": "Quán cơm tấm Bib Gourmand của Michelin, có từ khoảng 1995, nổi tiếng với miếng sườn nướng cực lớn (400–500g).",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -8636,6 +8730,7 @@
     "description": "Tiệm phở bò lâu đời mở từ năm 1968 trên đường Pasteur, được Michelin Guide trao Bib Gourmand.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -8727,6 +8822,7 @@
     "description": "Quán phở bò nổi tiếng ở Chợ Lớn, nước dùng đậm vị hơi ngọt, mở đến nửa đêm; được Michelin trao Bib Gourmand 2025.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -8827,6 +8923,7 @@
     "description": "Quán phở, miến gà trong hẻm Kỳ Đồng hoạt động hơn 40 năm, nước dùng gà thanh, được Michelin trao Bib Gourmand.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -8913,6 +9010,7 @@
     "description": "Quán ốc nổi tiếng và đông nhất phố Vĩnh Khánh, được Michelin Guide ghi nhận, nổi bật với càng ghẹ rang muối ớt, ốc hương, sò điệp nướng.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -9022,6 +9120,7 @@
     "description": "Con phố ốc và hải sản dài khoảng 1 km ở Quận 4, được công nhận phố ẩm thực từ 2018 và được Time Out xếp thứ 10 trong danh sách những con đường thú vị nhất thế giới 2025.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -9118,6 +9217,7 @@
     "description": "Quán ốc trong hẻm Nguyễn Trãi được Michelin Guide giới thiệu, nổi tiếng với ốc hương sốt sa tế, sò huyết và hàu nướng mỡ hành.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -9218,6 +9318,7 @@
     "description": "Tiệm hủ tiếu Nam Vang mở từ 1975, nước dùng hầm xương heo, tôm cua nhiều giờ; được Michelin trao Bib Gourmand 2024–2025.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -9318,6 +9419,7 @@
     "description": "Quán bột chiên trứng lâu đời của Sài Gòn, kèm há cảo, gỏi cuốn; đã dời từ mặt tiền 277 Võ Văn Tần vào hẻm 258 đối diện.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -9397,6 +9499,7 @@
     "description": "Chi nhánh Quận 10 của chuỗi Súp Ba Huy, chuyên súp cua, súp óc heo, súp tôm, súp trứng bắc thảo nấu sệt kiểu Sài Gòn, bán theo cỡ M/L/XL. Món ăn vặt bình dân quen thuộc của người Sài Gòn, mở từ sáng sớm.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -9489,6 +9592,7 @@
     "description": "Quán phá lấu bò nổi tiếng trong hẻm Tôn Đản, Quận 4, bán phá lấu nước, phá lấu chiên, khô bò ăn kèm bánh mì hoặc mì.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -9597,6 +9701,7 @@
     "description": "Quán bánh canh cua lâu năm ở Tân Định, nước dùng sệt màu cam với thịt cua, chả cua, tôm, giò heo, trứng cút.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -9691,6 +9796,7 @@
     "description": "Quán bún thịt nướng nổi tiếng ở khu Cô Giang, phục vụ bún với thịt nướng, chả giò, rau thơm, đậu phộng và tóp mỡ.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -9792,6 +9898,7 @@
     "description": "Quán chè người Hoa lâu năm ở khu Chợ Lớn trên đường Châu Văn Liêm, bán hàng chục loại chè kiểu Hoa như chè mè đen, khúc bạch, chè hột gà trà.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -9901,6 +10008,7 @@
     "description": "Khu chợ ẩm thực về chiều tối trong hẻm chợ hoa Hồ Thị Kỷ với hàng chục gian hàng ăn vặt san sát, nổi tiếng với thịt xiên nướng, nem nướng, món Campuchia và chè, giá rẻ.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -9987,6 +10095,7 @@
     "description": "Quán bún riêu cua bán vỉa hè gần chợ Bến Thành, phục vụ bún riêu cua với huyết, đậu hũ, chả cây; là điểm ăn sáng – trưa quen thuộc của khách tham quan khu chợ.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -10073,6 +10182,7 @@
     "description": "Quán cơm gà Hải Nam kiểu người Hoa ở khu Chợ Lớn, bán cơm gà luộc, xá xíu, heo quay, vịt quay ăn kèm canh; được các trang ẩm thực giới thiệu là quán cơm gà Hải Nam nổi tiếng của Quận 5.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -10159,6 +10269,7 @@
     "description": "Nhà hàng món ngon ba miền nằm trong một biệt thự kiểu Pháp trên đường Pasteur, nổi tiếng với bánh xèo miền Tây, bún thịt nướng và các món ăn dân dã Việt Nam. Là điểm quen thuộc của khách du lịch muốn thử nhiều món Việt ở một nơi.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -10260,6 +10371,7 @@
     "description": "Nhà hàng cơm nhà kiểu Việt trong ngôi nhà cổ trang trí đồ xưa, được Michelin Guide trao Bib Gourmand. Nổi bật với đậu hũ chiên sả ớt và canh chua cá hú, nguyên liệu từ nông trại riêng.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -10354,6 +10466,7 @@
     "description": "Quán ăn Việt trong hẻm Lê Thánh Tôn với không gian hoài cổ, được Michelin Guide trao Bib Gourmand. Món nổi bật là bánh xèo tôm thịt và cơm chiên tôm trứng trong trái dừa.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 75,
     "opening_hours": {
@@ -10444,6 +10557,7 @@
     "description": "Nhà hàng cơm nhà Việt trên sân thượng một chung cư cũ, không gian vườn mộc mạc giữa trung tâm Quận 1. Phục vụ các món gia đình như cá kho tộ, gỏi, bò nướng và có thực đơn chay.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -10564,6 +10678,7 @@
     "description": "Chi nhánh đầu tiên tại TP.HCM của chuỗi pizza Nhật-Ý Pizza 4P's, nổi tiếng với pizza nướng lò củi và phô mai burrata tự làm tại Đà Lạt. Không gian hẻm yên tĩnh, rất đông vào buổi tối nên cần đặt bàn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -10646,6 +10761,7 @@
     "description": "Nhà hàng món Việt đương đại nằm trong khuôn viên nhà máy thuốc phiện cũ thời Pháp, được Michelin Guide chọn lọc nhiều năm liền. Phù hợp để thưởng thức món Việt trình bày tinh tế trong không gian Đông Dương.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -10752,6 +10868,7 @@
     "description": "Nhà hàng cơm nhà kiểu Việt gần chợ Bến Thành, thực đơn rộng gồm món Huế, hải sản, món kho và canh truyền thống. Được nhiều du khách đánh giá cao nhờ món ăn gia đình giá vừa phải.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 75,
     "opening_hours": {
@@ -10845,6 +10962,7 @@
     "description": "Quán lẩu cá kèo lá giang lâu năm ở Quận 3, nước lẩu chua thanh, ăn kèm bún và rau đắng, bắp chuối. Điểm ăn tối bình dân quen thuộc của người Sài Gòn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 75,
     "opening_hours": {
@@ -10964,6 +11082,7 @@
     "description": "Chi nhánh đầu tiên của chuỗi Quán Bụi, phục vụ cơm nhà Việt Nam trong không gian Đông Dương hoài cổ. Thực đơn món Việt quen thuộc, phù hợp cho khách du lịch muốn thử bữa cơm gia đình Sài Gòn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 75,
     "opening_hours": {
@@ -11070,6 +11189,7 @@
     "description": "Nhà hàng chay cao cấp của thương hiệu Hum, phục vụ món thuần thực vật theo phong cách hiện đại trong không gian xanh yên tĩnh. Lựa chọn nổi bật cho người ăn chay hoặc muốn thử ẩm thực chay Việt tinh tế.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -11168,6 +11288,7 @@
     "description": "Bistro món Việt sáng tạo nổi tiếng với tranh tường phong cách áp phích cổ động, gần Nhà thờ Đức Bà. Thực đơn gỏi cuốn, cơm tấm, bánh xèo phục vụ cả ngày, rất được khách du lịch ưa chuộng.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 75,
     "opening_hours": {
@@ -11259,6 +11380,7 @@
     "description": "Quán chuyên món cua trên đường Đinh Tiên Hoàng, nổi tiếng với miến xào cua, miến cua nước, chả giò cua biển và cua lột chiên bột. Phù hợp để thử các món cua kiểu Sài Gòn.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -11352,6 +11474,7 @@
     "description": "Chuỗi nhà hàng chuyên bò tơ nổi tiếng với các set lẩu bò tươi (riêu cua, nấm rừng, chanh leo) và món bò nướng, phù hợp nhóm bạn và gia đình. Chi nhánh Nguyễn Thị Minh Khai nằm ngay trung tâm Quận 3.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -11444,6 +11567,7 @@
     "description": "Nhà hàng chay theo phong cách Việt hiện đại trong không gian nhiều cây xanh, được Michelin Guide giới thiệu. Thực đơn gỏi, món kho, món xào thuần chay đa dạng.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 75,
     "opening_hours": {
@@ -11546,6 +11670,7 @@
     "description": "Chi nhánh chuỗi quán thịt nướng Hàn Quốc Gogi House, nổi tiếng với hơn 20 loại thịt ướp sốt nướng tại bàn, được giới trẻ và sinh viên ưa chuộng. Nằm trong Cao Thắng Mall, tiện đi nhóm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -11643,6 +11768,7 @@
     "description": "Quán cà phê vợt (lọc bằng vợt vải, nấu trên bếp than) mở từ năm 1938 trong hẻm Nguyễn Thiện Thuật, được xem là một trong những quán cà phê lâu đời nhất Sài Gòn. Đến để trải nghiệm cách pha cà phê truyền thống và không khí hẻm xưa với giá rất bình dân.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -11749,6 +11875,7 @@
     "description": "Chi nhánh Quận 3 của Là Việt Coffee, thương hiệu cà phê đặc sản xuất phát từ Đà Lạt tự trồng, rang hạt arabica/robusta Việt Nam. Nổi bật với cà phê pha phin, cà phê pha máy và các món sáng tạo như cà phê vị phở, Robusta Colada.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -11847,6 +11974,7 @@
     "description": "Chi nhánh của chuỗi Cộng Cà Phê với phong cách trang trí hoài niệm thời bao cấp (màu xanh lính, đồ vật xưa). Món nổi tiếng là cà phê cốt dừa và các đồ uống truyền thống như bạc xỉu, cà phê nâu.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -11938,6 +12066,7 @@
     "description": "Quán cà phê specialty của Okkio nằm trên tầng 2 tòa nhà cũ mặt tiền Lê Lợi, gần chợ Bến Thành, phục vụ espresso, cold brew và các đồ uống signature. Không gian sáng, yên tĩnh, hợp ngồi nghỉ chân hoặc làm việc giữa trung tâm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -12028,6 +12157,7 @@
     "description": "Quán cà phê trên tầng 5 chung cư 42 Nguyễn Huệ với ban công nhìn thẳng xuống phố đi bộ Nguyễn Huệ. Phục vụ cà phê Việt (cà phê sữa đá, bạc xỉu), cà phê pha máy/pour over và bánh ngọt.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -12127,6 +12257,7 @@
     "description": "Chi nhánh L'Usine trong TTTM Saigon Centre, thương hiệu cafe - nhà hàng kết hợp cửa hàng lifestyle nổi tiếng ở Sài Gòn với brunch kiểu Âu, cà phê và bánh. Phù hợp cho bữa sáng muộn hoặc nghỉ chân khi mua sắm ở trung tâm Quận 1.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 75,
     "opening_hours": {
@@ -12217,6 +12348,7 @@
     "description": "Cửa hàng Katinat trên đường Đồng Khởi, gần phố đi bộ Nguyễn Huệ, của chuỗi trà - cà phê nội địa nổi tiếng với trà sữa oolong nướng, cà phê phin và matcha. Vị trí trung tâm, view phố, tiện ghé giữa lịch tham quan Quận 1.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -12325,6 +12457,7 @@
     "description": "Chi nhánh RuNam Bistro trên đường Đồng Khởi, thương hiệu café - bistro phong cách Đông Dương sang trọng với cà phê phin, cà phê trứng và món Việt. Không gian trang trí tinh tế, phù hợp nghỉ chân cao cấp giữa khu trung tâm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -12439,6 +12572,7 @@
     "description": "Cửa hàng - café của thương hiệu sô-cô-la thủ công Marou, nơi có thể xem quy trình làm sô-cô-la từ hạt cacao Việt Nam. Nổi tiếng với đồ uống sô-cô-la, bánh ngọt và viennoiserie.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -12525,6 +12659,7 @@
     "description": "Tiệm kem lâu đời trên đường Lê Lợi, nổi tiếng hơn hai thập kỷ với kem trái dừa và kem dừa rưới sốt chocolate, cùng sinh tố, nước ép. Điểm nghỉ chân giải nhiệt giữa trung tâm Quận 1.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -12617,6 +12752,7 @@
     "description": "Cửa hàng của Every Half, chuỗi cà phê rang xay đặc sản của Việt Nam (tự rang hạt Robusta/Arabica), nằm ngay khu Hồ Con Rùa. Phù hợp để thưởng thức cà phê specialty và nghỉ chân khi dạo quanh khu Quận 3 - Quận 1.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -12714,6 +12850,7 @@
     "description": "Điểm bán 'cà phê bệt' trên vỉa hè Công viên 30/4 (đối diện số 6 Alexandre de Rhodes), phục vụ cà phê sữa, bạc xỉu, trà tắc và mì trộn. Trải nghiệm kiểu ngồi uống cà phê vỉa hè bình dân của người Sài Gòn ngay giữa trung tâm Quận 1.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -12806,6 +12943,7 @@
     "description": "Quán cà phê rộng rãi gần phố Đồng Khởi - Nguyễn Huệ, phục vụ cà phê rang xay, đồ uống và đồ ăn nhẹ, thường được khách du lịch và dân văn phòng chọn để ngồi làm việc. Vị trí thuận tiện giữa các điểm tham quan Quận 1.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 60,
     "opening_hours": {
@@ -12897,6 +13035,7 @@
     "description": "Quán cà phê nhỏ chuyên cà phê trứng kiểu Hà Nội giữa lòng Quận 1, trang trí hoài cổ. Phù hợp để thử đặc sản cà phê trứng mà không cần ra Hà Nội.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -12990,6 +13129,7 @@
     "description": "Cửa hàng của Phúc Long, thương hiệu trà và cà phê lâu đời của Sài Gòn nổi tiếng với trà sữa, trà vải lài và trà đào, nằm cạnh khu tháp Bitexco và phố đi bộ Nguyễn Huệ.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -13102,6 +13242,7 @@
     "description": "Quán cà phê vợt của người Hoa gốc Hải Nam mở từ năm 1953 nằm lọt giữa chợ Phùng Hưng (Chợ Lớn), vẫn lọc cà phê bằng vợt vải và nấu trên bếp củi. Mở từ khoảng 2 giờ sáng, là nơi trải nghiệm văn hóa cà phê Chợ Lớn xưa với giá bình dân.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -13204,6 +13345,7 @@
     "description": "Chi nhánh của chuỗi cà phê muối Chú Long, thương hiệu bình dân nổi tiếng ở Sài Gòn với ly cà phê muối giá rẻ, chủ yếu mua mang đi. Phù hợp để thử nhanh món cà phê muối đang thịnh hành.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 1,
     "typical_duration_min": 30,
     "opening_hours": {
@@ -13295,6 +13437,7 @@
     "description": "Cửa hàng của Phê La, thương hiệu trà Ô Long đặc sản từ Đà Lạt nổi tiếng với các món như Ô Long Sữa Phê La, Lụa Đào, Trà Vỏ Cà Phê, nằm gần chợ Bến Thành. Phù hợp để thưởng thức trà Việt pha theo phong cách hiện đại.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 45,
     "opening_hours": {
@@ -13385,6 +13528,7 @@
     "description": "Phố đi bộ Bùi Viện là khu phố Tây sôi động nhất Sài Gòn, tập trung quán bar, pub, nhà hàng và đồ ăn đường phố, được chuyển thành phố đi bộ từ năm 2017. Nơi đây thu hút đông khách du lịch nước ngoài và giới trẻ về đêm với nhạc sống, biểu diễn đường phố.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -13475,6 +13619,7 @@
     "description": "Chill Skybar là quầy bar sân thượng ngoài trời trên tầng 26 tòa AB Tower, một trong những sky bar lâu đời và nổi tiếng nhất Sài Gòn với tầm nhìn toàn cảnh trung tâm thành phố. Quán có cocktail, DJ về đêm và yêu cầu trang phục lịch sự (không áo ba lỗ, dép lê).",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 120,
     "opening_hours": {
@@ -13589,6 +13734,7 @@
     "description": "Quầy bar sân thượng lịch sử của khách sạn Caravelle, nổi tiếng từ thời chiến là nơi các phóng viên quốc tế tụ họp; bar vừa được cải tạo toàn diện và mở cửa lại năm 2026 nhưng giữ nguyên dấu ấn xưa. Có nhạc sống buổi tối và tầm nhìn ra khu trung tâm.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -13697,6 +13843,7 @@
     "description": "Quầy bar sân thượng tầng 30 của khách sạn Pullman Saigon Centre, nối dài từ nhà hàng Mad Cow Wine & Grill, với tầm nhìn ra tháp Bitexco và Nhà hát Thành phố. Phục vụ cocktail, rượu vang theo ly, bia thủ công và tapas, có happy hour mỗi tối.",
     "indoor_outdoor": "outdoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -13786,6 +13933,7 @@
     "description": "Taproom của nhà máy bia thủ công Heart of Darkness giữa Quận 1, phục vụ khoảng 20 vòi bia tươi (stout, IPA, wit sả...) cùng đồ ăn kiểu BBQ, burger, taco. Điểm đến buổi tối quen thuộc cho người thích bia craft.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -13882,6 +14030,7 @@
     "description": "Taproom đầu tiên của Pasteur Street Brewing, thương hiệu bia thủ công tiên phong của Việt Nam, nằm trong hẻm 144 Pasteur. Nổi tiếng với Jasmine IPA dùng hoa nhài và các loại bia ủ từ nguyên liệu Việt.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 3,
     "typical_duration_min": 90,
     "opening_hours": {
@@ -13972,6 +14121,7 @@
     "description": "Yoko là quán cà phê ban ngày kiêm bar nhạc sống lâu đời ở Quận 3, nổi tiếng với các đêm nhạc rock, acoustic và tribute band. Không gian nhỏ, ấm cúng, phù hợp nghe nhạc sống buổi tối.",
     "indoor_outdoor": "indoor",
     "ticket_price_vnd": 0,
+    "checked_at": "2026-11-24",
     "price_level": 2,
     "typical_duration_min": 120,
     "opening_hours": {

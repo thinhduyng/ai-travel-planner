@@ -13,6 +13,16 @@ make run            # http://localhost:8080/health
 
 Requires Go (version in `api/go.mod`) and `make`. The server loads `data/atp-data-export/places.json` and `menu_items.json` at startup; `make run` starts it from `api/`, where the relative path is `../data/atp-data-export`. Missing or invalid files prevent startup.
 
+The lecturer's published checker is `data/travel-eval/eval.mjs`. Keep `eval.mjs` and `data/travel-eval/dev-set/` byte for byte. Copy `dev-set/weather.json` into `data/atp-data-export/` (already present in this tree) so CLI `get_weather` can read the frozen forecast. Score a run with:
+
+```bash
+node data/travel-eval/eval.mjs --data data/atp-data-export \
+  --requests data/travel-eval/dev-set/requests.jsonl \
+  --plans <run>/plans.jsonl --tools <run>/tool-log.jsonl
+```
+
+Do not treat a team-authored checker as the marking evaluator. The published data folder uses `places.json`, `menu_items.json` and `travel_time_matrix.json`; `dataset.json` is not required. Overnight closing times such as `26:00` are opening hours until 02:00 the next day. Menu items are the only cost; do not add `ticket_price_vnd` on top of a `ticket` item.
+
 `GET /v1/places` returns places in a `places` array. Optional filters are `category`, `district`, `price_level` (1–4), and `weekday` (`mon`–`sun`) paired with `time` (`HH:MM`, Vietnam local time). `GET /v1/places/{id}` returns `place` and `menu`. Menu prices include admission where applicable; do not add the displayed ticket price again.
 
 ## Local PostgreSQL

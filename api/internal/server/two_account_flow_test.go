@@ -1,0 +1,146 @@
+package server_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/database"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/grouphttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/groupstore"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/server"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/sessions"
+)
+
+type flowVerifier struct{}
+
+func (flowVerifier) Verify(_ context.Context, id, _ string) (string, error) { return id, nil }
+
+func TestTwoAccountLoginGroupInviteDraftSave(t *testing.T) {
+	dsn := os.Getenv("DATABASE_TEST_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	admin, err := database.Open(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema := fmt.Sprintf("two_acct_%d", time.Now().UnixNano())
+	if _, err = admin.ExecContext(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = admin.ExecContext(ctx, "DROP SCHEMA "+schema+" CASCADE"); _ = admin.Close() })
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	q.Set("search_path", schema)
+	u.RawQuery = q.Encode()
+	db, err := database.Open(ctx, u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if err = database.Migrate(ctx, db, []database.Migration{
+		{Name: "groups", SQL: groupstore.Migration},
+		{Name: "invites", SQL: groupstore.InvitationMigration},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err = drafts.Migrate(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for name, data := range map[string]string{
+		"places.json":     `[{"id":"a","ticket_price_vnd":60,"indoor_outdoor":"indoor","opening_hours":{"mon":[["09:00","18:00"]]}}]`,
+		"menu_items.json": `[{"place_id":"a","item_id":"x","kind":"ticket","price_vnd":60}]`,
+	} {
+		if err = os.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	catalog, err := places.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC)
+	auth, err := authhttp.New(flowVerifier{}, sessions.New(time.Now), "https://example.com", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := server.New(server.Options{
+		Auth:   auth,
+		Groups: grouphttp.New(groupstore.New(db)),
+		Drafts: drafts.NewHandler(drafts.New(db, &planvalidation.Service{Catalog: catalog, Now: func() time.Time { return at }})),
+	})
+	request := func(method, path, body string, cookie *http.Cookie) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(method, "https://example.com"+path, strings.NewReader(body))
+		r.Header.Set("Origin", "https://example.com")
+		if cookie != nil {
+			r.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	check := func(w *httptest.ResponseRecorder, status int) {
+		t.Helper()
+		if w.Code != status {
+			t.Fatalf("got %d want %d: %s", w.Code, status, w.Body.String())
+		}
+	}
+	login := func(id string) *http.Cookie {
+		t.Helper()
+		w := request("POST", "/v1/sessions", fmt.Sprintf(`{"id":%q,"password":"x"}`, id), nil)
+		check(w, 204)
+		return w.Result().Cookies()[0]
+	}
+	alice, bob := login("alice"), login("bob")
+	w := request("POST", "/v1/groups", `{"total_cap_vnd":200}`, alice)
+	check(w, 201)
+	var group struct {
+		ID string `json:"id"`
+	}
+	if err = json.Unmarshal(w.Body.Bytes(), &group); err != nil {
+		t.Fatal(err)
+	}
+	w = request("POST", "/v1/groups/"+group.ID+"/invites", "", alice)
+	check(w, 201)
+	var invite struct {
+		Token string `json:"token"`
+	}
+	if err = json.Unmarshal(w.Body.Bytes(), &invite); err != nil {
+		t.Fatal(err)
+	}
+	check(request("POST", "/v1/group-invites/"+invite.Token+"/join", "", bob), 200)
+	w = request("POST", "/v1/groups/"+group.ID+"/drafts", `{"candidate_place_ids":["a"]}`, alice)
+	check(w, 201)
+	var d drafts.Draft
+	if err = json.Unmarshal(w.Body.Bytes(), &d); err != nil {
+		t.Fatal(err)
+	}
+	path := "/v1/drafts/" + d.ID
+	planPath := "/v1/groups/" + group.ID + "/plans/" + d.ID
+	check(request("GET", path, "", bob), 403)
+	check(request("POST", path+"/candidates/confirm", `{"version":1,"pinned_place_ids":["a"],"removed_place_ids":[]}`, alice), 200)
+	good := `{"version":2,"stops":[{"place_id":"a","start":"2026-12-07T09:00:00Z","end":"2026-12-07T10:00:00Z","selections":[{"member_id":"alice","item_id":"x","quantity":1},{"member_id":"bob","item_id":"x","quantity":1}]}]}`
+	check(request("PUT", path+"/schedule", good, alice), 200)
+	check(request("GET", planPath, "", bob), 404)
+	check(request("POST", path+"/save", `{"version":3}`, alice), 200)
+	check(request("GET", planPath, "", bob), 200)
+}
