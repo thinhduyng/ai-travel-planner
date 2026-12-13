@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PA#3 Checklist — AI Travel Planner</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --done: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font: 14px/1.5 system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    main { max-width: 760px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .meta { color: var(--muted); font-size: 13px; }
+    .note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      font-size: 14px;
+      margin: 0 0 8px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--accent);
+    }
+    h2 span { color: var(--muted); font-weight: 400; font-size: 12px; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { padding: 4px 0; }
+    label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      cursor: pointer;
+    }
+    input[type="checkbox"] { margin-top: 3px; accent-color: var(--accent); }
+    input:checked + span { text-decoration: line-through; color: var(--done); }
+    code {
+      font: 12px ui-monospace, SFMono-Regular, monospace;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>PA#3 To-Do Checklist</h1>
+      <div class="meta">Due: Sun Dec 13, 2026 22:00 &middot; <strong id="progress">0 / 0</strong></div>
+    </header>
+
+    <div class="note">
+      <strong>Already done:</strong> Go backend API, DB migrations, auth/sessions, profiles, groups/invites/caps, private drafts, two-step confirmation, idempotent Save, V1–V5 validator, 7-tool security boundary, OpenAPI/TS DTOs.
+    </div>
+
+    <section>
+      <h2>0. Harness Cleanup <span>PA#2 carryover</span></h2>
+      <ul>
+        <li><label><input type="checkbox" data-id="p0-1" /><span>Commit updated <code>CLAUDE.md</code>, <code>.env.example</code>, <code>.claude/settings.json</code>, <code>.gitignore</code> via PR.</span></label></li>
+        <li><label><input type="checkbox" data-id="p0-2" /><span>Update local <code>.env</code> to provider-independent vars (<code>LLM_PROVIDER</code>, <code>LLM_MODEL</code>, <code>LLM_API_KEY</code>, <code>LLM_BASE_URL</code>).</span></label></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>1. LLM Runner, Limits &amp; Run Log <span>Criterion 2 (25 pts) + Syllabus Rule</span></h2>
+      <ul>
+        <li><label><input type="checkbox" data-id="p1-1" /><span>Add public holidays to <code>get_weather</code> / weather input.</span></label></li>
+        <li><label><input type="checkbox" data-id="p1-2" /><span>Implement provider-independent LLM client (server-side key only).</span></label></li>
+        <li><label><input type="checkbox" data-id="p1-3" /><span>Implement <code>agenthttp.Runner</code> using only the 7 trusted tools (opaque aliases, no model math).</span></label></li>
+        <li><label><input type="checkbox" data-id="p1-4" /><span>Validate model output against a JSON schema before passing to <code>planvalidation</code>.</span></label></li>
+        <li><label><input type="checkbox" data-id="p1-5" /><span>Enforce limits in code: max 2 repair rounds, 12 tool calls, 90s; return best draft + red warning (never auto-save).</span></label></li>
+        <li><label><input type="checkbox" data-id="p1-6" /><span>Write fake-model, offline unit tests for all 3 limits (commit before/with code).</span></label></li>
+        <li><label><input type="checkbox" data-id="p1-7" /><span>Log each run (prompts with places/interests only—no PII, tool calls, repairs, violations, seconds).</span></label></li>
+        <li><label><input type="checkbox" data-id="p1-8" /><span>Wire runner into <code>api/cmd/server</code> (remove 503 stub) and set an API spending cap.</span></label></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>2. Agent CLI &amp; First Eval <span>Criterion 5 (10 pts)</span></h2>
+      <ul>
+        <li><label><input type="checkbox" data-id="p2-1" /><span>Commit published <code>eval.mjs</code> and dev set (byte-for-byte unedited).</span></label></li>
+        <li><label><input type="checkbox" data-id="p2-2" /><span>Build CLI taking <code>&lt;data-folder&gt;</code> + <code>&lt;requests-file&gt;</code>, using offline weather from data folder, writing <code>plans.jsonl</code> + <code>tool-log.jsonl</code> (counts/seconds must match).</span></label></li>
+        <li><label><input type="checkbox" data-id="p2-3" /><span>Run CLI on dev set (or &ge;5 requests: mixed caps, closed weekday, outdoor stop) and commit outputs + <code>eval.mjs</code> report.</span></label></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Frontend (<code>web/</code>) <span>Criteria 1 &amp; 3 (35 pts)</span></h2>
+      <ul>
+        <li><label><input type="checkbox" data-id="p3-1" /><span>Same-origin proxy to <code>/v1</code> (cookies work; no API keys in client bundle).</span></label></li>
+        <li><label><input type="checkbox" data-id="p3-2" /><span>Auth &amp; profile interests (<code>/v1/sessions</code>, <code>/v1/me</code>).</span></label></li>
+        <li><label><input type="checkbox" data-id="p3-3" /><span>Places search (type, district, weekday+time, price) + detail/menu + OSM, Wikimedia &amp; Open-Meteo credits.</span></label></li>
+        <li><label><input type="checkbox" data-id="p3-4" /><span>Groups: create, invite link/join, group total, self-only personal cap.</span></label></li>
+        <li><label><input type="checkbox" data-id="p3-5" /><span>Confirmation 1 (8–12 candidates, pin/remove, confirm) &rarr; Confirmation 2 (review/edit, red warning, Save) &rarr; shared plan view.</span></label></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Deploy &amp; Verify <span>Criteria 1–4</span></h2>
+      <ul>
+        <li><label><input type="checkbox" data-id="p4-1" /><span>Deploy HTTPS app + Postgres (keep running until PA#4 marks are out).</span></label></li>
+        <li><label><input type="checkbox" data-id="p4-2" /><span>Provision 4 demo accounts in 1 group with different personal caps + group total.</span></label></li>
+        <li><label><input type="checkbox" data-id="p4-3" /><span>Smoke-test live: cap refusal, private draft before Save (2nd account), double Save, 5 direct invalid Save cases (<code>422</code>), no key in JS bundle.</span></label></li>
+        <li><label><input type="checkbox" data-id="p4-4" /><span>Record &le;5 min screen video (request &rarr; Save on live deployment).</span></label></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Docs &amp; Submission <span>Criteria 6 &amp; 7</span></h2>
+      <ul>
+        <li><label><input type="checkbox" data-id="p5-1" /><span>Update <code>README.md</code>: dataset version, model + spending cap + cost/plan math, CLI command.</span></label></li>
+        <li><label><input type="checkbox" data-id="p5-2" /><span>Keep <code>AI-LOG.md</code> updated per part (real <em>Changed</em> / <em>Rejected</em> entries); 1 part per commit, no rebase.</span></label></li>
+        <li><label><input type="checkbox" data-id="p5-3" /><span>Create <code>PA3.md</code> (URL, 4 test accounts, data version, CLI command + eval run, video link).</span></label></li>
+        <li><label><input type="checkbox" data-id="p5-4" /><span>Create <code>SELF_ASSESSMENT_REPORT.md</code> matching PA#3 rubric (20/25/15/20/10/5/5).</span></label></li>
+        <li><label><input type="checkbox" data-id="p5-5" /><span>Pass <code>make check</code> &amp; CI, tag &amp; push <code>pa3</code>, zip repo + <code>.git</code> as <code>23127122-23127357-23127487_&lt;total&gt;.zip</code>.</span></label></li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const KEY = 'pa3-checklist-v1';
+    const boxes = [...document.querySelectorAll('input[type="checkbox"]')];
+    const progress = document.getElementById('progress');
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+
+    function update() {
+      const done = boxes.filter(b => b.checked).length;
+      progress.textContent = `${done} / ${boxes.length}`;
+    }
+    boxes.forEach(b => {
+      b.checked = !!saved[b.dataset.id];
+      b.addEventListener('change', () => {
+        saved[b.dataset.id] = b.checked;
+        localStorage.setItem(KEY, JSON.stringify(saved));
+        update();
+      });
+    });
+    update();
+  </script>
+</body>
+</html>
