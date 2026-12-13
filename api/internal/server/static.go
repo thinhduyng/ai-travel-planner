@@ -28,6 +28,9 @@ func spaHandler(dir string) http.Handler {
 				if strings.HasPrefix(clean, "/assets/") {
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 				}
+				if strings.HasSuffix(clean, ".mjs") {
+					w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+				}
 				fileServer.ServeHTTP(w, r)
 				return
 			}
