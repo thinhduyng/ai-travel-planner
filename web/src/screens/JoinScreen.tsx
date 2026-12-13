@@ -13,10 +13,7 @@ export function JoinScreen() {
   const { navigate } = useRouter();
 
   // Read token from URL fragment ONLY into React state — never log or persist it.
-  const [token] = useState<string>(() => {
-    const raw = window.location.hash.replace(/^#/, '').trim();
-    return raw;
-  });
+  const [token] = useState<string>(() => window.location.hash.replace(/^#/, '').trim());
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,120 +52,129 @@ export function JoinScreen() {
     }
   };
 
-  return (
-    <AppShell activeTab="none" showBottomTabs={false}>
-      <div className="page-narrow" style={{ paddingBottom: 40 }}>
-        <div className="mobile-only" style={{ padding: '16px 20px 0' }}>
-          <BrandLogo compact />
+  const renderMainBody = () => {
+    if (!token) {
+      return (
+        <div>
+          <h1 className="h1">{t.inviteMissingTitle}</h1>
+          <p style={{ margin: '10px 0 24px', fontSize: 15, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+            {t.inviteMissingDesc}
+          </p>
+          <Link to="/" className="btn-outline">
+            {t.backHome}
+          </Link>
         </div>
+      );
+    }
 
-        {!token ? (
-          <section style={{ padding: '36px 20px 0' }}>
-            <h1 className="h1">{t.inviteMissingTitle}</h1>
-            <p style={{ margin: '10px 0 24px', fontSize: 15, lineHeight: 1.5, color: 'var(--text-muted)' }}>
-              {t.inviteMissingDesc}
-            </p>
-            <Link to="/" className="btn-outline">
-              {t.backHome}
-            </Link>
-          </section>
-        ) : (
+    return (
+      <div>
+        <h1 className="h1">{t.joinTitle}</h1>
+        <p style={{ margin: '10px 0 0', fontSize: 15, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+          {t.joinSubtitle}
+        </p>
+
+        {error && (
+          <div style={{ marginTop: 18 }}>
+            <ErrorNotice message={error} />
+          </div>
+        )}
+
+        {authLoading ? (
+          <div style={{ marginTop: 24 }}>
+            <div className="skeleton" style={{ height: 140, borderRadius: 12 }} />
+          </div>
+        ) : !me ? (
           <>
-            <section style={{ padding: '36px 20px 0' }}>
-              <h1 className="h1">{t.joinTitle}</h1>
-              <p style={{ margin: '10px 0 0', fontSize: 15, lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                {t.joinSubtitle}
+            <div style={{ marginTop: 24 }}>
+              <SignInForm />
+            </div>
+            <div style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--line)' }}>
+              <button type="button" className="btn-primary" disabled aria-disabled="true">
+                {t.joinGroupBtn}
+              </button>
+              <p
+                style={{
+                  margin: '8px 0 0',
+                  textAlign: 'center',
+                  fontSize: 13,
+                  color: 'var(--text-muted)',
+                }}
+              >
+                {t.signInToJoinHint}
               </p>
-            </section>
-
-            {error && (
-              <div style={{ padding: '18px 20px 0' }}>
-                <ErrorNotice message={error} />
-              </div>
-            )}
-
-            {authLoading ? (
-              <div style={{ padding: '24px 20px 0' }}>
-                <div className="skeleton" style={{ height: 140, borderRadius: 12 }} />
-              </div>
-            ) : !me ? (
-              <>
-                <div style={{ padding: '28px 20px 0' }}>
-                  <SignInForm />
-                </div>
-                <div
-                  style={{
-                    margin: '24px 20px 0',
-                    paddingTop: 24,
-                    borderTop: '1px solid var(--line)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled
-                    aria-disabled="true"
-                  >
-                    {t.joinGroupBtn}
-                  </button>
-                  <p
-                    style={{
-                      margin: '8px 0 0',
-                      textAlign: 'center',
-                      fontSize: 13,
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    {t.signInToJoinHint}
-                  </p>
-                </div>
-              </>
-            ) : (
-              <div style={{ padding: '28px 20px 0' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: '12px 14px',
-                    borderRadius: 14,
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--line-card)',
-                    marginBottom: 20,
-                  }}
-                >
-                  <span className="avatar-circle avatar-circle-lg">
-                    {me.id.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span style={{ flex: 1, fontSize: 14 }}>
-                    {t.signedInAs(me.id)}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-text"
-                    style={{ fontSize: 13 }}
-                    onClick={() => void signOut()}
-                  >
-                    {t.switchAccount}
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={joining}
-                  onClick={() => void handleJoin()}
-                >
-                  {joining ? t.joiningGroup : t.joinGroupBtn}
-                </button>
-              </div>
-            )}
-
-            <div style={{ padding: '28px 20px 0' }}>
-              <PrivacyNote text={t.inviteNotSavedNote} />
             </div>
           </>
+        ) : (
+          <div style={{ marginTop: 24 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: '12px 14px',
+                borderRadius: 14,
+                background: 'var(--bg-page)',
+                border: '1px solid var(--line-card)',
+                marginBottom: 20,
+              }}
+            >
+              <span className="avatar-circle avatar-circle-lg">
+                {me.id.slice(0, 1).toUpperCase()}
+              </span>
+              <span style={{ flex: 1, fontSize: 14 }}>{t.signedInAs(me.id)}</span>
+              <button
+                type="button"
+                className="btn-text"
+                style={{ fontSize: 13 }}
+                onClick={() => void signOut()}
+              >
+                {t.switchAccount}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={joining}
+              onClick={() => void handleJoin()}
+            >
+              {joining ? t.joiningGroup : t.joinGroupBtn}
+            </button>
+          </div>
         )}
+
+        <div style={{ marginTop: 24 }}>
+          <PrivacyNote text={t.inviteNotSavedNote} />
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <AppShell activeTab="none" showBottomTabs={false}>
+      <div className="mobile-only" style={{ padding: '16px 20px 0' }}>
+        <BrandLogo compact />
+      </div>
+
+      <div className="auth-split-shell">
+        <div className="auth-split-aside tile-band">
+          <div className="surface-card" style={{ background: 'var(--bg-page)' }}>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>{t.cityName}</p>
+            <h2 className="font-display" style={{ margin: '8px 0 0', fontSize: 28, lineHeight: 1.2 }}>
+              {t.heroTitle}
+            </h2>
+            <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: 'var(--text-muted)' }}>
+              {t.heroSubtitleDesktop}
+            </p>
+          </div>
+          <div style={{ background: 'rgba(250,245,234,0.92)', padding: '10px 14px', borderRadius: 10 }}>
+            <PrivacyNote text={t.inviteNotSavedNote} />
+          </div>
+        </div>
+        <div className="auth-split-main">
+          {renderMainBody()}
+        </div>
       </div>
     </AppShell>
   );

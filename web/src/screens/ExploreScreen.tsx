@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { searchPlaces, type PlaceFilters } from '../api';
 import {
   IconChevronLeft,
   IconFilter,
+  IconList,
   IconMap,
+  IconSearch,
 } from '../components/Icons';
 import {
   AppShell,
@@ -73,6 +75,7 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
   const activeFilterCount = countActiveFilters(filters);
 
   const [places, setPlaces] = useState<Place[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -80,6 +83,26 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
   const [mobileMapOpen, setMobileMapOpen] = useState(false);
   const [selectedMapPlaceId, setSelectedMapPlaceId] = useState<string | null>(null);
   const [hoursMenuOpen, setHoursMenuOpen] = useState(false);
+  const hoursPopoverRef = useRef<HTMLDivElement | null>(null);
+
+  // Close desktop opening-hours popover on outside click or Escape
+  useEffect(() => {
+    if (!hoursMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (hoursPopoverRef.current && !hoursPopoverRef.current.contains(e.target as Node)) {
+        setHoursMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHoursMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [hoursMenuOpen]);
 
   const fetchFiltered = useCallback(async () => {
     if (activeFilterCount === 0 && catalogPlaces.length > 0) {
@@ -105,8 +128,20 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
     setVisibleCount(PAGE_SIZE);
   }, [fetchFiltered]);
 
-  const effectivePlaces = activeFilterCount === 0 && places.length === 0 ? catalogPlaces : places;
-  const isLoading = loading || (activeFilterCount === 0 && catalogLoading && effectivePlaces.length === 0);
+  const serverPlaces = activeFilterCount === 0 && places.length === 0 ? catalogPlaces : places;
+  const effectivePlaces = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return serverPlaces;
+    return serverPlaces.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.name_en && p.name_en.toLowerCase().includes(q)) ||
+        p.district.toLowerCase().includes(q) ||
+        p.address.toLowerCase().includes(q),
+    );
+  }, [serverPlaces, searchQuery]);
+
+  const isLoading = loading || (activeFilterCount === 0 && catalogLoading && serverPlaces.length === 0);
   const displayError = error || (activeFilterCount === 0 ? catalogError : null);
 
   const updateFilters = (next: PlaceFilters) => {
@@ -116,6 +151,7 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
 
   const clearAllFilters = () => {
     setHoursMenuOpen(false);
+    setSearchQuery('');
     updateFilters({});
   };
 
@@ -135,7 +171,8 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
   }, [catalogPlaces]);
 
   const visiblePlaces = effectivePlaces.slice(0, visibleCount);
-  const totalCatalogCount = catalogPlaces.length || effectivePlaces.length || 150;
+  const totalCatalogCount = catalogPlaces.length || serverPlaces.length || 150;
+  const hasAnyFilterOrSearch = activeFilterCount > 0 || searchQuery.trim().length > 0;
 
   const filterSummaryParts = useMemo(() => {
     const parts: string[] = [];
@@ -193,7 +230,6 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
               )}
             </header>
 
-            {/* Hero only when signed out */}
             {!me && (
               <section className="tile-band" style={{ padding: '20px 16px' }}>
                 <div
@@ -287,7 +323,18 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
                 </p>
               )}
 
-              <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+              <div className="search-pill-wrap" style={{ marginTop: 12, maxWidth: 'none' }}>
+                <IconSearch size={16} style={{ position: 'absolute', left: 12, color: 'var(--text-muted)' }} />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t.searchCatalogPlaceholder}
+                  aria-label={t.searchCatalogPlaceholder}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className={`chip chip-bold ${activeFilterCount > 0 ? 'chip-filter-outline' : ''}`}
@@ -304,7 +351,7 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
                   aria-pressed={mobileMapOpen}
                   onClick={() => setMobileMapOpen((v) => !v)}
                 >
-                  <IconMap size={16} />
+                  {mobileMapOpen ? <IconList size={16} /> : <IconMap size={16} />}
                   {mobileMapOpen ? t.listBtn : t.mapBtn}
                 </button>
               </div>
@@ -313,10 +360,10 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
             {mobileMapOpen ? (
               <section style={{ padding: '16px 20px 0' }}>
                 <OsmMap
-                  places={effectivePlaces}
+                  places={effectivePlaces.slice(0, 50)}
                   selectedId={selectedMapPlaceId}
                   onSelectPlace={(p) => setSelectedMapPlaceId(p.id)}
-                  height={460}
+                  height={480}
                   style={{ borderRadius: 16 }}
                   ariaLabel={`${t.mapBtn} ${effectivePlaces.length}`}
                 />
@@ -373,7 +420,6 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
 
       {/* ==================== DESKTOP VIEW (D1) ==================== */}
       <div className="desktop-only">
-        {/* Hero band only on `/` when signed out */}
         {mode === 'home' && !me && (
           <div className="tile-band">
             <section aria-labelledby="home-desktop-title" className="hero-desktop-grid">
@@ -491,7 +537,7 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
             {t.trustedPlacesSubtitle(totalCatalogCount)}
           </p>
 
-          {/* Desktop filter dropdown row */}
+          {/* Desktop search + filter bar */}
           <div
             role="group"
             aria-label={t.filterBtn}
@@ -504,6 +550,17 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
               position: 'relative',
             }}
           >
+            <div className="search-pill-wrap">
+              <IconSearch size={16} style={{ position: 'absolute', left: 12, color: 'var(--text-muted)' }} />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchCatalogPlaceholder}
+                aria-label={t.searchCatalogPlaceholder}
+              />
+            </div>
+
             <select
               className={`pill-select ${filters.category ? 'pill-select-active' : ''}`}
               aria-label={t.filterCategory}
@@ -552,7 +609,7 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
               ))}
             </select>
 
-            <div style={{ position: 'relative' }}>
+            <div ref={hoursPopoverRef} style={{ position: 'relative' }}>
               <button
                 type="button"
                 className={`pill-select ${filters.weekday && filters.time ? 'pill-select-active' : ''}`}
@@ -667,7 +724,7 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
               )}
             </div>
 
-            {activeFilterCount > 0 && (
+            {hasAnyFilterOrSearch && (
               <button
                 type="button"
                 onClick={clearAllFilters}
@@ -686,7 +743,7 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
             )}
           </div>
 
-          {/* 2-column split: list + map */}
+          {/* 2-column split: numbered list + interactive OpenFreeMap */}
           <div className="explore-split">
             <section aria-label={t.navExplore} style={{ flex: '1 1 420px', minWidth: 0 }}>
               <p style={{ margin: '0 0 4px', fontSize: 14, color: 'var(--text-muted)' }}>
@@ -723,9 +780,7 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
                       place={p}
                       to={placeLink(p)}
                       numberBadge={i + 1}
-                      active={
-                        selectedMapPlaceId ? selectedMapPlaceId === p.id : i === 0
-                      }
+                      active={selectedMapPlaceId === p.id}
                       onHover={() => setSelectedMapPlaceId(p.id)}
                     />
                   ))}
@@ -747,12 +802,12 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
               )}
             </section>
 
-            <div style={{ flex: '1 1 380px', minWidth: 0, position: 'sticky', top: 20 }}>
+            <div style={{ flex: '1 1 420px', minWidth: 0, position: 'sticky', top: 20 }}>
               <OsmMap
                 places={visiblePlaces}
                 selectedId={selectedMapPlaceId}
                 onSelectPlace={(p) => setSelectedMapPlaceId(p.id)}
-                height={560}
+                height={580}
                 style={{ borderRadius: 16 }}
                 ariaLabel={`${t.mapBtn} · ${t.resultCount(visiblePlaces.length)}`}
               />
@@ -761,7 +816,6 @@ export function ExploreScreen({ mode }: { mode: 'home' | 'explore' }) {
         </main>
       </div>
 
-      {/* Mobile Filter Sheet (M1b) */}
       <FilterSheet
         open={filterSheetOpen}
         onClose={() => setFilterSheetOpen(false)}

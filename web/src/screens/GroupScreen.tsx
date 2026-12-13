@@ -8,8 +8,15 @@ import {
   updatePersonalCap,
 } from '../api';
 import {
+  CurrencyInput,
+  formatCurrencyInputString,
+  parseCurrencyDigits,
+} from '../components/CurrencyInput';
+import {
+  IconCheck,
   IconChevronDown,
   IconChevronRight,
+  IconCopy,
   IconLink,
 } from '../components/Icons';
 import { AppShell, ErrorNotice, SheetDialog } from '../components/Layout';
@@ -25,14 +32,6 @@ import {
   rememberGroup,
 } from '../storage';
 import type { Group, Invitation } from '../types';
-
-function parseVndInput(raw: string): number | null {
-  const digits = raw.replace(/[.,\s₫]/g, '').trim();
-  if (!/^\d+$/.test(digits)) return null;
-  const val = Number(digits);
-  if (!Number.isSafeInteger(val) || val < 0) return null;
-  return val;
-}
 
 function formatCountdown(expiresAtIso: string): string {
   const ms = Date.parse(expiresAtIso) - Date.now();
@@ -53,7 +52,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Switcher & create / open-by-ID sheet
+  // Switcher & create / open-by-ID
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [newCapInput, setNewCapInput] = useState('3.000.000');
   const [openGroupIdInput, setOpenGroupIdInput] = useState('');
@@ -83,7 +82,6 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
   // Saved plan open-by-ID
   const [openPlanId, setOpenPlanId] = useState('');
 
-  // Auto-open most recent group when landing on /groups
   useEffect(() => {
     if (!groupId && me && !authLoading) {
       const list = loadRecentGroups();
@@ -145,8 +143,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
     const caps = group.members
       .map((m) => m.cap_vnd)
       .filter((c): c is number => c !== null && c !== undefined);
-    if (caps.length === 0) return null;
-    return Math.min(...caps);
+    return caps.length > 0 ? Math.min(...caps) : null;
   }, [group]);
 
   const savedPlans = useMemo(
@@ -159,13 +156,13 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
     setMyCapError(null);
     if (myMember.cap_vnd === null) {
       setCapMode('custom');
-      setMyCapInput('1.000.000');
+      setMyCapInput(formatCurrencyInputString(1000000, locale));
     } else if (myMember.cap_vnd === 0) {
       setCapMode('zero');
       setMyCapInput('0');
     } else {
       setCapMode('custom');
-      setMyCapInput(myMember.cap_vnd.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US'));
+      setMyCapInput(formatCurrencyInputString(myMember.cap_vnd, locale));
     }
     setEditingMyCap(true);
   };
@@ -174,11 +171,10 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
     if (!group || !me || !myMember) return;
     setMyCapError(null);
     if (capMode === 'unlimited') {
-      // Only possible when cap_vnd is already null (no API call needed)
       setEditingMyCap(false);
       return;
     }
-    const val = capMode === 'zero' ? 0 : parseVndInput(myCapInput);
+    const val = capMode === 'zero' ? 0 : parseCurrencyDigits(myCapInput);
     if (val === null) {
       setMyCapError(t.invalidAmountError);
       return;
@@ -203,7 +199,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
     e.preventDefault();
     if (!group) return;
     setGroupCapError(null);
-    const val = parseVndInput(editGroupCapInput);
+    const val = parseCurrencyDigits(editGroupCapInput);
     if (val === null) {
       setGroupCapError(t.invalidAmountError);
       return;
@@ -227,7 +223,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
   const handleCreateGroup = async (e: FormEvent) => {
     e.preventDefault();
     setHubError(null);
-    const val = parseVndInput(newCapInput);
+    const val = parseCurrencyDigits(newCapInput);
     if (val === null) {
       setHubError(t.invalidAmountError);
       return;
@@ -297,7 +293,6 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
       await navigator.clipboard.writeText(url);
       setInviteCopied(true);
     } catch {
-      // Fallback prompt-free selection if clipboard unavailable
       setInviteCopied(false);
     }
   };
@@ -313,8 +308,8 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
   if (authLoading) {
     return (
       <AppShell activeTab="groups">
-        <div className="page-narrow" style={{ padding: 20 }}>
-          <div className="skeleton" style={{ height: 36, width: '50%' }} />
+        <div className="page-responsive" style={{ padding: 20 }}>
+          <div className="skeleton" style={{ height: 36, width: '40%' }} />
           <div className="skeleton" style={{ height: 50, marginTop: 20 }} />
         </div>
       </AppShell>
@@ -324,12 +319,24 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
   if (!me) {
     return (
       <AppShell activeTab="groups">
-        <div className="page-narrow" style={{ padding: '24px 20px' }}>
-          <h1 className="h1">{t.navGroups}</h1>
-          <p style={{ margin: '8px 0 22px', fontSize: 15, color: 'var(--text-muted)' }}>
-            {t.signInSubtitle}
-          </p>
-          <SignInForm />
+        <div className="auth-split-shell">
+          <div className="auth-split-aside tile-band">
+            <div className="surface-card" style={{ background: 'var(--bg-page)' }}>
+              <h2 className="font-display" style={{ margin: 0, fontSize: 28, lineHeight: 1.2 }}>
+                {t.navGroups}
+              </h2>
+              <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: 'var(--text-muted)' }}>
+                {t.signInSubtitle}
+              </p>
+            </div>
+          </div>
+          <div className="auth-split-main">
+            <h1 className="h1">{t.signInTitle}</h1>
+            <p style={{ margin: '8px 0 22px', fontSize: 15, color: 'var(--text-muted)' }}>
+              {t.signInSubtitle}
+            </p>
+            <SignInForm />
+          </div>
         </div>
       </AppShell>
     );
@@ -339,60 +346,61 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
   if (!groupId) {
     return (
       <AppShell activeTab="groups">
-        <div className="page-narrow" style={{ padding: '24px 20px 32px' }}>
+        <div className="page-responsive" style={{ padding: '24px 20px 32px' }}>
           <h1 className="h1">{t.noGroupsTitle}</h1>
-          <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--text-muted)' }}>
+          <p style={{ margin: '8px 0 24px', fontSize: 15, color: 'var(--text-muted)', maxWidth: 620 }}>
             {t.noGroupsDesc}
           </p>
 
           {hubError && (
-            <div style={{ marginTop: 16 }}>
+            <div style={{ marginBottom: 16 }}>
               <ErrorNotice message={hubError} />
             </div>
           )}
 
-          <form
-            onSubmit={(e) => void handleCreateGroup(e)}
-            style={{
-              marginTop: 24,
-              padding: 18,
-              borderRadius: 16,
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--line-card)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
-          >
-            <h2 className="h2">{t.createGroupTitle}</h2>
-            <label className="field">
-              {t.createGroupCapLabel}
-              <input
-                inputMode="numeric"
-                value={newCapInput}
-                onChange={(e) => setNewCapInput(e.target.value)}
-              />
-            </label>
-            <button type="submit" className="btn-primary" disabled={creatingGroup}>
-              {t.createGroupBtn}
-            </button>
-          </form>
+          <div className="split-2col">
+            <form
+              onSubmit={(e) => void handleCreateGroup(e)}
+              className="surface-card"
+              style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+            >
+              <h2 className="h2">{t.createGroupTitle}</h2>
+              <div className="field">
+                <span>{t.createGroupCapLabel}</span>
+                <CurrencyInput
+                  value={newCapInput}
+                  onChange={setNewCapInput}
+                  locale={locale}
+                  ariaLabel={t.createGroupCapLabel}
+                  presets={[1000000, 2000000, 3000000, 5000000]}
+                />
+              </div>
+              <button type="submit" className="btn-primary" disabled={creatingGroup}>
+                {t.createGroupBtn}
+              </button>
+            </form>
 
-          <form
-            onSubmit={(e) => void handleOpenById(e)}
-            style={{
-              marginTop: 24,
-              paddingTop: 22,
-              borderTop: '1px solid var(--line)',
-            }}
-          >
-            <label className="field">
-              {t.openGroupByIdLabel}
+            <form
+              onSubmit={(e) => void handleOpenById(e)}
+              className="surface-card"
+              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+            >
+              <h2 className="h2">{t.openGroupByIdLabel}</h2>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   value={openGroupIdInput}
                   onChange={(e) => setOpenGroupIdInput(e.target.value)}
                   placeholder={t.openGroupByIdPlaceholder}
+                  aria-label={t.openGroupByIdPlaceholder}
+                  style={{
+                    flex: 1,
+                    minHeight: 48,
+                    border: '1px solid var(--control-border)',
+                    borderRadius: 12,
+                    padding: '0 14px',
+                    fontSize: 15,
+                    background: '#FFFFFF',
+                  }}
                 />
                 <button
                   type="submit"
@@ -402,51 +410,374 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
                   {t.openBtn}
                 </button>
               </div>
-            </label>
-          </form>
+            </form>
+          </div>
         </div>
       </AppShell>
     );
   }
 
-  // Group detail screen (M5)
   const shortId = formatShortGroupId(groupId);
   const expiryDisplay = invite ? formatCountdown(invite.expires_at) : '';
   void tick;
 
-  return (
-    <AppShell activeTab="groups">
-      <div className="page-narrow" style={{ paddingBottom: 32 }}>
-        <header style={{ padding: '14px 20px 0' }}>
+  const renderGroupBudgetSection = () => {
+    if (!group) return null;
+    return (
+      <section>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <h2 className="h2">{t.groupBudget}</h2>
           <button
             type="button"
+            className="btn-text"
+            style={{ fontSize: 14, minHeight: 36 }}
             onClick={() => {
-              setHubError(null);
-              setSwitcherOpen(true);
-            }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              border: 0,
-              background: 'transparent',
-              padding: 0,
-              minHeight: 36,
-              fontSize: 13,
-              fontWeight: 600,
-              color: 'var(--text-muted)',
+              setEditGroupCapInput(formatCurrencyInputString(group.total_cap_vnd, locale));
+              setGroupCapError(null);
+              setGroupCapSheetOpen(true);
             }}
           >
-            {t.recentGroups}
-            <IconChevronDown size={16} />
+            {t.edit}
           </button>
-          <h1 className="h1" style={{ marginTop: 2 }}>
-            {t.groupTitle(shortId)}
-          </h1>
-          {group && (
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
-              {t.memberCount(group.members.length)}
+        </div>
+        <p className="tabular" style={{ margin: '6px 0 0', fontSize: 26, fontWeight: 700 }}>
+          {formatCurrency(group.total_cap_vnd, locale)}
+        </p>
+        <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+          {t.groupBudgetHelp}
+        </p>
+      </section>
+    );
+  };
+
+  const renderMembersSection = () => {
+    if (!group) return null;
+    return (
+      <section>
+        <h2 className="h2">{t.membersAndCaps}</h2>
+        <p style={{ margin: '6px 0 4px', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+          {lowestPersonalCap !== null ? (
+            <>
+              {t.effectiveCapPrefix}{' '}
+              <b className="tabular" style={{ color: 'var(--text)' }}>
+                {formatCurrency(lowestPersonalCap, locale)}
+              </b>
+              .
+            </>
+          ) : (
+            t.noCapSetYet
+          )}
+        </p>
+
+        {group.members.map((m) => {
+          const isMe = m.member_id === me.id;
+          const capText = m.cap_vnd === null ? t.unlimited : formatCurrency(m.cap_vnd, locale);
+          return (
+            <div key={m.member_id} className="list-row" style={{ gap: 12 }}>
+              <span className="avatar-circle">{m.member_id.slice(0, 1).toUpperCase()}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>
+                  {m.member_id}{' '}
+                  {isMe && (
+                    <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>{t.youTag}</span>
+                  )}
+                </span>
+                <span
+                  className="tabular"
+                  style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}
+                >
+                  {capText}
+                </span>
+              </span>
+              {isMe && (
+                <button
+                  type="button"
+                  className="btn-text"
+                  style={{ fontSize: 14, padding: '10px 0 10px 8px' }}
+                  onClick={() => (editingMyCap ? setEditingMyCap(false) : openPersonalCapEditor())}
+                >
+                  {editingMyCap ? t.close : t.edit}
+                </button>
+              )}
+            </div>
+          );
+        })}
+
+        {editingMyCap && myMember && (
+          <section
+            id="cap"
+            aria-labelledby="cap-title"
+            style={{
+              marginTop: 16,
+              padding: 16,
+              borderRadius: 14,
+              background: 'var(--bg-editing)',
+              border: '1px solid var(--line-card)',
+            }}
+          >
+            <h3 id="cap-title" style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>
+              {t.yourPersonalCap}
+            </h3>
+            <div role="radiogroup">
+              {myMember.cap_vnd === null && (
+                <label className="opt-row">
+                  <input
+                    type="radio"
+                    name="personal-cap"
+                    checked={capMode === 'unlimited'}
+                    onChange={() => setCapMode('unlimited')}
+                  />
+                  <span>
+                    {t.unlimited}{' '}
+                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                      {t.currentlyActive}
+                    </span>
+                  </span>
+                </label>
+              )}
+
+              <label className="opt-row">
+                <input
+                  type="radio"
+                  name="personal-cap"
+                  checked={capMode === 'custom'}
+                  onChange={() => setCapMode('custom')}
+                />
+                <span style={{ flex: 1 }}>
+                  <span style={{ display: 'block', marginBottom: 8 }}>{t.setBudgetOption}</span>
+                  <CurrencyInput
+                    value={myCapInput}
+                    onChange={(v) => {
+                      setCapMode('custom');
+                      setMyCapInput(v);
+                    }}
+                    onFocus={() => setCapMode('custom')}
+                    locale={locale}
+                    ariaLabel={t.maxBudgetAria}
+                    presets={[500000, 800000, 1000000, 1500000]}
+                  />
+                </span>
+              </label>
+
+              <label className="opt-row">
+                <input
+                  type="radio"
+                  name="personal-cap"
+                  checked={capMode === 'zero'}
+                  onChange={() => setCapMode('zero')}
+                />
+                <span>
+                  0 ₫{' '}
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.zeroCapHint}</span>
+                </span>
+              </label>
+            </div>
+
+            <p style={{ margin: '4px 0 12px', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+              {t.capCannotRevertNote}
             </p>
+
+            {myCapError && (
+              <div style={{ marginBottom: 12 }}>
+                <ErrorNotice message={myCapError} />
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={savingMyCap}
+              onClick={() => void handleSavePersonalCap()}
+            >
+              {t.saveBudget}
+            </button>
+          </section>
+        )}
+      </section>
+    );
+  };
+
+  const renderInviteSection = () => (
+    <section>
+      <h2 className="h2">{t.inviteMembers}</h2>
+      <p style={{ margin: '6px 0 12px', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+        {t.inviteDesc}
+      </p>
+
+      {inviteError && (
+        <div style={{ marginBottom: 12 }}>
+          <ErrorNotice message={inviteError} />
+        </div>
+      )}
+
+      {!invite ? (
+        <button
+          type="button"
+          className="btn-outline"
+          disabled={creatingInvite}
+          onClick={() => void handleGenerateInvite()}
+        >
+          <IconLink size={16} />
+          {t.createInviteLink}
+        </button>
+      ) : (
+        <>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <span
+              style={{
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                minHeight: 46,
+                padding: '0 12px',
+                border: '1px solid var(--control-border)',
+                borderRadius: 12,
+                background: 'var(--bg-surface)',
+                fontSize: 13,
+                fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+                overflow: 'hidden',
+                whiteSpace: 'nowrap',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              <IconLink size={16} />
+              <span>…/join#{invite.token.slice(0, 10)}…</span>
+            </span>
+            <button
+              type="button"
+              className="btn-primary btn-primary-sm"
+              style={{ minHeight: 46, padding: '0 14px', whiteSpace: 'nowrap' }}
+              onClick={() => void handleCopyInvite()}
+            >
+              {inviteCopied ? <IconCheck size={15} /> : <IconCopy size={15} />}
+              {inviteCopied ? t.copied : t.copyLink}
+            </button>
+          </div>
+          <p className="tabular" style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
+            {t.inviteExpiryNote(expiryDisplay)}
+          </p>
+        </>
+      )}
+    </section>
+  );
+
+  const renderSavedPlansSection = () => {
+    if (!group) return null;
+    return (
+      <section>
+        <h2 className="h2">{t.savedPlansTitle}</h2>
+        {savedPlans.length === 0 ? (
+          <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
+            {t.noSavedPlansDevice}
+          </p>
+        ) : (
+          savedPlans.map((ref) => (
+            <Link
+              key={ref.planId}
+              to={`/groups/${encodeURIComponent(group.id)}/plans/${encodeURIComponent(ref.planId)}`}
+              className="list-row"
+            >
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>
+                  {ref.summary || `${t.savedPlanDefaultTitle} · #${ref.planId.slice(-4).toUpperCase()}`}
+                </span>
+                <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
+                  {t.savedOnDevice}
+                </span>
+              </span>
+              <IconChevronRight size={18} style={{ color: 'var(--text-faint)' }} />
+            </Link>
+          ))
+        )}
+
+        <form onSubmit={handleOpenPlanById} style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+          <input
+            value={openPlanId}
+            onChange={(e) => setOpenPlanId(e.target.value)}
+            placeholder={t.openPlanByIdPlaceholder}
+            aria-label={t.openPlanByIdPlaceholder}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              minHeight: 44,
+              border: '1px solid var(--control-border)',
+              borderRadius: 12,
+              padding: '0 12px',
+              fontSize: 14,
+              background: '#FFFFFF',
+            }}
+          />
+          <button
+            type="submit"
+            className="btn-outline"
+            style={{ width: 'auto', minHeight: 44, padding: '0 16px' }}
+          >
+            {t.openBtn}
+          </button>
+        </form>
+      </section>
+    );
+  };
+
+  return (
+    <AppShell activeTab="groups">
+      <div className="page-responsive" style={{ paddingBottom: 32 }}>
+        {/* Header (Mobile: stacked, Desktop: title + CTA row) */}
+        <header
+          style={{
+            padding: '14px 20px 0',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            gap: 16,
+          }}
+        >
+          <div>
+            <button
+              type="button"
+              onClick={() => {
+                setHubError(null);
+                setSwitcherOpen(true);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                border: 0,
+                background: 'transparent',
+                padding: 0,
+                minHeight: 36,
+                fontSize: 13,
+                fontWeight: 600,
+                color: 'var(--text-muted)',
+              }}
+            >
+              {t.recentGroups}
+              <IconChevronDown size={16} />
+            </button>
+            <h1 className="h1" style={{ marginTop: 2 }}>
+              {t.groupTitle(shortId)}
+            </h1>
+            {group && (
+              <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
+                {t.memberCount(group.members.length)}
+              </p>
+            )}
+          </div>
+
+          {group && (
+            <div className="desktop-only">
+              <Link
+                to={`/groups/${encodeURIComponent(group.id)}/new`}
+                className="btn-primary"
+                style={{ width: 'auto', padding: '0 24px' }}
+              >
+                {t.createNewPlan}
+              </Link>
+            </div>
           )}
         </header>
 
@@ -461,7 +792,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
             <button
               type="button"
               className="btn-outline"
-              style={{ marginTop: 14 }}
+              style={{ marginTop: 14, width: 'auto', padding: '0 20px' }}
               onClick={() => setSwitcherOpen(true)}
             >
               {t.recentGroups}
@@ -469,318 +800,40 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
           </div>
         ) : (
           <>
-            {/* Primary CTA */}
-            <div style={{ padding: '18px 20px 0' }}>
-              <Link
-                to={`/groups/${encodeURIComponent(group.id)}/new`}
-                className="btn-primary"
-              >
+            {/* Mobile primary CTA */}
+            <div className="mobile-only" style={{ padding: '18px 20px 0' }}>
+              <Link to={`/groups/${encodeURIComponent(group.id)}/new`} className="btn-primary">
                 {t.createNewPlan}
               </Link>
             </div>
 
-            {/* Group total cap */}
-            <section style={{ padding: '26px 20px 0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <h2 className="h2">{t.groupBudget}</h2>
-                <button
-                  type="button"
-                  className="btn-text"
-                  style={{ fontSize: 14, minHeight: 36 }}
-                  onClick={() => {
-                    setEditGroupCapInput(
-                      group.total_cap_vnd.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US'),
-                    );
-                    setGroupCapError(null);
-                    setGroupCapSheetOpen(true);
-                  }}
-                >
-                  {t.edit}
-                </button>
+            {/* Responsive body: stacked on mobile, 2-column split on desktop */}
+            <div className="split-2col" style={{ padding: '24px 20px 0' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+                {renderGroupBudgetSection()}
+                {renderMembersSection()}
+                <div className="mobile-only">{renderInviteSection()}</div>
+                {renderSavedPlansSection()}
               </div>
-              <p
-                className="tabular"
-                style={{ margin: '6px 0 0', fontSize: 24, fontWeight: 700 }}
-              >
-                {formatCurrency(group.total_cap_vnd, locale)}
-              </p>
-              <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                {t.groupBudgetHelp}
-              </p>
-            </section>
 
-            {/* Members & personal caps */}
-            <section style={{ padding: '26px 20px 0' }}>
-              <h2 className="h2">{t.membersAndCaps}</h2>
-              <p style={{ margin: '6px 0 4px', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                {lowestPersonalCap !== null ? (
-                  <>
-                    {t.effectiveCapPrefix}{' '}
-                    <b className="tabular" style={{ color: 'var(--text)' }}>
-                      {formatCurrency(lowestPersonalCap, locale)}
-                    </b>
-                    .
-                  </>
-                ) : (
-                  t.noCapSetYet
-                )}
-              </p>
-
-              {group.members.map((m) => {
-                const isMe = m.member_id === me.id;
-                const capText =
-                  m.cap_vnd === null ? t.unlimited : formatCurrency(m.cap_vnd, locale);
-                return (
-                  <div key={m.member_id} className="list-row" style={{ gap: 12 }}>
-                    <span className="avatar-circle">
-                      {m.member_id.slice(0, 1).toUpperCase()}
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>
-                        {m.member_id}{' '}
-                        {isMe && (
-                          <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>
-                            {t.youTag}
-                          </span>
-                        )}
-                      </span>
-                      <span
-                        className="tabular"
-                        style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}
-                      >
-                        {capText}
-                      </span>
-                    </span>
-                    {isMe && (
-                      <button
-                        type="button"
-                        className="btn-text"
-                        style={{ fontSize: 14, padding: '10px 0 10px 8px' }}
-                        onClick={() =>
-                          editingMyCap ? setEditingMyCap(false) : openPersonalCapEditor()
-                        }
-                      >
-                        {editingMyCap ? t.close : t.edit}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </section>
-
-            {/* Inline personal cap editor (#cap) */}
-            {editingMyCap && myMember && (
-              <section
-                id="cap"
-                aria-labelledby="cap-title"
-                style={{
-                  margin: '16px 20px 0',
-                  padding: 16,
-                  borderRadius: 14,
-                  background: 'var(--bg-editing)',
-                  border: '1px solid var(--line-card)',
-                }}
-              >
-                <h3 id="cap-title" style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>
-                  {t.yourPersonalCap}
-                </h3>
-                <div role="radiogroup">
-                  {myMember.cap_vnd === null && (
-                    <label className="opt-row">
-                      <input
-                        type="radio"
-                        name="personal-cap"
-                        checked={capMode === 'unlimited'}
-                        onChange={() => setCapMode('unlimited')}
-                      />
-                      <span>
-                        {t.unlimited}{' '}
-                        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                          {t.currentlyActive}
-                        </span>
-                      </span>
-                    </label>
-                  )}
-
-                  <label className="opt-row">
-                    <input
-                      type="radio"
-                      name="personal-cap"
-                      checked={capMode === 'custom'}
-                      onChange={() => setCapMode('custom')}
-                    />
-                    <span style={{ flex: 1 }}>
-                      {t.setBudgetOption}
-                      <span className="input-currency-wrap" style={{ marginTop: 8 }}>
-                        <input
-                          aria-label={t.maxBudgetAria}
-                          inputMode="numeric"
-                          value={myCapInput}
-                          onFocus={() => setCapMode('custom')}
-                          onChange={(e) => {
-                            setCapMode('custom');
-                            setMyCapInput(e.target.value);
-                          }}
-                        />
-                        <span style={{ color: 'var(--text-muted)' }}>₫</span>
-                      </span>
-                    </span>
-                  </label>
-
-                  <label className="opt-row">
-                    <input
-                      type="radio"
-                      name="personal-cap"
-                      checked={capMode === 'zero'}
-                      onChange={() => setCapMode('zero')}
-                    />
-                    <span>
-                      0 ₫{' '}
-                      <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                        {t.zeroCapHint}
-                      </span>
-                    </span>
-                  </label>
-                </div>
-
-                <p style={{ margin: '4px 0 12px', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                  {t.capCannotRevertNote}
-                </p>
-
-                {myCapError && (
-                  <div style={{ marginBottom: 12 }}>
-                    <ErrorNotice message={myCapError} />
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={savingMyCap}
-                  onClick={() => void handleSavePersonalCap()}
-                >
-                  {t.saveBudget}
-                </button>
-              </section>
-            )}
-
-            {/* Invite members */}
-            <section style={{ padding: '26px 20px 0' }}>
-              <h2 className="h2">{t.inviteMembers}</h2>
-              <p style={{ margin: '6px 0 12px', fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                {t.inviteDesc}
-              </p>
-
-              {inviteError && (
-                <div style={{ marginBottom: 12 }}>
-                  <ErrorNotice message={inviteError} />
-                </div>
-              )}
-
-              {!invite ? (
-                <button
-                  type="button"
-                  className="btn-outline"
-                  disabled={creatingInvite}
-                  onClick={() => void handleGenerateInvite()}
-                >
-                  <IconLink size={16} />
-                  {t.createInviteLink}
-                </button>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <span
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        minHeight: 46,
-                        padding: '0 12px',
-                        border: '1px solid var(--control-border)',
-                        borderRadius: 12,
-                        background: 'var(--bg-surface)',
-                        fontSize: 13,
-                        fontFamily: 'ui-monospace, SFMono-Regular, monospace',
-                        overflow: 'hidden',
-                        whiteSpace: 'nowrap',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      <IconLink size={16} />
-                      <span>…/join#{invite.token.slice(0, 10)}…</span>
-                    </span>
+              <aside className="desktop-only sticky-col">
+                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+                  {renderInviteSection()}
+                  <div style={{ paddingTop: 18, borderTop: '1px solid var(--line)' }}>
                     <button
                       type="button"
-                      className="btn-primary btn-primary-sm"
-                      style={{ minHeight: 46, padding: '0 14px', whiteSpace: 'nowrap' }}
-                      onClick={() => void handleCopyInvite()}
+                      className="btn-outline"
+                      onClick={() => {
+                        setHubError(null);
+                        setSwitcherOpen(true);
+                      }}
                     >
-                      {inviteCopied ? t.copied : t.copyLink}
+                      {t.createGroupTitle} / {t.recentGroups}
                     </button>
                   </div>
-                  <p className="tabular" style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
-                    {t.inviteExpiryNote(expiryDisplay)}
-                  </p>
-                </>
-              )}
-            </section>
-
-            {/* Saved plans (local bookmarks + open by ID) */}
-            <section style={{ padding: '26px 20px 0' }}>
-              <h2 className="h2">{t.savedPlansTitle}</h2>
-              {savedPlans.length === 0 ? (
-                <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-                  {t.noSavedPlansDevice}
-                </p>
-              ) : (
-                savedPlans.map((ref) => (
-                  <Link
-                    key={ref.planId}
-                    to={`/groups/${encodeURIComponent(group.id)}/plans/${encodeURIComponent(ref.planId)}`}
-                    className="list-row"
-                  >
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>
-                        {ref.summary || `${t.savedPlanDefaultTitle} · #${ref.planId.slice(-4).toUpperCase()}`}
-                      </span>
-                      <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
-                        {t.savedOnDevice}
-                      </span>
-                    </span>
-                    <IconChevronRight size={18} style={{ color: 'var(--text-faint)' }} />
-                  </Link>
-                ))
-              )}
-
-              <form onSubmit={handleOpenPlanById} style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                <input
-                  value={openPlanId}
-                  onChange={(e) => setOpenPlanId(e.target.value)}
-                  placeholder={t.openPlanByIdPlaceholder}
-                  aria-label={t.openPlanByIdPlaceholder}
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    minHeight: 44,
-                    border: '1px solid var(--control-border)',
-                    borderRadius: 12,
-                    padding: '0 12px',
-                    fontSize: 14,
-                    background: '#FFFFFF',
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="btn-outline"
-                  style={{ width: 'auto', minHeight: 44, padding: '0 16px' }}
-                >
-                  {t.openBtn}
-                </button>
-              </form>
-            </section>
+                </div>
+              </aside>
+            </div>
           </>
         )}
       </div>
@@ -799,15 +852,13 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
         </p>
         <form onSubmit={(e) => void handleSaveGroupCap(e)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {groupCapError && <ErrorNotice message={groupCapError} />}
-          <div className="input-currency-wrap">
-            <input
-              aria-label={t.groupBudget}
-              inputMode="numeric"
-              value={editGroupCapInput}
-              onChange={(e) => setEditGroupCapInput(e.target.value)}
-            />
-            <span style={{ color: 'var(--text-muted)' }}>₫</span>
-          </div>
+          <CurrencyInput
+            value={editGroupCapInput}
+            onChange={setEditGroupCapInput}
+            locale={locale}
+            ariaLabel={t.groupBudget}
+            presets={[1000000, 2000000, 3000000, 5000000]}
+          />
           <button type="submit" className="btn-primary" disabled={savingGroupCap}>
             {t.saveBudget}
           </button>
@@ -877,15 +928,13 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
           style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 10 }}
         >
           <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{t.createGroupTitle}</p>
-          <div className="input-currency-wrap">
-            <input
-              aria-label={t.createGroupCapLabel}
-              inputMode="numeric"
-              value={newCapInput}
-              onChange={(e) => setNewCapInput(e.target.value)}
-            />
-            <span style={{ color: 'var(--text-muted)' }}>₫</span>
-          </div>
+          <CurrencyInput
+            value={newCapInput}
+            onChange={setNewCapInput}
+            locale={locale}
+            ariaLabel={t.createGroupCapLabel}
+            presets={[2000000, 3000000, 5000000]}
+          />
           <button type="submit" className="btn-primary" disabled={creatingGroup}>
             {t.createGroupBtn}
           </button>
@@ -903,11 +952,7 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
                 onChange={(e) => setOpenGroupIdInput(e.target.value)}
                 placeholder={t.openGroupByIdPlaceholder}
               />
-              <button
-                type="submit"
-                className="btn-outline"
-                style={{ width: 'auto', padding: '0 16px' }}
-              >
+              <button type="submit" className="btn-outline" style={{ width: 'auto', padding: '0 16px' }}>
                 {t.openBtn}
               </button>
             </div>
