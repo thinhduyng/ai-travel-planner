@@ -62,6 +62,13 @@ cd api
 DATABASE_TEST_URL='postgres://travel_demo:travel_demo_password@127.0.0.1:55432/travel_demo?sslmode=disable' go test ./internal/database -run TestOpenLivePostgres -v
 ```
 
+Run the two-account HTTP end-to-end flow (login, group, invite, draft review, pin/removal and member-selection checks, budget and missing-forecast rejection, explicit Save and shared-plan access) with:
+
+```bash
+cd api
+DATABASE_TEST_URL='postgres://travel_demo:travel_demo_password@127.0.0.1:55432/travel_demo?sslmode=disable' go test ./internal/server -run TestTwoAccountLoginGroupInviteDraftSave -count=1 -v
+```
+
 ## Agent/UI integration
 
 The versioned implemented-route snapshot, OpenAPI schema, TypeScript DTOs, synthetic fixtures and parallel ownership handoff are in [`docs/integration/pa3-v1/`](docs/integration/pa3-v1/README.md). It covers available group/invitation and draft routes and distinguishes pending profile and agent-generation endpoints. Fixture compatibility is tested in `api/internal/integrationcontract/`.
