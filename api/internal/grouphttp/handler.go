@@ -29,7 +29,7 @@ func (h *Handler) Register(mux *http.ServeMux, auth *authhttp.Handler) {
 		return
 	}
 	for path, handler := range map[string]http.HandlerFunc{
-		"POST /v1/groups": h.create, "GET /v1/groups/{group_id}": h.get,
+		"GET /v1/groups": h.list, "POST /v1/groups": h.create, "GET /v1/groups/{group_id}": h.get,
 		"PUT /v1/groups/{group_id}/cap": h.groupCap, "PUT /v1/groups/{group_id}/members/{member_id}/cap": h.personalCap,
 		"POST /v1/groups/{group_id}/invites": h.invite, "POST /v1/group-invites/{token}/join": h.join,
 	} {
@@ -142,6 +142,18 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respond(w, 201, Group{ID: id, Cap: limit, Members: []Member{{ID: actor, Cap: nil}}})
+}
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	records, err := h.store.List(r.Context(), authhttp.Actor(r.Context()))
+	if err != nil {
+		problem(w, r, err)
+		return
+	}
+	out := make([]Group, 0, len(records))
+	for _, rec := range records {
+		out = append(out, snapshot(rec.ID, rec.Group))
+	}
+	respond(w, 200, map[string]any{"groups": out})
 }
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("group_id")

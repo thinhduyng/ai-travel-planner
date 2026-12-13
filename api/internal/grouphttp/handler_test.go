@@ -39,6 +39,7 @@ func TestBoundaryValidation(t *testing.T) {
 	}{
 		{"POST", "/v1/groups", `{"total_cap_vnd":10}`, false, "https://example.com", 401},
 		{"POST", "/v1/groups", `{"total_cap_vnd":10}`, true, "https://evil.example", 403},
+		{"GET", "/v1/groups", "", false, "", 401},
 		{"GET", "/v1/groups/g", "", false, "", 401},
 		{"POST", "/v1/groups", `{}`, true, "https://example.com", 400},
 		{"POST", "/v1/groups", `{"total_cap_vnd":null}`, true, "https://example.com", 400},
