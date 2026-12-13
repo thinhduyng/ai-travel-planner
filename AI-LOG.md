@@ -303,3 +303,11 @@
 - **Kept:** `GET /v1/groups` (`groupstore.Store.List` + `grouphttp`), `GET /v1/groups/{group_id}/plans` (queries `draft_plans` only, `403` for non-members) and `GET /v1/groups/{group_id}/drafts` (`owner_id = actor AND state <> 'saved'`), offline + live PostgreSQL integration tests verifying pre-Save privacy and `403` non-member refusal, and `GroupScreen.tsx` wiring with amber **Bản nháp / Draft** badges and green **Đã chia sẻ / Shared** badges.
 - **Changed:** Replaced `localStorage`-only saved plan display on `GroupScreen` with server-backed `listGroupPlans` + `listGroups` so all group members see saved plans automatically across browsers/sessions.
 - **Rejected:** Exposing another member's unfinished drafts or querying the `drafts` table from `GET /v1/groups/{group_id}/plans` (preserved strict table-level separation between private drafts and published `draft_plans`).
+
+## 2026-12-13: Allow loopback HTTP origins in authhttp for local development (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Allow local development on `http://localhost:<port>` / `http://127.0.0.1:<port>` without requiring a local HTTPS reverse proxy, while keeping non-loopback origins strictly HTTPS.
+- **Kept:** Loopback origin allowlist (`localhost`, `127.0.0.1`, `::1`) and `session` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/`) on loopback HTTP in `api/internal/authhttp/authhttp.go`, full unit tests in `api/internal/authhttp/authhttp_test.go`, and updated `README.md` + `.env.example`. Verified with `make check`.
+- **Changed:** Split cookie construction into an explicit HTTPS branch (`__Host-session`, `Secure: true`) and a loopback-only HTTP branch with a scoped `nolint:gosec` comment after `golangci-lint` (`gosec G124`) flagged dynamic `Secure: h.secure`.
+- **Rejected:** Allowing arbitrary `http://` origins or adding a flag that disables `Secure` cookies on non-loopback hosts.

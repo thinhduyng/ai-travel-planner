@@ -106,3 +106,96 @@ func TestLoginAndSession(t *testing.T) {
 		t.Error("expired session accepted")
 	}
 }
+
+func TestOriginValidationAndLoopbackHTTP(t *testing.T) {
+	store := sessions.New(time.Now)
+	for _, valid := range []string{
+		"https://example.com",
+		"https://example.com:8443",
+		"https://localhost:8443",
+		"http://localhost",
+		"http://localhost:8080",
+		"http://localhost:5173",
+		"http://127.0.0.1",
+		"http://127.0.0.1:8080",
+		"http://[::1]",
+		"http://[::1]:8080",
+	} {
+		if _, err := New(verifier{}, store, valid, time.Hour); err != nil {
+			t.Errorf("valid origin %q rejected: %v", valid, err)
+		}
+	}
+	for _, invalid := range []string{
+		"",
+		"http://example.com",
+		"http://example.com:8080",
+		"http://localhost.evil.com",
+		"http://localhost.evil.com:8080",
+		"http://127.0.0.1.evil.com:8080",
+		"http://192.168.1.10:8080",
+		"http://LOCALHOST:8080",
+		"http://localhost:8080/",
+		"http://localhost:8080/path",
+		"http://localhost:8080?x=1",
+		"http://user@localhost:8080",
+		"http://localhost:",
+		"http://localhost:0",
+		"http://localhost:65536",
+		"http://localhost:08080",
+		"https://example.com/",
+		"https://example.com:",
+		"ftp://localhost:8080",
+	} {
+		if _, err := New(verifier{}, store, invalid, time.Hour); err == nil {
+			t.Errorf("invalid origin %q accepted", invalid)
+		}
+	}
+
+	h, err := New(verifier{}, sessions.New(time.Now), "http://localhost:8080", time.Hour)
+	if err != nil {
+		t.Fatalf("loopback handler: %v", err)
+	}
+	protected := h.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(Actor(r.Context())))
+	}))
+	req := func(handler http.Handler, method, body, origin string, c *http.Cookie) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, "http://localhost:8080/", strings.NewReader(body))
+		if origin != "" {
+			r.Header.Set("Origin", origin)
+		}
+		if c != nil {
+			r.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+
+	w := req(http.HandlerFunc(h.Login), http.MethodPost, `{"id":"alice","password":"correct password"}`, "http://localhost:8080", nil)
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("loopback login status = %d", w.Code)
+	}
+	cookies := w.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("expected 1 cookie, got %d", len(cookies))
+	}
+	c := cookies[0]
+	if c.Name != "session" || c.Secure || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Domain != "" || c.Path != "/" {
+		t.Fatalf("unexpected loopback cookie: %+v", c)
+	}
+	if w = req(protected, http.MethodGet, "", "", c); w.Code != http.StatusOK || w.Body.String() != "trusted-alice" {
+		t.Errorf("loopback protected GET = %d %q", w.Code, w.Body.String())
+	}
+	if w = req(protected, http.MethodPost, "", "http://evil.com", c); w.Code != http.StatusForbidden {
+		t.Errorf("loopback cross-origin POST = %d, want 403", w.Code)
+	}
+	if w = req(protected, http.MethodPost, "", "http://localhost:8080", c); w.Code != http.StatusOK {
+		t.Errorf("loopback same-origin POST = %d, want 200", w.Code)
+	}
+	if w = req(http.HandlerFunc(h.Logout), http.MethodPost, "", "http://localhost:8080", c); w.Code != http.StatusNoContent {
+		t.Errorf("loopback logout = %d, want 204", w.Code)
+	}
+	if w = req(protected, http.MethodGet, "", "", c); w.Code != http.StatusUnauthorized {
+		t.Errorf("revoked loopback session = %d, want 401", w.Code)
+	}
+}

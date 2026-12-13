@@ -26,26 +26,57 @@ type Handler struct {
 	verifier Verifier
 	sessions *sessions.Store
 	origin   string
+	secure   bool
 	lifetime time.Duration
 	limiter  *loginLimiter
 }
 type actorKey struct{}
 
-// New requires the exact public HTTPS origin (scheme and authority only).
-// Browsers must send that Origin on login, logout, and every unsafe request;
-// proxies must preserve it, and cross-origin clients are not supported.
+// New requires the exact public origin (scheme and authority only): any HTTPS
+// origin for production, or a loopback HTTP origin (localhost, 127.0.0.1, ::1)
+// for local development. Browsers must send that Origin on login, logout, and
+// every unsafe request; proxies must preserve it, and cross-origin clients are
+// not supported.
 func New(v Verifier, s *sessions.Store, origin string, lifetime time.Duration) (*Handler, error) {
 	u, err := url.Parse(origin)
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || origin != "https://"+u.Host || v == nil || s == nil || lifetime <= 0 {
+	if err != nil || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || origin != u.Scheme+"://"+u.Host || v == nil || s == nil || lifetime <= 0 {
+		return nil, errors.New("invalid auth configuration")
+	}
+	if !isAllowedOrigin(u) {
 		return nil, errors.New("invalid auth configuration")
 	}
 	return &Handler{
 		verifier: v,
 		sessions: s,
 		origin:   origin,
+		secure:   u.Scheme == "https",
 		lifetime: lifetime,
 		limiter:  newLoginLimiter(defaultLoginLimit, defaultLoginWindow, time.Now, maxLoginLimiterEntries),
 	}, nil
+}
+
+func isAllowedOrigin(u *url.URL) bool {
+	if strings.HasSuffix(u.Host, ":") {
+		return false
+	}
+	if port := u.Port(); port != "" {
+		p, err := strconv.Atoi(port)
+		if err != nil || p < 1 || p > 65535 || port != strconv.Itoa(p) {
+			return false
+		}
+	}
+	if u.Scheme == "https" {
+		return true
+	}
+	if u.Scheme != "http" {
+		return false
+	}
+	switch u.Hostname() {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	default:
+		return false
+	}
 }
 
 // Actor returns the authenticated actor, or an empty string outside Require.
@@ -58,15 +89,25 @@ func fail(w http.ResponseWriter, status int, code, message string) {
 func (h *Handler) sameOrigin(r *http.Request) bool {
 	return len(r.Header.Values("Origin")) == 1 && r.Header.Get("Origin") == h.origin
 }
-func token(r *http.Request) string {
-	c, err := r.Cookie("__Host-session")
+func (h *Handler) cookieName() string {
+	if h.secure {
+		return "__Host-session"
+	}
+	return "session"
+}
+func (h *Handler) token(r *http.Request) string {
+	c, err := r.Cookie(h.cookieName())
 	if err != nil {
 		return ""
 	}
 	return c.Value
 }
-func cookie(value string, maxAge int) *http.Cookie {
-	return &http.Cookie{Name: "__Host-session", Value: value, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge}
+func (h *Handler) cookie(value string, maxAge int) *http.Cookie {
+	if h.secure {
+		return &http.Cookie{Name: "__Host-session", Value: value, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge}
+	}
+	//nolint:gosec // G124: loopback HTTP origins (localhost/127.0.0.1/::1) cannot transmit Secure cookies over plain HTTP.
+	return &http.Cookie{Name: "session", Value: value, Path: "/", Secure: false, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge}
 }
 
 // Login verifies credentials and replaces the current browser session.
@@ -119,8 +160,8 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.limiter.Reset(r.RemoteAddr, input.ID)
-	h.sessions.Revoke(token(r))
-	http.SetCookie(w, cookie(value, 0))
+	h.sessions.Revoke(h.token(r))
+	http.SetCookie(w, h.cookie(value, 0))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -134,8 +175,8 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "forbidden", "Forbidden")
 		return
 	}
-	h.sessions.Revoke(token(r))
-	http.SetCookie(w, cookie("", -1))
+	h.sessions.Revoke(h.token(r))
+	http.SetCookie(w, h.cookie("", -1))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -146,7 +187,7 @@ func (h *Handler) Require(next http.Handler) http.Handler {
 			fail(w, 403, "forbidden", "Forbidden")
 			return
 		}
-		actor, ok := h.sessions.Lookup(token(r))
+		actor, ok := h.sessions.Lookup(h.token(r))
 		if !ok {
 			fail(w, 401, "unauthorized", "Authentication required")
 			return
