@@ -288,3 +288,10 @@
 
 
 
+## 2026-12-13: Define four PA#3 demonstration accounts (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Define four test accounts for the PA#3 demo group, commit the provisioning JSON in the repository, and document them in `README.md`.
+- **Kept:** `api/cmd/provision-demo-accounts/demo-accounts.json` (four unique IDs with distinct 12+ character demo passphrases validated against `accounts.DecodeDemoCredentials`) and the account table + provisioning command in `README.md`.
+- **Changed:** Updated the `README.md` provisioning section to point directly to `api/cmd/provision-demo-accounts/demo-accounts.json` while keeping the warning to protect `LLM_API_KEY` and database credentials.
+- **Rejected:** Adding public self-registration or a per-account LLM rate limiter (not required for PA#3; user confirmed to rely on the API spending cap).

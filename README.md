@@ -89,21 +89,21 @@ Spending uses menu item prices only (including admission where represented by th
 
 ## Provision four demonstration accounts
 
-The operator-only provisioning command reads a JSON array from standard input and uses `DATABASE_URL`. Supply exactly four unique account IDs and four distinct passwords of at least 12 characters. Keep this input in a secret manager or a protected file outside the repository; never put demo passwords in source, shell arguments, CI logs or committed fixtures.
+The operator-only provisioning command reads a JSON array from standard input and uses `DATABASE_URL`. Supply exactly four unique account IDs and four distinct passwords of at least 12 characters.
 
-```json
-[
-  {"id":"demo-one","password":"<unique secret, 12+ characters>"},
-  {"id":"demo-two","password":"<unique secret, 12+ characters>"},
-  {"id":"demo-three","password":"<unique secret, 12+ characters>"},
-  {"id":"demo-four","password":"<unique secret, 12+ characters>"}
-]
-```
+The four public test accounts defined in [`api/cmd/provision-demo-accounts/demo-accounts.json`](api/cmd/provision-demo-accounts/demo-accounts.json) hold no real data and are intentionally public for PA#3 evaluation (keep a spending cap on `LLM_API_KEY`, and never commit real API keys or database credentials):
+
+| Account ID | Password | Suggested demo role |
+|---|---|---|
+| `demo-linh` | `demo-password-linh-01` | Group creator / trip planner |
+| `demo-minh` | `demo-password-minh-02` | Group member (lower personal cap) |
+| `demo-an` | `demo-password-an-03` | Group member (higher personal cap) |
+| `demo-khoa` | `demo-password-khoa-04` | Group member (optional / unset cap) |
 
 Run from `api/` after setting `DATABASE_URL`:
 
 ```bash
-go run ./cmd/provision-demo-accounts < /secure/path/demo-accounts.json
+go run ./cmd/provision-demo-accounts < ./cmd/provision-demo-accounts/demo-accounts.json
 ```
 
 The command applies the account migration if needed, creates missing accounts, and leaves existing credentials unchanged. It prints only the number of accounts created. If provisioning stops partway through, rerun it with the same input to finish safely.
