@@ -16,13 +16,14 @@ export function InviteView({ token, profile, onNavigate, onUnauthorized }: Invit
 
   if (!profile) {
     return (
-      <div className="card" style={{ maxWidth: 480, margin: '24px auto' }}>
-        <h2>Group Invitation</h2>
-        <p className="muted">You must sign in before joining this group.</p>
+      <section className="sheet" style={{ maxWidth: 460 }}>
+        <p className="section-label">group invitation</p>
+        <h1>Sign in to Join</h1>
+        <p className="muted">You must sign in before redeeming this invitation.</p>
         <button type="button" className="btn-primary" onClick={() => onNavigate('/login')}>
-          Sign in to continue
+          Sign in
         </button>
-      </div>
+      </section>
     );
   }
 
@@ -49,8 +50,9 @@ export function InviteView({ token, profile, onNavigate, onUnauthorized }: Invit
   }
 
   return (
-    <div className="card" style={{ maxWidth: 480, margin: '24px auto' }}>
-      <h2>Join Travel Group</h2>
+    <section className="sheet" style={{ maxWidth: 460 }}>
+      <p className="section-label">group invitation</p>
+      <h1>Join Travel Group</h1>
       <p>
         Signed in as <strong className="mono">{profile.id}</strong>. Click below to accept this
         single-use invitation.
@@ -63,6 +65,6 @@ export function InviteView({ token, profile, onNavigate, onUnauthorized }: Invit
       <button type="button" className="btn-primary" onClick={handleJoin} disabled={busy}>
         {busy ? 'Joining...' : 'Join group'}
       </button>
-    </div>
+    </section>
   );
 }

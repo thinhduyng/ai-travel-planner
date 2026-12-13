@@ -68,11 +68,12 @@ export function AuthView({ profile, onAuthChange, onSuccessRedirect }: AuthViewP
 
   if (!profile) {
     return (
-      <div className="card" style={{ maxWidth: 440, margin: '24px auto' }}>
-        <h2>Sign in</h2>
+      <section className="sheet" style={{ maxWidth: 420 }}>
+        <p className="section-label">account access</p>
+        <h1>Sign in</h1>
         <p className="muted">
-          Use one of the provisioned demonstration accounts. Session uses an HttpOnly{' '}
-          <code>__Host-session</code> cookie over same-origin HTTPS.
+          Enter a provisioned account ID and password. Authenticated sessions use an HttpOnly{' '}
+          <span className="mono">__Host-session</span> cookie over same-origin HTTPS.
         </p>
         {error && (
           <div className="alert-red" role="alert">
@@ -80,7 +81,7 @@ export function AuthView({ profile, onAuthChange, onSuccessRedirect }: AuthViewP
           </div>
         )}
         <form onSubmit={handleLogin}>
-          <div className="field" style={{ marginBottom: 12 }}>
+          <div className="field" style={{ marginBottom: 10 }}>
             <label htmlFor="login-id">Account ID</label>
             <input
               id="login-id"
@@ -90,7 +91,7 @@ export function AuthView({ profile, onAuthChange, onSuccessRedirect }: AuthViewP
               required
             />
           </div>
-          <div className="field" style={{ marginBottom: 14 }}>
+          <div className="field" style={{ marginBottom: 12 }}>
             <label htmlFor="login-password">Password</label>
             <input
               id="login-password"
@@ -105,16 +106,14 @@ export function AuthView({ profile, onAuthChange, onSuccessRedirect }: AuthViewP
             {busy ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="card" style={{ maxWidth: 580 }}>
-      <h2>Your Profile</h2>
-      <p>
-        Signed in as <strong className="mono">{profile.id}</strong>
-      </p>
+    <section className="sheet" style={{ maxWidth: 560 }}>
+      <p className="section-label">traveler profile</p>
+      <h1>{profile.id}</h1>
       {error && (
         <div className="alert-red" role="alert">
           {error}
@@ -126,9 +125,9 @@ export function AuthView({ profile, onAuthChange, onSuccessRedirect }: AuthViewP
         </div>
       )}
       <form onSubmit={handleSaveInterests}>
-        <div className="field" style={{ marginBottom: 12 }}>
+        <div className="field" style={{ marginBottom: 10 }}>
           <label htmlFor="profile-interests">
-            Interests (comma-separated, up to 10 tags, max 30 chars each)
+            Interests (comma-separated, up to 10 tags, 30 chars max each)
           </label>
           <input
             id="profile-interests"
@@ -141,6 +140,6 @@ export function AuthView({ profile, onAuthChange, onSuccessRedirect }: AuthViewP
           {busy ? 'Saving...' : 'Save interests'}
         </button>
       </form>
-    </div>
+    </section>
   );
 }

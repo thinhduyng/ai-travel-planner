@@ -19,6 +19,15 @@ interface PlacesViewProps {
   onNavigate: (path: string) => void;
 }
 
+function summarizeHours(hours: Record<string, [string, string][]> | undefined): string {
+  if (!hours) return 'Hours unknown';
+  const mon = hours.mon ?? [];
+  const sun = hours.sun ?? [];
+  const fmt = (p: [string, string][]) =>
+    p.length === 0 ? 'closed' : p.map(([o, c]) => `${o}-${c}`).join(', ');
+  return `Mon ${fmt(mon)} · Sun ${fmt(sun)}`;
+}
+
 export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
   const [allPlaces, setAllPlaces] = useState<Place[]>([]);
   const [results, setResults] = useState<Place[]>([]);
@@ -33,7 +42,6 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
   const [detail, setDetail] = useState<PlaceDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  // Initial load for filter options + default list
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -55,7 +63,6 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
     };
   }, []);
 
-  // Load detail when route is /places/:id
   useEffect(() => {
     if (!selectedPlaceId) {
       setDetail(null);
@@ -92,7 +99,7 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
     e.preventDefault();
     setError(null);
     if ((weekday && !time) || (!weekday && time)) {
-      setError('Select both a weekday and a time (HH:MM) to filter by opening hours.');
+      setError('Select both a weekday and a time (HH:MM ICT) to filter by opening hours.');
       return;
     }
     setLoading(true);
@@ -125,9 +132,9 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
   if (selectedPlaceId) {
     return (
       <div>
-        <p>
+        <p className="no-print" style={{ marginTop: 0 }}>
           <button type="button" className="btn-secondary" onClick={() => onNavigate('/places')}>
-            ← Back to Places
+            Back to Places
           </button>
         </p>
         {error && (
@@ -135,97 +142,106 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
             {error}
           </div>
         )}
-        {detailLoading && <p className="muted">Loading place details...</p>}
+        {detailLoading && <p className="muted">Loading place record...</p>}
         {detail && (
-          <div className="card">
-            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <h2 style={{ marginBottom: 4 }}>{detail.place.name}</h2>
-                {detail.place.name_en && <p className="muted" style={{ marginTop: 0 }}>{detail.place.name_en}</p>}
-              </div>
-              <span className="mono muted">{detail.place.id}</span>
-            </div>
-            <p>
-              <span className="badge">{detail.place.category}</span>
-              <span className="badge">{detail.place.district}</span>
-              <span className={`badge badge-${detail.place.indoor_outdoor === 'indoor' ? 'indoor' : 'outdoor'}`}>
+          <div>
+            <section className="sheet">
+              <p className="section-label">
+                {detail.place.id} · {detail.place.category} · {detail.place.district} ·{' '}
                 {detail.place.indoor_outdoor}
-              </span>
-              <span className="badge">{'$'.repeat(Math.max(1, detail.place.price_level))}</span>
-            </p>
-            <p>{detail.place.description}</p>
-            <p className="muted">
-              <strong>Address:</strong> {detail.place.address} ·{' '}
-              <strong>Typical visit:</strong> {detail.place.typical_duration_min} min ·{' '}
-              <strong>Entry ticket:</strong>{' '}
-              {detail.place.ticket_price_vnd === null
-                ? 'Unknown'
-                : detail.place.ticket_price_vnd === 0
-                  ? 'Free'
-                  : formatVnd(detail.place.ticket_price_vnd)}
-            </p>
-
-            <h3>Opening Hours (Vietnam local time)</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th>Weekday</th>
-                  <th>Open periods</th>
-                </tr>
-              </thead>
-              <tbody>
-                {['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => {
-                  const periods = detail.place.opening_hours?.[d] ?? [];
-                  return (
-                    <tr key={d}>
-                      <td style={{ textTransform: 'uppercase', width: 90 }}>{d}</td>
-                      <td>
-                        {periods.length === 0
-                          ? 'Closed'
-                          : periods.map(([o, c]) => `${o}–${c}`).join(', ')}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {detail.place.opening_hours_note && (
-              <p className="muted" style={{ marginTop: 8 }}>
-                Note: {detail.place.opening_hours_note}
               </p>
-            )}
+              <h1>{detail.place.name}</h1>
+              {detail.place.name_en && (
+                <p className="muted" style={{ marginTop: 0 }}>
+                  {detail.place.name_en}
+                </p>
+              )}
+              <p>{detail.place.description}</p>
+              <p className="muted">
+                <strong>Address:</strong> {detail.place.address} ·{' '}
+                <strong>Price tier:</strong> {'$'.repeat(Math.max(1, detail.place.price_level))} ·{' '}
+                <strong>Typical visit:</strong>{' '}
+                <span className="mono">{detail.place.typical_duration_min} min</span> ·{' '}
+                <strong>Entry ticket:</strong>{' '}
+                <span className="mono">
+                  {detail.place.ticket_price_vnd === null
+                    ? 'Unknown'
+                    : detail.place.ticket_price_vnd === 0
+                      ? '0 VND (Free)'
+                      : formatVnd(detail.place.ticket_price_vnd)}
+                </span>
+              </p>
+            </section>
 
-            <h3 style={{ marginTop: 20 }}>Menu &amp; Prices</h3>
-            <p className="muted">
-              Menu prices are the authoritative cost (including entry tickets where listed as kind{' '}
-              <code>ticket</code>).
-            </p>
-            {detail.menu.length === 0 ? (
-              <p className="muted">No menu items listed.</p>
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>Kind</th>
-                    <th>Price</th>
-                    <th>ID</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {detail.menu.map((item) => (
-                    <tr key={item.item_id}>
-                      <td>{item.name}</td>
-                      <td>
-                        <span className="badge">{item.kind}</span>
-                      </td>
-                      <td>{item.price_vnd === null ? 'Unknown' : formatVnd(item.price_vnd)}</td>
-                      <td className="mono muted">{item.item_id}</td>
+            <div className="split-2">
+              <section>
+                <h3>Menu &amp; Checked Prices</h3>
+                <p className="muted" style={{ marginTop: 0 }}>
+                  Menu prices are the only cost (including admission tickets listed as{' '}
+                  <span className="mono">ticket</span>).
+                </p>
+                {detail.menu.length === 0 ? (
+                  <p className="muted">No menu items listed.</p>
+                ) : (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Item</th>
+                        <th>Kind</th>
+                        <th className="num">Price</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.menu.map((item) => (
+                        <tr key={item.item_id}>
+                          <td className="mono muted">{item.item_id}</td>
+                          <td>{item.name}</td>
+                          <td className="mono muted">{item.kind}</td>
+                          <td className="num">
+                            {item.price_vnd === null ? 'Unknown' : formatVnd(item.price_vnd)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </section>
+
+              <section>
+                <h3>Opening Hours (ICT)</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Day</th>
+                      <th>Periods</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody>
+                    {['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => {
+                      const periods = detail.place.opening_hours?.[d] ?? [];
+                      return (
+                        <tr key={d}>
+                          <td className="mono" style={{ textTransform: 'uppercase', width: 64 }}>
+                            {d}
+                          </td>
+                          <td className="mono">
+                            {periods.length === 0
+                              ? 'Closed'
+                              : periods.map(([o, c]) => `${o}-${c}`).join(', ')}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {detail.place.opening_hours_note && (
+                  <p className="muted" style={{ marginTop: 8 }}>
+                    Note: {detail.place.opening_hours_note}
+                  </p>
+                )}
+              </section>
+            </div>
           </div>
         )}
       </div>
@@ -234,14 +250,15 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
 
   return (
     <div>
-      <div className="card">
-        <h2>Search Checked Places ({results.length})</h2>
+      <section className="sheet">
+        <p className="section-label">shared catalog · ho chi minh city</p>
+        <h1>Checked Places ({results.length})</h1>
         {error && (
           <div className="alert-red" role="alert">
             {error}
           </div>
         )}
-        <form onSubmit={handleSearch} className="row">
+        <form onSubmit={handleSearch} className="row no-print">
           <div className="field">
             <label htmlFor="filter-category">Type</label>
             <select
@@ -272,14 +289,14 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
               ))}
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="filter-price">Price level</label>
+          <div className="field" style={{ minWidth: 100 }}>
+            <label htmlFor="filter-price">Price</label>
             <select
               id="filter-price"
               value={priceLevel}
               onChange={(e) => setPriceLevel(e.target.value)}
             >
-              <option value="">Any price</option>
+              <option value="">Any</option>
               <option value="1">1 ($)</option>
               <option value="2">2 ($$)</option>
               <option value="3">3 ($$$)</option>
@@ -287,7 +304,7 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="filter-weekday">Open on weekday</label>
+            <label htmlFor="filter-weekday">Open weekday</label>
             <select
               id="filter-weekday"
               value={weekday}
@@ -300,8 +317,8 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
               ))}
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="filter-time">At time (ICT HH:MM)</label>
+          <div className="field" style={{ minWidth: 110 }}>
+            <label htmlFor="filter-time">At (ICT)</label>
             <input
               id="filter-time"
               type="time"
@@ -310,21 +327,32 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
             />
           </div>
           <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? 'Searching...' : 'Search'}
+            {loading ? 'Filtering...' : 'Filter'}
           </button>
           <button type="button" className="btn-secondary" onClick={handleReset} disabled={loading}>
             Reset
           </button>
         </form>
-      </div>
+      </section>
 
-      <div className="grid">
-        {results.map((place) => (
-          <div key={place.id} className="card" style={{ marginBottom: 0 }}>
-            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <h3 style={{ marginBottom: 4, fontSize: '1rem' }}>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Place &amp; Address</th>
+            <th>Type / Setting</th>
+            <th>Hours</th>
+            <th className="num">Ticket / Tier</th>
+          </tr>
+        </thead>
+        <tbody>
+          {results.map((place) => (
+            <tr key={place.id}>
+              <td className="mono muted">{place.id}</td>
+              <td>
                 <a
                   href={`/places/${place.id}`}
+                  style={{ fontWeight: 600 }}
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate(`/places/${place.id}`);
@@ -332,32 +360,26 @@ export function PlacesView({ selectedPlaceId, onNavigate }: PlacesViewProps) {
                 >
                   {place.name}
                 </a>
-              </h3>
-              <span className="mono muted">{place.id}</span>
-            </div>
-            <p style={{ margin: '6px 0' }}>
-              <span className="badge">{place.category}</span>
-              <span className="badge">{place.district}</span>
-              <span className={`badge badge-${place.indoor_outdoor === 'indoor' ? 'indoor' : 'outdoor'}`}>
-                {place.indoor_outdoor}
-              </span>
-              <span className="badge">{'$'.repeat(Math.max(1, place.price_level))}</span>
-            </p>
-            <p className="muted" style={{ marginBottom: 10 }}>
-              {place.description.length > 120
-                ? `${place.description.slice(0, 117)}...`
-                : place.description}
-            </p>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => onNavigate(`/places/${place.id}`)}
-            >
-              View menu &amp; hours
-            </button>
-          </div>
-        ))}
-      </div>
+                <div className="muted">
+                  {place.address} · {place.district}
+                </div>
+              </td>
+              <td className="mono muted">
+                {place.category} · {place.indoor_outdoor}
+              </td>
+              <td className="mono muted">{summarizeHours(place.opening_hours)}</td>
+              <td className="num">
+                {place.ticket_price_vnd === null
+                  ? 'Unknown'
+                  : place.ticket_price_vnd === 0
+                    ? 'Free'
+                    : formatVnd(place.ticket_price_vnd)}{' '}
+                <span className="muted">{'$'.repeat(Math.max(1, place.price_level))}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

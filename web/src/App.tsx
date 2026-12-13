@@ -4,17 +4,34 @@ import { AuthView } from './components/AuthView';
 import { GroupsView } from './components/GroupsView';
 import { InviteView } from './components/InviteView';
 import { PlacesView } from './components/PlacesView';
+import { PlannerView } from './components/PlannerView';
+import { PlanView } from './components/PlanView';
 import { clearPrivateBookmarks } from './storage';
 import type { Profile } from './types';
 
 function parseRoute(pathname: string) {
   const clean = pathname.replace(/\/+$/, '') || '/';
+
   const placeMatch = /^\/places\/([^/]+)$/.exec(clean);
   if (placeMatch) return { page: 'places' as const, placeId: decodeURIComponent(placeMatch[1]) };
   if (clean === '/' || clean === '/places') return { page: 'places' as const, placeId: null };
 
   const inviteMatch = /^\/invite\/([^/]+)$/.exec(clean);
   if (inviteMatch) return { page: 'invite' as const, token: decodeURIComponent(inviteMatch[1]) };
+
+  const planMatch = /^\/groups\/([^/]+)\/plans\/([^/]+)$/.exec(clean);
+  if (planMatch) {
+    return {
+      page: 'plan' as const,
+      groupId: decodeURIComponent(planMatch[1]),
+      planId: decodeURIComponent(planMatch[2]),
+    };
+  }
+
+  const plannerMatch = /^\/groups\/([^/]+)\/plan$/.exec(clean);
+  if (plannerMatch) {
+    return { page: 'planner' as const, groupId: decodeURIComponent(plannerMatch[1]) };
+  }
 
   const groupMatch = /^\/groups\/([^/]+)$/.exec(clean);
   if (groupMatch) return { page: 'groups' as const, groupId: decodeURIComponent(groupMatch[1]) };
@@ -103,7 +120,7 @@ export function App() {
           </button>
           <button
             type="button"
-            className={`link-btn ${route.page === 'groups' ? 'active' : ''}`}
+            className={`link-btn ${route.page === 'groups' || route.page === 'planner' || route.page === 'plan' ? 'active' : ''}`}
             onClick={() => navigate('/groups')}
           >
             Groups
@@ -122,11 +139,7 @@ export function App() {
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => navigate('/login')}
-            >
+            <button type="button" className="btn-primary" onClick={() => navigate('/login')}>
               Sign in
             </button>
           )}
@@ -142,6 +155,21 @@ export function App() {
           <GroupsView
             profile={profile}
             selectedGroupId={route.groupId}
+            onNavigate={navigate}
+            onUnauthorized={handleUnauthorized}
+          />
+        ) : route.page === 'planner' ? (
+          <PlannerView
+            groupId={route.groupId}
+            profile={profile}
+            onNavigate={navigate}
+            onUnauthorized={handleUnauthorized}
+          />
+        ) : route.page === 'plan' ? (
+          <PlanView
+            groupId={route.groupId}
+            planId={route.planId}
+            profile={profile}
             onNavigate={navigate}
             onUnauthorized={handleUnauthorized}
           />

@@ -70,13 +70,14 @@ export function GroupsView({
 
   if (!profile) {
     return (
-      <div className="card">
-        <h2>Groups</h2>
+      <section className="sheet">
+        <p className="section-label">groups &amp; caps</p>
+        <h1>Travel Groups</h1>
         <p className="muted">Sign in to create or manage travel groups and spending caps.</p>
         <button type="button" className="btn-primary" onClick={() => onNavigate('/login')}>
           Sign in
         </button>
-      </div>
+      </section>
     );
   }
 
@@ -184,8 +185,9 @@ export function GroupsView({
             {error}
           </div>
         )}
-        <div className="card">
-          <h2>Create a Group</h2>
+        <section className="sheet">
+          <p className="section-label">new group</p>
+          <h1>Create a Group</h1>
           <form onSubmit={handleCreateGroup} className="row">
             <div className="field">
               <label htmlFor="new-group-cap">Group total cap (VND)</label>
@@ -203,9 +205,10 @@ export function GroupsView({
               {busy ? 'Creating...' : 'Create group'}
             </button>
           </form>
-        </div>
+        </section>
 
-        <div className="card">
+        <section className="sheet">
+          <p className="section-label">existing group</p>
           <h2>Open Group by ID</h2>
           <form
             onSubmit={(e) => {
@@ -214,7 +217,7 @@ export function GroupsView({
             }}
             className="row"
           >
-            <div className="field" style={{ flex: 1 }}>
+            <div className="field" style={{ flex: 1, maxWidth: 420 }}>
               <label htmlFor="open-group-id">Group ID</label>
               <input
                 id="open-group-id"
@@ -246,7 +249,7 @@ export function GroupsView({
               </div>
             </div>
           )}
-        </div>
+        </section>
       </div>
     );
   }
@@ -261,9 +264,9 @@ export function GroupsView({
 
   return (
     <div>
-      <p>
+      <p className="no-print" style={{ marginTop: 0 }}>
         <button type="button" className="btn-secondary" onClick={() => onNavigate('/groups')}>
-          ← All Groups
+          Back to Groups
         </button>
       </p>
       {error && (
@@ -278,16 +281,19 @@ export function GroupsView({
       )}
       {group && (
         <>
-          <div className="card">
-            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <section className="sheet">
+            <div className="row-between">
               <div>
-                <h2 style={{ marginBottom: 4 }}>
+                <p className="section-label">group budget ledger</p>
+                <h1>
                   Group <span className="mono">{group.id}</span>
-                </h2>
+                </h1>
                 <p className="muted" style={{ marginTop: 0 }}>
-                  Group total cap: <strong>{formatVnd(group.total_cap_vnd)}</strong> · Lowest
-                  personal cap:{' '}
-                  <strong>{lowestCap === null ? 'No personal cap set' : formatVnd(lowestCap)}</strong>
+                  Group total cap: <strong className="mono">{formatVnd(group.total_cap_vnd)}</strong>{' '}
+                  · Lowest personal cap:{' '}
+                  <strong className="mono">
+                    {lowestCap === null ? 'Unset' : formatVnd(lowestCap)}
+                  </strong>
                 </p>
               </div>
               <button
@@ -295,20 +301,20 @@ export function GroupsView({
                 className="btn-primary"
                 onClick={() => onNavigate(`/groups/${group.id}/plan`)}
               >
-                Plan a Trip with AI Agent →
+                Open Trip Planner
               </button>
             </div>
 
-            <h3>Members &amp; Spending Caps</h3>
-            <p className="muted">
-              Each member can only set their own personal cap (API returns 403 for other members).
+            <h3 style={{ marginTop: 14 }}>Members &amp; Personal Caps</h3>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Each member sets only their own personal cap (API returns 403 for another member).
               Every member must stay within the lowest set cap in the group.
             </p>
             <table>
               <thead>
                 <tr>
                   <th>Member ID</th>
-                  <th>Personal Cap</th>
+                  <th className="num">Personal Cap</th>
                 </tr>
               </thead>
               <tbody>
@@ -316,15 +322,21 @@ export function GroupsView({
                   <tr key={m.member_id}>
                     <td className="mono">
                       {m.member_id}
-                      {m.member_id === profile.id && <span className="badge" style={{ marginLeft: 8 }}>you</span>}
+                      {m.member_id === profile.id && (
+                        <span className="meta-tag-strong" style={{ marginLeft: 8 }}>
+                          [you]
+                        </span>
+                      )}
                     </td>
-                    <td>{m.cap_vnd === null ? 'Unset (unlimited)' : formatVnd(m.cap_vnd)}</td>
+                    <td className="num">
+                      {m.cap_vnd === null ? 'Unset (unlimited)' : formatVnd(m.cap_vnd)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
 
-            <div className="row" style={{ marginTop: 16 }}>
+            <div className="row no-print" style={{ marginTop: 14 }}>
               <form onSubmit={handleUpdateTotalCap} className="row">
                 <div className="field">
                   <label htmlFor="edit-total-cap">Group total cap (VND)</label>
@@ -360,72 +372,79 @@ export function GroupsView({
                 </button>
               </form>
             </div>
-          </div>
+          </section>
 
-          <div className="card">
-            <h3>Invite Member by Link</h3>
-            <p className="muted">
-              Invites expire after 24 hours and are single-use. Share the link below with a group
-              member; they must sign in and explicitly click Join.
-            </p>
-            <button type="button" className="btn-secondary" onClick={handleCreateInvite} disabled={busy}>
-              Generate invite link
-            </button>
-            {invite && (
-              <div className="alert-ok" style={{ marginTop: 12 }}>
-                <div>
-                  <strong>Share link:</strong>{' '}
-                  <code className="mono">{`${window.location.origin}/invite/${invite.token}`}</code>
-                </div>
-                <div className="muted" style={{ marginTop: 4 }}>
-                  Expires: {new Date(invite.expires_at).toLocaleString()}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="card">
-            <h3>Shared Saved Plans</h3>
-            <p className="muted">
-              Only explicitly saved schedules appear here. Private drafts are hidden from other
-              members until Save.
-            </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (openPlanId.trim()) {
-                  onNavigate(`/groups/${group.id}/plans/${openPlanId.trim()}`);
-                }
-              }}
-              className="row"
-            >
-              <div className="field" style={{ flex: 1 }}>
-                <label htmlFor="open-plan-id">Open saved plan by ID</label>
-                <input
-                  id="open-plan-id"
-                  value={openPlanId}
-                  onChange={(e) => setOpenPlanId(e.target.value)}
-                  placeholder="Paste saved plan ID"
-                />
-              </div>
-              <button type="submit" className="btn-secondary">
-                View Plan
+          <div className="split-2">
+            <section className="sheet" style={{ borderBottom: 0 }}>
+              <p className="section-label">invitations</p>
+              <h3>Invite Member by Link</h3>
+              <p className="muted" style={{ marginTop: 0 }}>
+                Single-use, valid 24 hours. Recipient must sign in and explicitly click Join.
+              </p>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={handleCreateInvite}
+                disabled={busy}
+              >
+                Generate invite link
               </button>
-            </form>
-            {savedPlans.length > 0 && (
-              <div className="row" style={{ marginTop: 12 }}>
-                {savedPlans.map((ref) => (
-                  <button
-                    key={ref.planId}
-                    type="button"
-                    className="btn-secondary mono"
-                    onClick={() => onNavigate(`/groups/${group.id}/plans/${ref.planId}`)}
-                  >
-                    Plan {ref.planId.slice(0, 12)}…
-                  </button>
-                ))}
-              </div>
-            )}
+              {invite && (
+                <div className="alert-ok" style={{ marginTop: 10 }}>
+                  <div>
+                    <strong>Invite URL:</strong>{' '}
+                    <span className="mono">{`${window.location.origin}/invite/${invite.token}`}</span>
+                  </div>
+                  <div className="muted" style={{ marginTop: 4 }}>
+                    Expires: {new Date(invite.expires_at).toLocaleString()}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section className="sheet" style={{ borderBottom: 0 }}>
+              <p className="section-label">published itineraries</p>
+              <h3>Shared Saved Plans</h3>
+              <p className="muted" style={{ marginTop: 0 }}>
+                Only schedules explicitly saved by a member appear here.
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (openPlanId.trim()) {
+                    onNavigate(`/groups/${group.id}/plans/${openPlanId.trim()}`);
+                  }
+                }}
+                className="row"
+              >
+                <div className="field" style={{ flex: 1 }}>
+                  <label htmlFor="open-plan-id">Saved Plan ID</label>
+                  <input
+                    id="open-plan-id"
+                    value={openPlanId}
+                    onChange={(e) => setOpenPlanId(e.target.value)}
+                    placeholder="Paste saved plan ID"
+                  />
+                </div>
+                <button type="submit" className="btn-secondary">
+                  View Plan
+                </button>
+              </form>
+              {savedPlans.length > 0 && (
+                <div className="row" style={{ marginTop: 10 }}>
+                  {savedPlans.map((ref) => (
+                    <button
+                      key={ref.planId}
+                      type="button"
+                      className="btn-secondary mono"
+                      onClick={() => onNavigate(`/groups/${group.id}/plans/${ref.planId}`)}
+                    >
+                      {ref.planId.slice(0, 14)}...
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         </>
       )}
