@@ -24,18 +24,20 @@ const (
 
 // GeminiConfig configures the Google Gemini REST client.
 type GeminiConfig struct {
-	APIKey  string
-	Model   string
-	BaseURL string
-	Client  *http.Client
+	APIKey     string
+	Model      string
+	BaseURL    string
+	Client     *http.Client
+	MaxRetries int
 }
 
 // GeminiClient calls Google Gemini generateContent with strict JSON response schemas.
 type GeminiClient struct {
-	apiKey  string
-	model   string
-	baseURL string
-	client  *http.Client
+	apiKey     string
+	model      string
+	baseURL    string
+	client     *http.Client
+	maxRetries int
 }
 
 // NewGeminiClient constructs a validated Gemini REST client.
@@ -61,10 +63,11 @@ func NewGeminiClient(cfg GeminiConfig) (*GeminiClient, error) {
 		httpClient = &http.Client{Timeout: 45 * time.Second}
 	}
 	return &GeminiClient{
-		apiKey:  key,
-		model:   model,
-		baseURL: baseURL,
-		client:  httpClient,
+		apiKey:     key,
+		model:      model,
+		baseURL:    baseURL,
+		client:     httpClient,
+		maxRetries: cfg.MaxRetries,
 	}, nil
 }
 
@@ -80,9 +83,10 @@ func GeminiFromEnv() (*GeminiClient, error) {
 		return nil, fmt.Errorf("unsupported LLM_PROVIDER %q", provider)
 	}
 	return NewGeminiClient(GeminiConfig{
-		APIKey:  key,
-		Model:   os.Getenv("LLM_MODEL"),
-		BaseURL: os.Getenv("LLM_BASE_URL"),
+		APIKey:     key,
+		Model:      os.Getenv("LLM_MODEL"),
+		BaseURL:    os.Getenv("LLM_BASE_URL"),
+		MaxRetries: 3,
 	})
 }
 
@@ -167,28 +171,44 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 		return Usage{}, errors.New("encode model request failed")
 	}
 	endpoint := fmt.Sprintf("%s/models/%s:generateContent", g.baseURL, url.PathEscape(g.model))
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(encoded))
-	if err != nil {
-		return Usage{}, errors.New("build model request failed")
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-goog-api-key", g.apiKey)
-
-	resp, err := g.client.Do(req) // #nosec G704 -- URL is operator-configured Gemini endpoint, validated at startup
-	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return Usage{}, context.DeadlineExceeded
+	var body []byte
+	var statusCode int
+	for attempt := 0; attempt <= g.maxRetries; attempt++ {
+		if attempt > 0 {
+			backoff := time.Duration(3<<uint(attempt-1)) * time.Second
+			select {
+			case <-ctx.Done():
+				return Usage{}, ctx.Err()
+			case <-time.After(backoff):
+			}
 		}
-		return Usage{}, errors.New("model transport error")
-	}
-	defer func() { _ = resp.Body.Close() }()
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(encoded))
+		if err != nil {
+			return Usage{}, errors.New("build model request failed")
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("x-goog-api-key", g.apiKey)
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxGeminiBodyBytes))
-	if err != nil {
-		return Usage{}, errors.New("read model response failed")
-	}
-	if resp.StatusCode != http.StatusOK {
-		return Usage{}, fmt.Errorf("model request failed with status %d", resp.StatusCode)
+		resp, err := g.client.Do(req) // #nosec G704 -- URL is operator-configured Gemini endpoint, validated at startup
+		if err != nil {
+			if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return Usage{}, context.DeadlineExceeded
+			}
+			return Usage{}, errors.New("model transport error")
+		}
+		statusCode = resp.StatusCode
+		body, err = io.ReadAll(io.LimitReader(resp.Body, maxGeminiBodyBytes))
+		_ = resp.Body.Close()
+		if err != nil {
+			return Usage{}, errors.New("read model response failed")
+		}
+		if statusCode == http.StatusOK {
+			break
+		}
+		if (statusCode == http.StatusTooManyRequests || statusCode == http.StatusServiceUnavailable) && attempt < g.maxRetries {
+			continue
+		}
+		return Usage{}, fmt.Errorf("model request failed with status %d", statusCode)
 	}
 
 	var parsed geminiResponse

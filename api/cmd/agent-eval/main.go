@@ -75,6 +75,7 @@ type runConfig struct {
 	toolsPath    string
 	model        agentrunner.Model
 	modelName    string
+	delay        time.Duration
 }
 
 type runSummary struct {
@@ -90,6 +91,7 @@ func main() {
 	plansPath := flag.String("plans", "", "path to output plans.jsonl")
 	toolsPath := flag.String("tools", "", "path to output tool-log.jsonl")
 	useFake := flag.Bool("fake", false, "use deterministic offline fake model instead of Gemini")
+	delay := flag.Duration("delay", 0, "optional pause between requests to respect provider RPM limits (e.g. 4s)")
 	flag.Parse()
 
 	if *dataDir == "" || *requestsPath == "" || *plansPath == "" || *toolsPath == "" {
@@ -122,6 +124,7 @@ func main() {
 		toolsPath:    *toolsPath,
 		model:        model,
 		modelName:    modelName,
+		delay:        *delay,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "eval failed: %v\n", err)
@@ -175,7 +178,14 @@ func runEval(ctx context.Context, cfg runConfig) (runSummary, error) {
 	runner := agentrunner.New(cfg.model)
 
 	var summary runSummary
-	for _, req := range requests {
+	for idx, req := range requests {
+		if idx > 0 && cfg.delay > 0 {
+			select {
+			case <-ctx.Done():
+				return summary, ctx.Err()
+			case <-time.After(cfg.delay):
+			}
+		}
 		candRun, group, err := buildRequestContext(req)
 		if err != nil {
 			return summary, fmt.Errorf("request %s: %w", req.ID, err)

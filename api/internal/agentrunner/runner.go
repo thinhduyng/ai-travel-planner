@@ -333,9 +333,13 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 	rawMenus := make(map[string][]places.MenuItem)
 	inspected := make([]places.Place, 0, len(working))
 
-	// Determine how many places we can afford to inspect (each needs 1 get_menu + 1 get_travel_time).
+	// Determine how many places we can afford to inspect (each needs 1 get_menu + 1 start->place travel call).
 	availableForInspect := budget.RemainingCalls() - reservedForEval
 	maxInspect := availableForInspect / 2
+	if maxInspect > 2 && len(run.Pinned) <= 2 {
+		// Cap to 2 places so there is room for both start->place edges AND inter-stop travel.
+		maxInspect = 2
+	}
 	if maxInspect < len(run.Pinned) && availableForInspect >= len(run.Pinned) {
 		maxInspect = len(run.Pinned)
 	}
@@ -393,15 +397,15 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 		return true
 	}
 
-	// Fetch start -> first stops and pairwise legs within remaining inspection budget.
-	for i, p := range inspected {
+	// Fetch start -> every inspected place FIRST so day-1 start travel is always known.
+	for _, p := range inspected {
 		if !recordTravel(run.Trip.StartPlaceID, p.ID) {
 			break
 		}
-		if i > 0 {
-			if !recordTravel(inspected[i-1].ID, p.ID) {
-				break
-			}
+	}
+	for i := 1; i < len(inspected); i++ {
+		if !recordTravel(inspected[i-1].ID, inspected[i].ID) {
+			break
 		}
 	}
 
@@ -459,7 +463,7 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 			memberCost = valRes.MemberVND
 			totalCost = valRes.TotalVND
 		}
-		reasons := formatViolations(valRes.Violations)
+		reasons := formatViolations(valRes.Violations, stops, placeByID)
 		reasons = append(reasons, checkTripRules(stops, run.Trip, travelMap)...)
 		return reasons, memberCost, totalCost, nil
 	}
@@ -969,25 +973,38 @@ func checkTripRules(stops []agenthttp.Stop, trip agenthttp.TripRequest, travel m
 		}
 		firstIdx := indices[0]
 		first := stops[firstIdx]
-		if mins, ok := travel[[2]string{trip.StartPlaceID, first.PlaceID}]; ok && first.PlaceID != trip.StartPlaceID {
-			dayStart := first.Start.In(vietnamLoc)
-			fromTime := time.Date(dayStart.Year(), dayStart.Month(), dayStart.Day(), dailyStart.Hour(), dailyStart.Minute(), 0, 0, vietnamLoc)
-			gap := int(first.Start.Sub(fromTime).Minutes())
-			if gap < mins {
-				violations = append(violations, fmt.Sprintf("start_travel: stop %d starts %dm after %s but travel from %s takes %dm", firstIdx, gap, trip.DailyStart, trip.StartPlaceID, mins))
+		if first.PlaceID != trip.StartPlaceID {
+			mins, ok := travel[[2]string{trip.StartPlaceID, first.PlaceID}]
+			if !ok {
+				violations = append(violations, fmt.Sprintf("start_travel: stop %d (%s) has unknown travel time from %s; use a candidate with known travel from start", firstIdx, first.PlaceID, trip.StartPlaceID))
+			} else {
+				dayStart := first.Start.In(vietnamLoc)
+				fromTime := time.Date(dayStart.Year(), dayStart.Month(), dayStart.Day(), dailyStart.Hour(), dailyStart.Minute(), 0, 0, vietnamLoc)
+				gap := int(first.Start.Sub(fromTime).Minutes())
+				if gap < mins {
+					violations = append(violations, fmt.Sprintf("start_travel: stop %d starts %dm after %s but travel from %s takes %dm; start at or after %s", firstIdx, gap, trip.DailyStart, trip.StartPlaceID, mins, fromTime.Add(time.Duration(mins)*time.Minute).Format("15:04")))
+				}
 			}
 		}
 	}
 	return violations
 }
 
-func formatViolations(violations []planvalidation.Violation) []string {
+func formatViolations(violations []planvalidation.Violation, stops []agenthttp.Stop, placeByID map[string]places.Place) []string {
 	out := make([]string, 0, len(violations))
 	for _, v := range violations {
+		detail := ""
+		if v.Rule == "opening_hours" && v.StopIndex >= 0 && v.StopIndex < len(stops) {
+			s := stops[v.StopIndex]
+			if p, ok := placeByID[s.PlaceID]; ok {
+				wd := strings.ToLower(s.Start.In(vietnamLoc).Weekday().String()[:3])
+				detail = fmt.Sprintf(" — %s opening_hours on %s: %v; stop must fit completely inside one period", s.PlaceID, wd, p.OpeningHours[wd])
+			}
+		}
 		if v.MemberID != "" {
-			out = append(out, fmt.Sprintf("%s (stop %d, member %s)", v.Rule, v.StopIndex, v.MemberID))
+			out = append(out, fmt.Sprintf("%s (stop %d, member %s)%s", v.Rule, v.StopIndex, v.MemberID, detail))
 		} else {
-			out = append(out, fmt.Sprintf("%s (stop %d)", v.Rule, v.StopIndex))
+			out = append(out, fmt.Sprintf("%s (stop %d)%s", v.Rule, v.StopIndex, detail))
 		}
 	}
 	return out
