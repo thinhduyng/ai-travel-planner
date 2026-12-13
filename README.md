@@ -2,7 +2,13 @@
 
 Generates day-by-day travel itineraries with an LLM.
 
-The selected model provider is Google Gemini; its runner and backend integration are not yet implemented. The specific model, spending cap and measured cost per plan must be documented after implementation and verification. The provider key must remain server-side and out of source control and logs.
+## Model, data, and cost per plan
+
+- **Provider & model:** Google Gemini **`gemini-3.5-flash-lite`** via Go stdlib `net/http` (`LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`, `LLM_API_KEY` server-side only; never in `web/`, git, or logs).
+- **Shared place data:** `data/atp-data-export/` — 150 checked Ho Chi Minh City places (`places.json`, `menu_items.json`, `travel_time_matrix.json`) published by the class product owners, plus the frozen dev-set `weather.json` copy for offline CLI evaluation.
+- **Data sent to Google Gemini:** Only trip dates/hours, opaque participant aliases (`traveler-...` / eval IDs `me`, `m1`..`m5`), interests, budget caps, and compact catalog/menu/weather/travel data. Never account IDs, real names, emails, or credentials.
+- **Limits:** Hard-enforced in Go (`api/internal/agentrunner`): **2 repair rounds**, **12 tool calls**, and **90 seconds** (active agent processing across a run; human reading time between Confirmation 1 and Confirmation 2 is not charged against the 90s processing budget).
+- **Spending cap & measured cost per plan:** Running on Google AI Studio's free tier (or capped at $5/month if upgraded to paid tier). Measured across the committed 12-request dev-set run (`runs/dev/`): `114,592` input tokens and `9,862` output tokens total → **`9,549` input + `822` output tokens per plan**. At Gemini 3.5 Flash-Lite paid list rates (`$0.25 / 1M` input, `$1.50 / 1M` output): `(9,549 / 1,000,000 × $0.25) + (822 / 1,000,000 × $1.50) = $0.00239 + $0.00123 ≈ $0.0036 USD (~90 VND) per plan` (`$0` on the AI Studio free tier).
 
 ## Run the API
 
@@ -13,13 +19,27 @@ make run            # http://localhost:8080/health
 
 Requires Go (version in `api/go.mod`) and `make`. The server loads `data/atp-data-export/places.json` and `menu_items.json` at startup; `make run` starts it from `api/`, where the relative path is `../data/atp-data-export`. Missing or invalid files prevent startup.
 
-The lecturer's published checker is `data/travel-eval/eval.mjs`. Keep `eval.mjs` and `data/travel-eval/dev-set/` byte for byte. Copy `dev-set/weather.json` into `data/atp-data-export/` (already present in this tree) so CLI `get_weather` can read the frozen forecast. Score a run with:
+The lecturer's published checker is `data/travel-eval/eval.mjs`. Keep `eval.mjs` and `data/travel-eval/dev-set/` byte for byte. Copy `dev-set/weather.json` into `data/atp-data-export/` (already present in this tree) so CLI `get_weather` can read the frozen forecast.
+
+Produce `plans.jsonl` and `tool-log.jsonl` from the command line with one command (reads frozen `weather.json` from `--data`, never live weather; add `--delay 4s` if needed for free-tier RPM limits):
+
+```bash
+cd api && go run ./cmd/agent-eval \
+  --data ../data/atp-data-export \
+  --requests ../data/travel-eval/dev-set/requests.jsonl \
+  --plans ../runs/dev/plans.jsonl \
+  --tools ../runs/dev/tool-log.jsonl
+```
+
+Score a run with:
 
 ```bash
 node data/travel-eval/eval.mjs --data data/atp-data-export \
   --requests data/travel-eval/dev-set/requests.jsonl \
-  --plans <run>/plans.jsonl --tools <run>/tool-log.jsonl
+  --plans runs/dev/plans.jsonl --tools runs/dev/tool-log.jsonl
 ```
+
+The committed real `gemini-3.5-flash-lite` run in [`runs/dev/`](runs/dev/) scores **`PASS`** (`12/12` plans, `0` violations, `0` over-budget plans, `100.0%` tool structure `120/120`, `6.75 s` p90, `7.8 s` slowest, max `11` tool calls).
 
 Do not treat a team-authored checker as the marking evaluator. The published data folder uses `places.json`, `menu_items.json` and `travel_time_matrix.json`; `dataset.json` is not required. Overnight closing times such as `26:00` are opening hours until 02:00 the next day. Menu items are the only cost; do not add `ticket_price_vnd` on top of a `ticket` item.
 
