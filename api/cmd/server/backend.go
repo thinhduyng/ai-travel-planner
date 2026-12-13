@@ -8,6 +8,7 @@ import (
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/accounts"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/agentrunner"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/database"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
@@ -65,12 +66,21 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 	opts.Groups = grouphttp.New(groupStore)
 	opts.Profile = profilehttp.New(profileStore)
 	opts.Drafts = drafts.NewHandler(draftStore)
+	var runner agenthttp.Runner
+	geminiClient, err := agentrunner.GeminiFromEnv()
+	if err != nil {
+		closeDB()
+		return opts, noop, err
+	}
+	if geminiClient != nil {
+		runner = agentrunner.New(geminiClient)
+	}
 	opts.Agent = agenthttp.NewHandler(
 		groupStore, draftStore, profileStore, catalog, matrix, validator, validator.Weather,
 		func(members map[string]*int64, selections []spending.Selection) (spending.Result, error) {
 			return spending.Calculate(catalog, nil, members, selections)
 		},
-		nil,
+		runner,
 	)
 	return opts, closeDB, nil
 }
