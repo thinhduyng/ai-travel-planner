@@ -91,10 +91,28 @@ type Tools interface {
 	ValidatePlan(context.Context, []Stop) (planvalidation.Result, error)
 }
 
+// CandidateOutcome carries generated candidate place IDs and an optional user-facing limit warning.
+type CandidateOutcome struct {
+	Candidates []string
+	Warning    string
+}
+
+// ScheduleOutcome carries generated stops and an optional user-facing limit warning.
+type ScheduleOutcome struct {
+	Stops   []Stop
+	Warning string
+}
+
 // Runner generates candidate places and schedules using the injected tools.
 type Runner interface {
 	ProposeCandidates(context.Context, CandidateRun, Tools) ([]string, error)
 	GenerateSchedule(context.Context, ScheduleRun, Tools) ([]Stop, error)
+}
+
+// DetailedRunner is an optional Runner extension that also returns user-facing limit warnings.
+type DetailedRunner interface {
+	ProposeCandidatesDetailed(context.Context, CandidateRun, Tools) (CandidateOutcome, error)
+	GenerateScheduleDetailed(context.Context, ScheduleRun, Tools) (ScheduleOutcome, error)
 }
 
 // Catalog exposes trusted place and menu data needed by generation tools.

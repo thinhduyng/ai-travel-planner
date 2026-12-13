@@ -2,6 +2,7 @@
 package agenthttp
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -70,6 +71,27 @@ func decodeRequest(w http.ResponseWriter, r *http.Request, destination any) erro
 	return nil
 }
 
+type draftResponse struct {
+	drafts.Draft
+	Warning string `json:"warning,omitempty"`
+}
+
+func (h *Handler) runCandidates(ctx context.Context, run CandidateRun, tools Tools) (CandidateOutcome, error) {
+	if detailed, ok := h.runner.(DetailedRunner); ok {
+		return detailed.ProposeCandidatesDetailed(ctx, run, tools)
+	}
+	candidates, err := h.runner.ProposeCandidates(ctx, run, tools)
+	return CandidateOutcome{Candidates: candidates}, err
+}
+
+func (h *Handler) runSchedule(ctx context.Context, run ScheduleRun, tools Tools) (ScheduleOutcome, error) {
+	if detailed, ok := h.runner.(DetailedRunner); ok {
+		return detailed.GenerateScheduleDetailed(ctx, run, tools)
+	}
+	stops, err := h.runner.GenerateSchedule(ctx, run, tools)
+	return ScheduleOutcome{Stops: stops}, err
+}
+
 // Candidates creates a private candidate draft for an authorized group member.
 func (h *Handler) Candidates(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -108,13 +130,13 @@ func (h *Handler) Candidates(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
 		return
 	}
-	candidates, err := h.runner.ProposeCandidates(r.Context(), CandidateRun{Trip: input.Trip, Group: groupContext}, tools)
+	outcome, err := h.runCandidates(r.Context(), CandidateRun{Trip: input.Trip, Group: groupContext}, tools)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "agent candidate generation failed", "error", err)
 		agentError(w, http.StatusBadGateway, "agent_error", "Candidate generation failed")
 		return
 	}
-	if !h.validCandidates(candidates) {
+	if !h.validCandidates(outcome.Candidates) {
 		agentError(w, http.StatusBadGateway, "agent_error", "Agent returned invalid candidates")
 		return
 	}
@@ -124,7 +146,7 @@ func (h *Handler) Candidates(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
 		return
 	}
-	draft, err := h.drafts.Create(r.Context(), id, groupID, actor, candidates)
+	draft, err := h.drafts.Create(r.Context(), id, groupID, actor, outcome.Candidates)
 	if err != nil {
 		h.writeDraftError(w, err)
 		return
@@ -132,7 +154,7 @@ func (h *Handler) Candidates(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(draft)
+	_ = json.NewEncoder(w).Encode(draftResponse{Draft: draft, Warning: outcome.Warning})
 }
 
 // GenerateSchedule updates a confirmed private draft without publishing it.
@@ -187,7 +209,7 @@ func (h *Handler) GenerateSchedule(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
 		return
 	}
-	schedule, err := h.runner.GenerateSchedule(r.Context(), ScheduleRun{
+	outcome, err := h.runSchedule(r.Context(), ScheduleRun{
 		Trip:       input.Trip,
 		Group:      groupContext,
 		Candidates: append([]string(nil), draft.Candidates...),
@@ -199,7 +221,7 @@ func (h *Handler) GenerateSchedule(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusBadGateway, "agent_error", "Schedule generation failed")
 		return
 	}
-	stops, err := h.mapSchedule(schedule, tools, draft, input.Trip)
+	stops, err := h.mapSchedule(outcome.Stops, tools, draft, input.Trip)
 	if err != nil {
 		agentError(w, http.StatusBadGateway, "agent_error", "Agent returned an invalid schedule")
 		return
@@ -211,7 +233,7 @@ func (h *Handler) GenerateSchedule(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(updated)
+	_ = json.NewEncoder(w).Encode(draftResponse{Draft: updated, Warning: outcome.Warning})
 }
 
 func (h *Handler) scope(group groups.Group, pinned, removed []string) (GroupContext, *scopedTools, error) {
