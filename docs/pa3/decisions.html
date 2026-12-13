@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PA#3 Decisions — AI Travel Planner</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font: 14px/1.5 system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    main { max-width: 760px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .meta { color: var(--muted); font-size: 13px; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    .watch {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+    h2 {
+      font-size: 14px;
+      margin: 0 0 8px;
+      color: var(--accent);
+    }
+    ul { margin: 0; padding-left: 18px; }
+    li { padding: 3px 0; }
+    code {
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12.5px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; width: 28%; }
+    tr:last-child td, tr:last-child th { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>PA#3 Architecture &amp; Delivery Decisions</h1>
+      <span class="meta">Locked 2026-12-13 · Update here if a blocker forces a change</span>
+    </header>
+
+    <section>
+      <h2>Core Choices</h2>
+      <table>
+        <tr>
+          <th>Model &amp; Client</th>
+          <td>Google Gemini <code>gemini-3.5-flash-lite</code> (cheapest active Flash model; <code>gemini-2.5-flash</code> is deprecated). Configured via <code>LLM_PROVIDER</code>, <code>LLM_MODEL</code>, <code>LLM_API_KEY</code>, optional <code>LLM_BASE_URL</code>. Direct Go stdlib <code>net/http</code> (zero new Go deps).</td>
+        </tr>
+        <tr>
+          <th>Structured Output</th>
+          <td>Gemini <code>responseMimeType: "application/json"</code> + explicit <code>responseSchema</code>, decoded in Go with <code>DisallowUnknownFields()</code> + strict schema validator before <code>planvalidation</code>. No Python/Pydantic runtime.</td>
+        </tr>
+        <tr>
+          <th>Agent Orchestration</th>
+          <td>Code-orchestrated 7 trusted tools + Gemini JSON scoring, day-frame/item proposal, and repair (Brief §5 &amp; Rubric Criterion 2 full-mark eligible). Enforces all 3 hard limits: <strong>2 repair rounds</strong>, <strong>12 tool calls</strong>, <strong>90 seconds</strong>. Returns best draft + red warning when hit; never calls Save.</td>
+        </tr>
+        <tr>
+          <th>Web UI &amp; Serving</th>
+          <td>Vite + React + TypeScript in <code>web/</code> (built with local <code>mise</code> Node). Built static bundle <code>web/dist/</code> served same-origin from Go <code>cmd/server</code> so <code>__Host-session</code> (<code>SameSite=Strict</code>, exact <code>PUBLIC_ORIGIN</code>, no CORS) works natively.</td>
+        </tr>
+        <tr>
+          <th>Hosting &amp; DB (Free Tier)</th>
+          <td><strong>Google Cloud Run</strong> (<code>--min-instances=0</code>, single multi-stage Docker container) + <strong>Supabase Free Tier PostgreSQL</strong> (Session Pooler IPv4 port <code>5432</code>) + <strong>PostgreSQL-backed sessions</strong> (<code>005_sessions</code>, SHA-256 token hashes, write only on login/logout).</td>
+        </tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>PR Split (Regular Merge Commits, Tests With/Before Code)</h2>
+      <ul>
+        <li><strong>PR 1 · <code>feat/pa3-agent-runner</code>:</strong> Bounded runner + 3-limit fake-model tests + Gemini client + warning surfacing in <code>agenthttp</code> + <code>backend.go</code> wiring.</li>
+        <li><strong>PR 2 · <code>feat/pa3-eval-cli</code>:</strong> <code>api/cmd/agent-eval</code> (frozen weather, eval tool-arg mapping) + committed 12-request dev-set run &amp; <code>eval.mjs</code> report + cost arithmetic.</li>
+        <li><strong>PR 3 · <code>feat/pa3-web-ui</code>:</strong> <code>web/</code> UI (auth, groups/invites/caps, search/detail/menu, 2 confirmations, red limit warning, OSM/Wikimedia/Open-Meteo credits) + Go static serving.</li>
+        <li><strong>PR 4 · <code>chore/pa3-deploy</code>:</strong> PG-backed sessions (<code>005_sessions</code>) + multi-stage <code>Dockerfile</code> + Cloud Run / Supabase deploy + proxy limiter &amp; live Open-Meteo check.</li>
+        <li><strong>PR 5 · <code>docs/pa3-submission</code>:</strong> <code>PA3.md</code>, <code>SELF_ASSESSMENT_REPORT.md</code>, final <code>README.md</code> &amp; <code>AI-LOG.md</code>, ≤5 min recording, <code>pa3</code> tag, submission zip.</li>
+      </ul>
+    </section>
+
+    <section class="watch">
+      <h2>Known Gotchas to Watch</h2>
+      <ul>
+        <li><strong>9-day <code>weather.json</code> vs 7-day <code>weather.Check</code>:</strong> Eval CLI must slice frozen weather to <code>[request.asOf, asOf + 7d)</code> and set <code>Service.Now = asOf</code>.</li>
+        <li><strong>Eval <code>startingPoint</code> &amp; <code>EMPTY_DAY</code>:</strong> Schedule builder must check travel time from <code>startingPoint</code> at <code>hours.from</code> to each day's first stop and ensure ≥1 stop per requested date.</li>
+        <li><strong><code>fixtures.json</code> round-trip:</strong> Keep <code>drafts.Draft</code> unchanged; surface <code>warning</code> via <code>omitempty</code> in <code>agenthttp</code> response wrapper so zero-warning payloads stay byte-identical.</li>
+        <li><strong>90s across confirmation pause:</strong> Counts active agent processing, not human reading time — document explicitly in <code>README.md</code> and <code>PA3.md</code>.</li>
+        <li><strong>Supabase free-tier pause:</strong> Free projects pause after 7 idle days; keep alive through PA3/PA4 marking.</li>
+        <li><strong>Never touch:</strong> <code>data/travel-eval/</code>, <code>docs/contract/</code>, PA2 <code>POST /v1/itineraries</code>, or API keys in <code>web/</code>.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
