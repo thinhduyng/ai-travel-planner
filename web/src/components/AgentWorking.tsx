@@ -120,18 +120,18 @@ export function AgentWorking({ mode, placeCount = 8 }: AgentWorkingProps) {
       <div className="desktop-only">
         <TileStrip />
         <DesktopHeader activeTab="groups" />
-        <main style={{ maxWidth: 620, margin: '48px auto', padding: '0 24px' }}>
-          <div
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--line-card)',
-              borderRadius: 20,
-              overflow: 'hidden',
-            }}
-          >
-            <div className="tile-band" aria-hidden="true" style={{ height: 96 }} />
-            <div style={{ padding: '28px 32px 32px' }}>{renderContent()}</div>
-          </div>
+        <div className="tile-band" aria-hidden="true" style={{ height: 160 }} />
+        <main
+          style={{
+            maxWidth: 600,
+            margin: '-100px auto 0',
+            padding: '0 20px 64px',
+            position: 'relative',
+          }}
+        >
+          <section className="v3-card" style={{ padding: 40 }}>
+            {renderContent()}
+          </section>
         </main>
       </div>
 

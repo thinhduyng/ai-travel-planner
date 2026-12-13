@@ -278,3 +278,13 @@
 - **Rejected:** Adding a heavy UI component framework; keeping static raster tile images over an SVG mockup.
 
 
+## 2026-12-13: Align web UI with design-handoff v3 and all 10 desktop mockups (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Update `web/` to match `design-handoff-v3.zip` (4-tab mobile navigation, dedicated Home landing page with quick-search & category cards, word-based price segments, iOS-style 3-column open-at wheel picker with "Đang mở cửa" toggle, paginated card-grid Explore with Grid / Grid+Map toggle, and all 10 new v3 desktop screen mockups).
+- **Kept:** `OpenAtWheelPicker.tsx`, `Pagination.tsx`, `HomeScreen.tsx`, updated `ExploreScreen.tsx` (6/page desktop 3×2 card grid + 8/page mobile cards, `&page=N` URL pagination, active green filter dropdowns), `FilterSheet.tsx` (2×2 word segments + wheel picker), white desktop header/footer, 4-tab mobile bar (`Trang chủ · Khám phá · Nhóm · Tài khoản`), and v3 desktop layouts for Place Detail, Account, Join/Sign-In, Group, Trip Setup, Candidates card grid, Waiting, Conflict, and Saved Plan.
+- **Changed:** Fixed `desktop-only` inline flex override on `DraftScreen` candidate header to use `.desktop-only-flex` and added `viewDetailArrow` key for OpenFreeMap popup links; verified `npm run build` and `make check` pass cleanly.
+- **Rejected:** Showing `₫` symbols for `price_level` segments (replaced with exact Vietnamese words: Bình dân, Vừa phải, Khá cao, Cao cấp); keeping a place list on `/`.
+
+
+

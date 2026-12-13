@@ -54,32 +54,57 @@ export function ConflictDialog({
               {t.versionCompare(conflict.currentVersion, conflict.latestVersion)}
             </p>
           </div>
-          <div style={{ marginTop: 20 }}>
+          <div className="mobile-only">
+            <div style={{ marginTop: 20 }}>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={loadingLatest}
+                onClick={onUseLatest}
+              >
+                {t.useLatestVersion}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                width: '100%',
+                marginTop: 6,
+                minHeight: 46,
+                border: 0,
+                background: 'transparent',
+                color: 'var(--text)',
+                fontSize: 15,
+                fontWeight: 600,
+              }}
+            >
+              {t.close}
+            </button>
+          </div>
+
+          <div
+            className="desktop-only-flex"
+            style={{ gap: 10, justifyContent: 'flex-end', marginTop: 26 }}
+          >
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ width: 'auto', minHeight: 46, padding: '0 18px' }}
+              onClick={onClose}
+            >
+              {t.close}
+            </button>
             <button
               type="button"
               className="btn-primary"
+              style={{ width: 'auto', padding: '0 24px' }}
               disabled={loadingLatest}
               onClick={onUseLatest}
             >
               {t.useLatestVersion}
             </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              width: '100%',
-              marginTop: 6,
-              minHeight: 46,
-              border: 0,
-              background: 'transparent',
-              color: 'var(--text)',
-              fontSize: 15,
-              fontWeight: 600,
-            }}
-          >
-            {t.close}
-          </button>
         </>
       )}
     </SheetDialog>

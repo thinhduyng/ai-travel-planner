@@ -186,9 +186,9 @@ export function SavedPlanScreen({
   const memberVnd = plan.result?.member_vnd ?? {};
   const memberIds = group ? group.members.map((m) => m.member_id) : Object.keys(memberVnd);
 
-  const renderDayCard = (dayIso: string, dayStops: Stop[]) => (
-    <section key={dayIso}>
-      <h2 className="h2" style={{ marginBottom: 6 }}>
+  const renderDayCard = (dayIso: string, dayStops: Stop[], boxed = false) => (
+    <section key={dayIso} className={boxed ? 'v3-card' : undefined}>
+      <h2 className="h2" style={{ marginBottom: 6, fontSize: boxed ? 20 : 18 }}>
         {formatDayHeading(dayIso, locale)}
       </h2>
       {dayStops.map((stop, idx) => {
@@ -328,8 +328,8 @@ export function SavedPlanScreen({
   return (
     <AppShell activeTab="groups" showBottomTabs={false}>
       <div className="page-responsive" style={{ paddingBottom: 40 }}>
-        {/* Header bar */}
-        <header style={{ padding: '8px 14px 0' }}>
+        {/* Mobile back link */}
+        <header className="mobile-only" style={{ padding: '8px 14px 0' }}>
           <Link
             to={`/groups/${encodeURIComponent(groupId)}`}
             style={{
@@ -348,93 +348,79 @@ export function SavedPlanScreen({
           </Link>
         </header>
 
-        <section
-          style={{
-            padding: '6px 20px 0',
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            gap: 16,
-          }}
-        >
-          <div>
-            <h1 className="h1">{t.savedPlanDefaultTitle}</h1>
-            <p className="tabular" style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
-              {formatDateRange(dates)} · {t.daysCount(Math.max(1, dates.length))} ·{' '}
-              {t.dayStopsCount(plan.stops.length)}
-            </p>
-            <p role="status" className="status-banner" style={{ margin: '12px 0 0' }}>
-              <IconCheckCircle size={18} style={{ marginTop: 1 }} />
-              <span>
-                <b>{t.savedPlanBannerTitle}</b> {t.savedPlanBannerBody(Math.max(1, memberIds.length))}
-              </span>
-            </p>
-          </div>
+        {/* Desktop breadcrumb (D9 DesktopSaved) */}
+        <p className="desktop-only" style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>
+          <Link
+            to={`/groups/${encodeURIComponent(groupId)}`}
+            style={{ color: 'var(--text-muted)', textDecoration: 'none' }}
+          >
+            {t.groupTitle(shortGroupId)}
+          </Link>
+          {' / '}
+          <span>{t.breadcrumbSavedPlan}</span>
+        </p>
 
-          <div className="desktop-only-flex" style={{ gap: 10 }}>
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ width: 'auto', minHeight: 46, padding: '0 18px' }}
-              onClick={() => void handleCopyLink()}
-            >
-              {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
-              {copied ? t.copied : t.copyLink}
-            </button>
-            <Link
-              to={`/groups/${encodeURIComponent(groupId)}/new`}
-              className="btn-primary"
-              style={{ width: 'auto', minHeight: 46, padding: '0 20px', fontSize: 15 }}
-            >
-              {t.createNewPlan}
-            </Link>
-          </div>
+        <section style={{ padding: '10px 20px 0' }}>
+          <h1 className="h1">{t.savedPlanDefaultTitle}</h1>
+          <p className="tabular" style={{ margin: '6px 0 0', fontSize: 15, color: 'var(--text-muted)' }}>
+            {formatDateRange(dates)} · {t.daysCount(Math.max(1, dates.length))} ·{' '}
+            {t.dayStopsCount(plan.stops.length)}
+          </p>
+          <p role="status" className="status-banner" style={{ margin: '14px 0 0' }}>
+            <IconCheckCircle size={18} style={{ marginTop: 1 }} />
+            <span>
+              <b>{t.savedPlanBannerTitle}</b> {t.savedPlanBannerBody(Math.max(1, memberIds.length))}
+            </span>
+          </p>
         </section>
 
-        {/* Responsive 2-column content (stacked mobile, 2-col desktop) */}
-        <div className="split-2col" style={{ padding: '22px 20px 0' }}>
+        {/* Responsive 2-column content (stacked mobile, D9 DesktopSaved cards on desktop) */}
+        <div className="split-2col" style={{ padding: '24px 20px 0' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
             {planMarkers.length > 0 && (
               <OsmMap
                 markers={planMarkers}
                 routeCoordinates={planRouteCoords}
                 height={300}
-                style={{ borderRadius: 16 }}
+                style={{ borderRadius: 20 }}
                 ariaLabel={t.savedPlanDefaultTitle}
               />
             )}
 
-            <div className="schedule-days-grid">
-              {stopsByDay.map(([dayIso, dayStops]) => renderDayCard(dayIso, dayStops))}
+            <div className="mobile-only" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+              {stopsByDay.map(([dayIso, dayStops]) => renderDayCard(dayIso, dayStops, false))}
+            </div>
+
+            <div className="desktop-only">
+              <div className="schedule-days-grid">
+                {stopsByDay.map(([dayIso, dayStops]) => renderDayCard(dayIso, dayStops, true))}
+              </div>
             </div>
           </div>
 
           <aside className="sticky-col">
-            <div className="surface-card">{renderSpendingCard()}</div>
+            <div className="v3-card">
+              {renderSpendingCard()}
+              <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ flex: 1, minHeight: 46 }}
+                  onClick={() => void handleCopyLink()}
+                >
+                  {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
+                  {copied ? t.copied : t.copyLink}
+                </button>
+                <Link
+                  to={`/groups/${encodeURIComponent(groupId)}/new`}
+                  className="btn-primary"
+                  style={{ flex: 1, minHeight: 46, fontSize: 15 }}
+                >
+                  {t.createNewPlan}
+                </Link>
+              </div>
+            </div>
           </aside>
-        </div>
-
-        {/* Mobile bottom actions */}
-        <div className="mobile-only" style={{ padding: '18px 20px 0' }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ flex: 1, minHeight: 46 }}
-              onClick={() => void handleCopyLink()}
-            >
-              {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
-              {copied ? t.copied : t.copyLink}
-            </button>
-            <Link
-              to={`/groups/${encodeURIComponent(groupId)}/new`}
-              className="btn-primary"
-              style={{ flex: 1, minHeight: 46, fontSize: 15 }}
-            >
-              {t.createNewPlan}
-            </Link>
-          </div>
         </div>
       </div>
     </AppShell>

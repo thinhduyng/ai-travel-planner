@@ -153,28 +153,27 @@ export function JoinScreen() {
 
   return (
     <AppShell activeTab="none" showBottomTabs={false}>
-      <div className="mobile-only" style={{ padding: '16px 20px 0' }}>
-        <BrandLogo compact />
+      {/* Mobile M4 */}
+      <div className="mobile-only page-narrow" style={{ paddingBottom: 40 }}>
+        <div style={{ padding: '16px 20px 0' }}>
+          <BrandLogo compact />
+        </div>
+        <section style={{ padding: '32px 20px 0' }}>{renderMainBody()}</section>
       </div>
 
-      <div className="auth-split-shell">
-        <div className="auth-split-aside tile-band">
-          <div className="surface-card" style={{ background: 'var(--bg-page)' }}>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>{t.cityName}</p>
-            <h2 className="font-display" style={{ margin: '8px 0 0', fontSize: 28, lineHeight: 1.2 }}>
-              {t.heroTitle}
-            </h2>
-            <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: 'var(--text-muted)' }}>
-              {t.heroSubtitleDesktop}
-            </p>
-          </div>
-          <div style={{ background: 'rgba(250,245,234,0.92)', padding: '10px 14px', borderRadius: 10 }}>
-            <PrivacyNote text={t.inviteNotSavedNote} />
-          </div>
-        </div>
-        <div className="auth-split-main">
-          {renderMainBody()}
-        </div>
+      {/* Desktop D4 DesktopJoin */}
+      <div className="desktop-only">
+        <div className="tile-band" aria-hidden="true" style={{ height: 180 }} />
+        <main
+          style={{
+            maxWidth: 480,
+            margin: '-120px auto 0',
+            padding: '0 20px 64px',
+            position: 'relative',
+          }}
+        >
+          <section className="tile-overlap-card">{renderMainBody()}</section>
+        </main>
       </div>
     </AppShell>
   );

@@ -18,6 +18,7 @@ import {
   IconChevronRight,
   IconCopy,
   IconLink,
+  IconPlus,
 } from '../components/Icons';
 import { AppShell, ErrorNotice, SheetDialog } from '../components/Layout';
 import { SignInForm } from '../components/SignInForm';
@@ -773,8 +774,9 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
               <Link
                 to={`/groups/${encodeURIComponent(group.id)}/new`}
                 className="btn-primary"
-                style={{ width: 'auto', padding: '0 24px' }}
+                style={{ width: 'auto', padding: '0 26px' }}
               >
+                <IconPlus size={18} />
                 {t.createNewPlan}
               </Link>
             </div>
@@ -800,39 +802,35 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
           </div>
         ) : (
           <>
-            {/* Mobile primary CTA */}
-            <div className="mobile-only" style={{ padding: '18px 20px 0' }}>
-              <Link to={`/groups/${encodeURIComponent(group.id)}/new`} className="btn-primary">
-                {t.createNewPlan}
-              </Link>
-            </div>
-
-            {/* Responsive body: stacked on mobile, 2-column split on desktop */}
-            <div className="split-2col" style={{ padding: '24px 20px 0' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+            {/* Mobile layout (M5) */}
+            <div className="mobile-only">
+              <div style={{ padding: '18px 20px 0' }}>
+                <Link to={`/groups/${encodeURIComponent(group.id)}/new`} className="btn-primary">
+                  {t.createNewPlan}
+                </Link>
+              </div>
+              <div style={{ padding: '26px 20px 0', display: 'flex', flexDirection: 'column', gap: 26 }}>
                 {renderGroupBudgetSection()}
                 {renderMembersSection()}
-                <div className="mobile-only">{renderInviteSection()}</div>
+                {renderInviteSection()}
                 {renderSavedPlansSection()}
               </div>
+            </div>
 
-              <aside className="desktop-only sticky-col">
-                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-                  {renderInviteSection()}
-                  <div style={{ paddingTop: 18, borderTop: '1px solid var(--line)' }}>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => {
-                        setHubError(null);
-                        setSwitcherOpen(true);
-                      }}
-                    >
-                      {t.createGroupTitle} / {t.recentGroups}
-                    </button>
-                  </div>
-                </div>
-              </aside>
+            {/* Desktop layout (D5 v3 DesktopGroup: left members/cap cards, right group cap/invite/saved plans cards) */}
+            <div
+              className="desktop-only-flex"
+              style={{ flexWrap: 'wrap', gap: 24, padding: '28px 20px 0', alignItems: 'flex-start' }}
+            >
+              <div style={{ flex: '3 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
+                <div className="v3-card">{renderMembersSection()}</div>
+              </div>
+
+              <div style={{ flex: '2 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
+                <div className="v3-card">{renderGroupBudgetSection()}</div>
+                <div className="v3-card">{renderInviteSection()}</div>
+                <div className="v3-card">{renderSavedPlansSection()}</div>
+              </div>
             </div>
           </>
         )}

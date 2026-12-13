@@ -613,30 +613,130 @@ export function DraftScreen({ draftId }: { draftId: string }) {
             step={2}
             backTo={`/groups/${encodeURIComponent(draft.group_id)}/new`}
             backLabel={t.groupTitle(shortGroupId)}
-            metaLine={t.newPlanForGroup(shortGroupId)}
+            metaLine={t.breadcrumbNewPlan}
             title={t.candidatesTitle(draft.candidates.length)}
-            privacyText={t.draftStillPrivate}
+            privacyText={t.privateDraftNote}
           />
 
+          <div className="desktop-only-flex" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+            <p style={{ margin: 0, fontSize: 16, color: 'var(--text-muted)' }}>{t.candidatesDesc}</p>
+            <button
+              type="button"
+              className={`chip chip-bold ${showRouteMap ? 'chip-active' : ''}`}
+              onClick={() => setShowRouteMap((v) => !v)}
+            >
+              <IconMap size={16} />
+              {showRouteMap ? t.hideRouteMap : t.mapBtn}
+            </button>
+          </div>
+
           {draft.warning && (
-            <div style={{ padding: '0 20px 16px' }}>
+            <div style={{ marginTop: 18, padding: '0 20px' }}>
               <WarningBlock message={translateAgentWarning(draft.warning, locale)} />
             </div>
           )}
 
           {error && (
-            <div style={{ padding: '0 20px 14px' }}>
+            <div style={{ marginTop: 14, padding: '0 20px' }}>
               <ErrorNotice message={error} />
             </div>
           )}
 
-          <div className="split-2col" style={{ padding: '6px 20px 0' }}>
-            {/* Left column: candidate list */}
-            <section aria-label={t.step2Label}>
-              <p className="desktop-only" style={{ margin: '0 0 12px', fontSize: 15, color: 'var(--text-muted)' }}>
-                {t.candidatesDesc}
-              </p>
-              {draft.candidates.map((pid, idx) => {
+          {/* Mobile list (M7) */}
+          <section className="mobile-only" aria-label={t.step2Label} style={{ padding: '6px 20px 0' }}>
+            {draft.candidates.map((pid) => {
+              const p = catalogMap[pid];
+              const m = marks[pid];
+              const isPinned = m === 'pin';
+              const isRemoved = m === 'rm';
+              const title = p ? (locale === 'en' && p.name_en ? p.name_en : p.name) : pid;
+              const meta = p
+                ? `${categoryLabel(p.category, p.category_vi, locale)} · ${p.district} · ${formatPlacePrice(p, locale)}`
+                : '';
+              return (
+                <div
+                  key={pid}
+                  style={{
+                    display: 'flex',
+                    gap: 12,
+                    padding: '14px 0',
+                    borderBottom: '1px solid var(--line)',
+                  }}
+                >
+                  <span className="icon-circle" style={{ opacity: isRemoved ? 0.5 : 1 }}>
+                    <CategoryIcon category={p?.category ?? 'landmark'} size={18} />
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ opacity: isRemoved ? 0.5 : 1 }}>
+                      <Link
+                        to={`/places/${encodeURIComponent(pid)}`}
+                        target="_blank"
+                        style={{
+                          display: 'block',
+                          fontSize: 16,
+                          fontWeight: 600,
+                          color: 'var(--text)',
+                          textDecoration: isRemoved ? 'line-through' : 'none',
+                        }}
+                      >
+                        {title}
+                      </Link>
+                      {meta && (
+                        <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
+                          {meta}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        aria-pressed={isPinned}
+                        className={`chip ${isPinned ? 'chip-ochre' : ''}`}
+                        style={{ minHeight: 36, padding: '0 12px', fontSize: 13, fontWeight: 600 }}
+                        onClick={() => toggleMark(pid, 'pin')}
+                      >
+                        <IconPin size={15} />
+                        {isPinned ? t.pinnedLabel : t.pinPlace}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={isRemoved}
+                        className="chip"
+                        style={{ minHeight: 36, padding: '0 12px', fontSize: 13, fontWeight: 600 }}
+                        onClick={() => toggleMark(pid, 'rm')}
+                      >
+                        {isRemoved ? t.undo : t.removePlace}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+
+          {/* Desktop v3 Card Grid (D7 DesktopCandidates) + optional OpenFreeMap */}
+          <div className="desktop-only" style={{ marginTop: 20 }}>
+            {showRouteMap && candidateMarkers.length > 0 && (
+              <div style={{ marginBottom: 22 }}>
+                <OsmMap
+                  markers={candidateMarkers}
+                  selectedId={hoveredCandidateId}
+                  onSelectMarker={(id) => setHoveredCandidateId(id)}
+                  height={320}
+                  style={{ borderRadius: 20 }}
+                  ariaLabel={t.candidatesTitle(draft.candidates.length)}
+                />
+              </div>
+            )}
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: 18,
+              }}
+            >
+              {draft.candidates.map((pid) => {
                 const p = catalogMap[pid];
                 const m = marks[pid];
                 const isPinned = m === 'pin';
@@ -650,21 +750,48 @@ export function DraftScreen({ draftId }: { draftId: string }) {
                     key={pid}
                     onMouseEnter={() => setHoveredCandidateId(pid)}
                     style={{
+                      background: '#FFFFFF',
+                      border: isPinned ? '2px solid var(--ochre)' : '1px solid var(--line)',
+                      borderRadius: 18,
+                      overflow: 'hidden',
                       display: 'flex',
-                      gap: 12,
-                      padding: '14px 8px',
-                      margin: '0 -8px',
-                      borderRadius: 12,
-                      background:
-                        hoveredCandidateId === pid ? 'rgba(228, 238, 231, 0.45)' : 'transparent',
-                      borderBottom: '1px solid var(--line)',
+                      flexDirection: 'column',
                     }}
                   >
-                    <span className="icon-circle" style={{ opacity: isRemoved ? 0.5 : 1 }}>
-                      <CategoryIcon category={p?.category ?? 'landmark'} size={18} />
+                    <span
+                      className="tile-soft-bg"
+                      style={{
+                        height: 96,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: isRemoved ? 0.5 : 1,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 46,
+                          height: 46,
+                          borderRadius: '50%',
+                          background: '#FFFFFF',
+                          color: 'var(--green)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <CategoryIcon category={p?.category ?? 'landmark'} size={22} />
+                      </span>
                     </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ opacity: isRemoved ? 0.5 : 1 }}>
+                    <div
+                      style={{
+                        padding: '14px 16px 16px',
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                      }}
+                    >
+                      <div style={{ flex: 1, opacity: isRemoved ? 0.5 : 1 }}>
                         <Link
                           to={`/places/${encodeURIComponent(pid)}`}
                           target="_blank"
@@ -676,25 +803,15 @@ export function DraftScreen({ draftId }: { draftId: string }) {
                             textDecoration: isRemoved ? 'line-through' : 'none',
                           }}
                         >
-                          <span style={{ color: 'var(--text-muted)', marginRight: 6, fontSize: 13 }}>
-                            {idx + 1}.
-                          </span>
                           {title}
                         </Link>
                         {meta && (
-                          <span
-                            style={{
-                              display: 'block',
-                              marginTop: 2,
-                              fontSize: 13,
-                              color: 'var(--text-muted)',
-                            }}
-                          >
+                          <span style={{ display: 'block', marginTop: 3, fontSize: 13, color: 'var(--text-muted)' }}>
                             {meta}
                           </span>
                         )}
                       </div>
-                      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
                         <button
                           type="button"
                           aria-pressed={isPinned}
@@ -719,54 +836,39 @@ export function DraftScreen({ draftId }: { draftId: string }) {
                   </div>
                 );
               })}
-            </section>
+            </div>
 
-            {/* Right sticky column (Desktop): Interactive OpenFreeMap + Confirmation CTA */}
-            <aside className="desktop-only-flex sticky-col" style={{ flexDirection: 'column', gap: 18 }}>
-              <OsmMap
-                markers={candidateMarkers}
-                selectedId={hoveredCandidateId}
-                onSelectMarker={(id) => setHoveredCandidateId(id)}
-                height={380}
-                style={{ borderRadius: 16 }}
-                ariaLabel={t.candidatesTitle(draft.candidates.length)}
-              />
-              <div className="surface-card">
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: 14,
-                    marginBottom: 14,
-                  }}
-                >
-                  <span>
-                    <b>{t.pinnedCount(pinnedCount)}</b> · {t.removedCount(removedCount)}
-                  </span>
-                  <span style={{ color: 'var(--text-muted)' }}>
-                    {t.remainingCount(remainingCount)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={confirmingCandidates || remainingCount === 0}
-                  onClick={() => void handleConfirmCandidates()}
-                >
-                  {t.confirmAndSchedule}
-                </button>
-                <p
-                  style={{
-                    margin: '8px 0 0',
-                    textAlign: 'center',
-                    fontSize: 12,
-                    color: 'var(--text-muted)',
-                  }}
-                >
+            {/* Bottom white summary/confirm card */}
+            <div
+              className="v3-card"
+              style={{
+                marginTop: 28,
+                padding: '20px 24px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 16,
+                alignItems: 'center',
+              }}
+            >
+              <div style={{ flex: 1, minWidth: 260 }}>
+                <p style={{ margin: 0, fontSize: 16 }}>
+                  <b>{t.pinnedCount(pinnedCount)}</b> · {t.removedCount(removedCount)} ·{' '}
+                  <span style={{ color: 'var(--text-muted)' }}>{t.remainingCount(remainingCount)}</span>
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
                   {t.confirmStep1Note}
                 </p>
               </div>
-            </aside>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ width: 'auto', padding: '0 26px' }}
+                disabled={confirmingCandidates || remainingCount === 0}
+                onClick={() => void handleConfirmCandidates()}
+              >
+                {t.confirmAndSchedule}
+              </button>
+            </div>
           </div>
 
           {/* Mobile Sticky Bottom Action Bar */}

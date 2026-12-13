@@ -304,25 +304,33 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
             <div style={{ padding: '18px 20px 0' }}>{renderSources()}</div>
           </div>
 
-          {/* ==================== DESKTOP 2-COLUMN LAYOUT ==================== */}
-          <main className="desktop-only page-responsive">
-            <button
-              type="button"
-              className="btn-text"
-              style={{ marginBottom: 14, fontSize: 14, minHeight: 36 }}
-              onClick={() => back('/explore')}
-            >
-              <IconChevronLeft size={16} />
-              {t.back}
-            </button>
+          {/* ==================== DESKTOP LAYOUT (D2 v3 DesktopPlace) ==================== */}
+          <main className="desktop-only page-wide" style={{ padding: '28px 32px 56px' }}>
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>
+              <button
+                type="button"
+                onClick={() => back('/explore')}
+                style={{
+                  border: 0,
+                  background: 'transparent',
+                  padding: 0,
+                  color: 'var(--text-muted)',
+                  fontSize: 14,
+                }}
+              >
+                {t.navExplore}
+              </button>
+              {' / '}
+              <b style={{ color: 'var(--green)' }}>{title}</b>
+            </p>
 
-            <div className="split-2col">
-              {/* Left main content column */}
-              <div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 40, marginTop: 22, alignItems: 'flex-start' }}>
+              {/* Left column: place info + 2-column Hours & Menu white cards */}
+              <div style={{ flex: '3 1 560px', minWidth: 0 }}>
                 <p style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>
                   {categoryLabel(place.category, place.category_vi, locale)} · {place.district}
                 </p>
-                <h1 className="h1" style={{ marginTop: 6 }}>
+                <h1 className="font-display" style={{ margin: '6px 0 0', fontSize: 48, lineHeight: 1.1 }}>
                   {title}
                 </h1>
                 {locale === 'en' && place.name_en && place.name_en !== place.name && (
@@ -330,102 +338,89 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
                     {place.name}
                   </p>
                 )}
-                <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--text-muted)' }}>
+                <p style={{ margin: '10px 0 0', fontSize: 16, color: 'var(--text-muted)' }}>
                   {place.address}
                 </p>
 
                 {place.description && (
-                  <p style={{ margin: '16px 0 0', fontSize: 16, lineHeight: 1.65 }}>
+                  <p style={{ margin: '14px 0 0', fontSize: 15, lineHeight: 1.6 }}>
                     {place.description}
                   </p>
                 )}
 
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 28px', marginTop: 18, fontSize: 15 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <IconTicket size={20} style={{ color: 'var(--green)' }} />
+                    <span>
+                      {place.ticket_price_vnd !== null && place.ticket_price_vnd > 0
+                        ? t.ticketAdmission(formatCurrency(place.ticket_price_vnd, locale))
+                        : t.freeAdmission}
+                    </span>
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <IconBuilding size={20} style={{ color: 'var(--green)' }} />
+                    <span>{spaceText}</span>
+                  </span>
+                  {place.typical_duration_min > 0 && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <IconClock size={20} style={{ color: 'var(--green)' }} />
+                      <span>{t.typicalDuration(place.typical_duration_min)}</span>
+                    </span>
+                  )}
+                </div>
+
                 {place.interests && place.interests.length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
                     {place.interests.map((tag) => (
-                      <span
-                        key={tag}
-                        className="kind-tag"
-                        style={{ padding: '4px 10px', fontSize: 12 }}
-                      >
+                      <span key={tag} className="kind-tag" style={{ padding: '4px 10px', fontSize: 12 }}>
                         {interestLabel(tag, locale)}
                       </span>
                     ))}
                   </div>
                 )}
 
-                {/* Key facts bar */}
+                {/* Side-by-side Hours & Menu white cards */}
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-                    gap: 12,
-                    marginTop: 22,
-                    padding: '16px 0',
-                    borderTop: '1px solid var(--line)',
-                    borderBottom: '1px solid var(--line)',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                    gap: 24,
+                    marginTop: 32,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
-                    <IconTicket size={18} style={{ color: 'var(--green)' }} />
-                    <span>
-                      {place.ticket_price_vnd !== null && place.ticket_price_vnd > 0
-                        ? t.ticketAdmission(formatCurrency(place.ticket_price_vnd, locale))
-                        : t.freeAdmission}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
-                    <IconBuilding size={18} style={{ color: 'var(--green)' }} />
-                    <span>{spaceText}</span>
-                  </div>
-                  {place.typical_duration_min > 0 && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
-                      <IconClock size={18} style={{ color: 'var(--green)' }} />
-                      <span>{t.typicalDuration(place.typical_duration_min)}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Menu / Services */}
-                <div style={{ marginTop: 28 }}>{renderMenu()}</div>
-
-                {/* Sources */}
-                <div style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
-                  {renderSources()}
+                  <section className="v3-card">{renderOpeningHours()}</section>
+                  <section className="v3-card">{renderMenu()}</section>
                 </div>
               </div>
 
-              {/* Right sticky sidebar: interactive OpenFreeMap + Opening Hours */}
-              <aside className="sticky-col" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                <div>
-                  <OsmMap
-                    places={[place]}
-                    singlePin
-                    height={320}
-                    style={{ borderRadius: 16 }}
-                    ariaLabel={`${t.mapBtn} ${place.name}`}
-                  />
-                  <div style={{ marginTop: 8, textAlign: 'right' }}>
-                    <a
-                      href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=16/${place.lat}/${place.lon}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        fontSize: 13,
-                        fontWeight: 600,
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <span>{t.openInOsm}</span>
-                      <IconExternalLink size={14} />
-                    </a>
-                  </div>
+              {/* Right sticky sidebar: 420px OpenFreeMap + Sources */}
+              <aside className="sticky-col" style={{ flex: '2 1 340px', minWidth: 0 }}>
+                <OsmMap
+                  places={[place]}
+                  singlePin
+                  height={420}
+                  style={{ borderRadius: 20 }}
+                  ariaLabel={`${t.mapBtn} ${place.name}`}
+                />
+                <div style={{ marginTop: 14 }}>{renderSources()}</div>
+                <div style={{ marginTop: 8 }}>
+                  <a
+                    href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=16/${place.lat}/${place.lon}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 13,
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <span>{t.openInOsm}</span>
+                    <IconExternalLink size={14} />
+                  </a>
                 </div>
-
-                <div className="surface-card">{renderOpeningHours()}</div>
               </aside>
             </div>
           </main>

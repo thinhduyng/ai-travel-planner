@@ -333,12 +333,12 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
           </div>
         </section>
 
-        {/* Desktop Step Header */}
+        {/* Desktop Step Header (D6 v3) */}
         <DesktopStepHeader
           step={1}
           backTo={`/groups/${encodeURIComponent(groupId)}`}
           backLabel={t.groupTitle(shortId)}
-          metaLine={t.newPlanForGroup(shortId)}
+          metaLine={t.breadcrumbNewPlan}
           title={t.tripTitle}
           privacyText={t.privateDraftNote}
         />
@@ -349,153 +349,153 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
           </div>
         )}
 
-        {/* Responsive 2-column layout (stacked mobile, 2-col desktop) */}
-        <div className="split-2col" style={{ padding: '20px 20px 0' }}>
-          {/* Left column: Calendar + Active hours + Selection mode */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
-            <section>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                  marginBottom: 12,
-                }}
-              >
-                <h2 className="h2">{t.departureDateTitle}</h2>
-                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                  {t.consecutiveDaysRule}
+        {/* Mobile stacked layout (M6) */}
+        <div className="mobile-only" style={{ padding: '20px 20px 0', display: 'flex', flexDirection: 'column', gap: 26 }}>
+          <section>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
+              <h2 className="h2">{t.departureDateTitle}</h2>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.consecutiveDaysRule}</span>
+            </div>
+            <DateRangeCalendar
+              minDateIso={todayIso}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              maxDays={7}
+              onChangeRange={(s, e) => {
+                setRangeStart(s);
+                setRangeEnd(e);
+              }}
+            />
+            <p className="tabular" style={{ margin: '10px 0 0', fontSize: 14 }}>
+              <b>{rangeDisplay}</b> · {t.daysCount(selectedDates.length)}
+            </p>
+          </section>
+
+          <section>
+            <h2 className="h2">{t.dailyHoursTitle}</h2>
+            <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
+              <label className="field" style={{ flex: 1 }}>
+                {t.startTimeLabel}
+                <input type="time" value={dailyStart} onChange={(e) => setDailyStart(e.target.value)} />
+              </label>
+              <label className="field" style={{ flex: 1 }}>
+                {t.endTimeLabel}
+                <input type="time" value={dailyEnd} onChange={(e) => setDailyEnd(e.target.value)} />
+              </label>
+            </div>
+            <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
+              {timeInvalid ? t.dailyHoursError : t.dailyHoursHelp}
+            </p>
+          </section>
+
+          {renderStartPlaceCard(false)}
+
+          <section>
+            <h2 className="h2">{t.selectionMethodTitle}</h2>
+            <div role="radiogroup" style={{ marginTop: 4 }}>
+              <label className="opt-row" style={{ borderBottom: '1px solid var(--line)' }}>
+                <input type="radio" name="candidate-mode-m" checked={mode === 'ai'} onChange={() => setMode('ai')} />
+                <span>
+                  <b style={{ fontWeight: 600 }}>{t.aiModeTitle}</b>
+                  <br />
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.aiModeDesc}</span>
                 </span>
-              </div>
-              <DateRangeCalendar
-                minDateIso={todayIso}
-                rangeStart={rangeStart}
-                rangeEnd={rangeEnd}
-                maxDays={7}
-                onChangeRange={(s, e) => {
-                  setRangeStart(s);
-                  setRangeEnd(e);
-                }}
-              />
-              <p className="tabular" style={{ margin: '10px 0 0', fontSize: 14 }}>
-                <b>{rangeDisplay}</b> · {t.daysCount(selectedDates.length)}
-              </p>
-            </section>
+              </label>
+              <label className="opt-row">
+                <input type="radio" name="candidate-mode-m" checked={mode === 'manual'} onChange={() => setMode('manual')} />
+                <span>
+                  <b style={{ fontWeight: 600 }}>{t.manualModeTitle}</b>
+                  <br />
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.manualModeDesc}</span>
+                </span>
+              </label>
+            </div>
+            {mode === 'manual' && renderManualPicker()}
+          </section>
+        </div>
 
-            <section>
-              <h2 className="h2">{t.dailyHoursTitle}</h2>
-              <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
-                <label className="field" style={{ flex: 1 }}>
-                  {t.startTimeLabel}
-                  <input
-                    type="time"
-                    value={dailyStart}
-                    onChange={(e) => setDailyStart(e.target.value)}
-                  />
-                </label>
-                <label className="field" style={{ flex: 1 }}>
-                  {t.endTimeLabel}
-                  <input
-                    type="time"
-                    value={dailyEnd}
-                    onChange={(e) => setDailyEnd(e.target.value)}
-                  />
-                </label>
-              </div>
-              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-                {timeInvalid ? t.dailyHoursError : t.dailyHoursHelp}
-              </p>
-            </section>
+        {/* Desktop 2-column white card layout (D6 v3 DesktopTripSetup) */}
+        <div
+          className="desktop-only-flex"
+          style={{ flexWrap: 'wrap', gap: 24, marginTop: 28, alignItems: 'flex-start' }}
+        >
+          <section className="v3-card" style={{ flex: '3 1 520px', minWidth: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
+              <h2 className="h2" style={{ fontSize: 20 }}>{t.departureDateTitle}</h2>
+              <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>{t.consecutiveDaysRule}</span>
+            </div>
+            <DateRangeCalendar
+              minDateIso={todayIso}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              maxDays={7}
+              onChangeRange={(s, e) => {
+                setRangeStart(s);
+                setRangeEnd(e);
+              }}
+            />
+            <p className="tabular" style={{ margin: '12px 0 0', fontSize: 15 }}>
+              <b>{rangeDisplay}</b> · {t.daysCount(selectedDates.length)}
+            </p>
 
-            <div className="mobile-only">{renderStartPlaceCard(false)}</div>
+            <h2 className="h2" style={{ marginTop: 28, fontSize: 20 }}>{t.dailyHoursTitle}</h2>
+            <div style={{ display: 'flex', gap: 12, marginTop: 12, maxWidth: 420 }}>
+              <label className="field" style={{ flex: 1 }}>
+                {t.startTimeLabel}
+                <input type="time" value={dailyStart} onChange={(e) => setDailyStart(e.target.value)} />
+              </label>
+              <label className="field" style={{ flex: 1 }}>
+                {t.endTimeLabel}
+                <input type="time" value={dailyEnd} onChange={(e) => setDailyEnd(e.target.value)} />
+              </label>
+            </div>
+            <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
+              {timeInvalid ? t.dailyHoursError : t.dailyHoursHelp}
+            </p>
+          </section>
 
-            <section>
-              <h2 className="h2">{t.selectionMethodTitle}</h2>
-              <div role="radiogroup" style={{ marginTop: 4 }}>
+          <div style={{ flex: '2 1 360px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <div className="v3-card">{renderStartPlaceCard(true)}</div>
+
+            <section className="v3-card">
+              <h2 className="h2" style={{ fontSize: 20 }}>{t.selectionMethodTitle}</h2>
+              <div role="radiogroup" style={{ marginTop: 6 }}>
                 <label className="opt-row" style={{ borderBottom: '1px solid var(--line)' }}>
-                  <input
-                    type="radio"
-                    name="candidate-mode"
-                    checked={mode === 'ai'}
-                    onChange={() => setMode('ai')}
-                  />
+                  <input type="radio" name="candidate-mode-d" checked={mode === 'ai'} onChange={() => setMode('ai')} />
                   <span>
                     <b style={{ fontWeight: 600 }}>{t.aiModeTitle}</b>
                     <br />
-                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.aiModeDesc}</span>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>{t.aiModeDesc}</span>
                   </span>
                 </label>
                 <label className="opt-row">
-                  <input
-                    type="radio"
-                    name="candidate-mode"
-                    checked={mode === 'manual'}
-                    onChange={() => setMode('manual')}
-                  />
+                  <input type="radio" name="candidate-mode-d" checked={mode === 'manual'} onChange={() => setMode('manual')} />
                   <span>
                     <b style={{ fontWeight: 600 }}>{t.manualModeTitle}</b>
                     <br />
-                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.manualModeDesc}</span>
+                    <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>{t.manualModeDesc}</span>
                   </span>
                 </label>
               </div>
               {mode === 'manual' && renderManualPicker()}
             </section>
-          </div>
 
-          {/* Right sticky sidebar (Desktop): Start place + live OpenFreeMap + Summary + Primary CTA */}
-          <aside className="desktop-only sticky-col">
-            <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              {renderStartPlaceCard(true)}
-
-              <div
-                style={{
-                  paddingTop: 16,
-                  borderTop: '1px solid var(--line)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                  fontSize: 14,
-                }}
+            <div>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!canSubmit}
+                onClick={() => void handleSubmit()}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>{t.departureDateTitle}</span>
-                  <b className="tabular">
-                    {rangeDisplay} ({t.daysCount(selectedDates.length)})
-                  </b>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>{t.dailyHoursTitle}</span>
-                  <b className="tabular">
-                    {dailyStart} – {dailyEnd}
-                  </b>
-                </div>
-              </div>
-
-              <div>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={!canSubmit}
-                  onClick={() => void handleSubmit()}
-                >
-                  {mode === 'ai' ? t.proposePlacesBtn : t.createManualDraftBtn}
-                </button>
-                {mode === 'ai' && (
-                  <p
-                    style={{
-                      margin: '8px 0 0',
-                      textAlign: 'center',
-                      fontSize: 12,
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    {t.waitUpTo90s}
-                  </p>
-                )}
-              </div>
+                {mode === 'ai' ? t.proposePlacesBtn : t.createManualDraftBtn}
+              </button>
+              {mode === 'ai' && (
+                <p style={{ margin: '8px 0 0', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
+                  {t.waitUpTo90s}
+                </p>
+              )}
             </div>
-          </aside>
+          </div>
         </div>
 
         {/* Mobile Sticky Bottom Action Bar */}

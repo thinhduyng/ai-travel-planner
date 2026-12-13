@@ -13,7 +13,7 @@ function unicodeLength(s: string): number {
 
 export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?: boolean }) {
   const { me, authLoading, setMe, signOut, handleUnauthorized } = useApp();
-  const { t, locale, toggleLocale } = useI18n();
+  const { t, locale, setLocale, toggleLocale } = useI18n();
   const { location, navigate } = useRouter();
 
   const [interests, setInterests] = useState<string[]>([]);
@@ -37,35 +37,36 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
     }
   }, [standaloneSignIn, me, authLoading, navigate, nextUrl]);
 
-  // Standalone Sign-in (/signin): mobile single-column, desktop editorial 2-column split card
+  // Standalone Sign-in (/signin): mobile single-column, desktop overlapping white card on tile band (D4 style)
   if (standaloneSignIn) {
     return (
       <AppShell activeTab="none" showBottomTabs={false}>
-        <div className="mobile-only" style={{ padding: '16px 20px 0' }}>
-          <BrandLogo compact />
-        </div>
-        <div className="auth-split-shell">
-          <div className="auth-split-aside tile-band">
-            <div className="surface-card" style={{ background: 'var(--bg-page)' }}>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>{t.cityName}</p>
-              <h2 className="font-display" style={{ margin: '8px 0 0', fontSize: 28, lineHeight: 1.2 }}>
-                {t.heroTitle}
-              </h2>
-              <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: 'var(--text-muted)' }}>
-                {t.heroSubtitleDesktop}
-              </p>
-            </div>
-            <p style={{ margin: '16px 0 0', fontSize: 12, color: 'var(--text)', background: 'rgba(250,245,234,0.9)', padding: '8px 12px', borderRadius: 10 }}>
-              {t.threeStepsTitle}: {t.step1Short} · {t.step2Short} · {t.step3Short}
-            </p>
+        <div className="mobile-only page-narrow" style={{ paddingBottom: 40 }}>
+          <div style={{ padding: '16px 20px 0' }}>
+            <BrandLogo compact />
           </div>
-          <div className="auth-split-main">
+          <section style={{ padding: '36px 20px 0' }}>
             <h1 className="h1">{t.signInTitle}</h1>
             <p style={{ margin: '10px 0 24px', fontSize: 15, lineHeight: 1.5, color: 'var(--text-muted)' }}>
               {t.signInSubtitle}
             </p>
             <SignInForm onSuccess={() => navigate(nextUrl, { replace: true })} />
-          </div>
+          </section>
+        </div>
+
+        <div className="desktop-only">
+          <div className="tile-band" aria-hidden="true" style={{ height: 180 }} />
+          <main style={{ maxWidth: 480, margin: '-120px auto 0', padding: '0 20px 64px', position: 'relative' }}>
+            <section className="tile-overlap-card">
+              <h1 className="font-display" style={{ margin: 0, fontSize: 30, lineHeight: 1.2 }}>
+                {t.signInTitle}
+              </h1>
+              <p style={{ margin: '10px 0 24px', fontSize: 15, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+                {t.signInSubtitle}
+              </p>
+              <SignInForm onSuccess={() => navigate(nextUrl, { replace: true })} />
+            </section>
+          </main>
         </div>
       </AppShell>
     );
@@ -331,58 +332,72 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
         <div style={{ padding: '18px 20px 0' }}>{renderCredits()}</div>
       </div>
 
-      {/* ==================== DESKTOP 2-COLUMN LAYOUT ==================== */}
-      <main className="desktop-only page-responsive">
-        <h1 className="h1" style={{ marginBottom: 24 }}>
+      {/* ==================== DESKTOP LAYOUT (D3 v3 DesktopAccount) ==================== */}
+      <main className="desktop-only" style={{ maxWidth: 820, margin: '0 auto', padding: '28px 32px 56px' }}>
+        <h1 className="font-display" style={{ margin: 0, fontSize: 40 }}>
           {t.accountTitle}
         </h1>
 
         {authLoading ? (
-          <div className="skeleton" style={{ height: 180, borderRadius: 16 }} />
+          <div className="skeleton" style={{ height: 180, marginTop: 24, borderRadius: 20 }} />
         ) : !me ? (
-          <div className="split-2col split-2col--sidebar-left">
-            <aside className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {renderLanguageRow()}
-              {renderCredits()}
-            </aside>
-            <section className="surface-card" style={{ maxWidth: 480 }}>
-              <h2 className="h2">{t.signInTitle}</h2>
-              <p style={{ margin: '8px 0 20px', fontSize: 14, color: 'var(--text-muted)' }}>
-                {t.signInSubtitle}
-              </p>
-              <SignInForm />
-            </section>
-          </div>
+          <section className="v3-card" style={{ marginTop: 24, maxWidth: 480 }}>
+            <h2 className="h2">{t.signInTitle}</h2>
+            <p style={{ margin: '8px 0 20px', fontSize: 14, color: 'var(--text-muted)' }}>
+              {t.signInSubtitle}
+            </p>
+            <SignInForm />
+          </section>
         ) : (
-          <div className="split-2col split-2col--sidebar-left">
-            {/* Left sidebar: identity, language, credits */}
-            <aside className="sticky-col" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div className="surface-card">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span className="avatar-circle avatar-circle-lg" style={{ width: 48, height: 48, fontSize: 18 }}>
-                    {me.id.slice(0, 1).toUpperCase()}
-                  </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 17, fontWeight: 700 }}>{me.id}</div>
-                    <button
-                      type="button"
-                      className="btn-text"
-                      style={{ fontSize: 14, minHeight: 32 }}
-                      onClick={() => void signOut()}
-                    >
-                      {t.signOut}
-                    </button>
-                  </div>
-                </div>
-                <div style={{ marginTop: 18 }}>{renderLanguageRow()}</div>
-                <div style={{ marginTop: 16 }}>{renderCredits()}</div>
-              </div>
-            </aside>
+          <>
+            <section
+              className="v3-card"
+              style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 14 }}
+            >
+              <span className="avatar-circle" style={{ width: 48, height: 48, fontSize: 18 }}>
+                {me.id.slice(0, 1).toUpperCase()}
+              </span>
+              <span style={{ flex: 1, fontSize: 18, fontWeight: 600 }}>{me.id}</span>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ width: 'auto', minHeight: 46, padding: '0 18px' }}
+                onClick={() => void signOut()}
+              >
+                {t.signOut}
+              </button>
+            </section>
 
-            {/* Right main panel: all interests expanded */}
-            <div className="surface-card">{renderInterestsSection(true)}</div>
-          </div>
+            <section className="v3-card" style={{ marginTop: 20 }}>
+              {renderInterestsSection(true)}
+            </section>
+          </>
         )}
+
+        <section
+          className="v3-card"
+          style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <span style={{ fontSize: 16, fontWeight: 600 }}>{t.displayLanguage}</span>
+          <select
+            aria-label={t.displayLanguage}
+            value={locale}
+            onChange={(e) => setLocale(e.target.value === 'en' ? 'en' : 'vi')}
+            style={{
+              minHeight: 44,
+              border: '1px solid var(--control-border)',
+              borderRadius: 12,
+              padding: '0 12px',
+              fontSize: 15,
+              background: '#FFFFFF',
+            }}
+          >
+            <option value="vi">{t.langVi}</option>
+            <option value="en">{t.langEn}</option>
+          </select>
+        </section>
+
+        <div style={{ margin: '22px 4px 0' }}>{renderCredits()}</div>
       </main>
     </AppShell>
   );
