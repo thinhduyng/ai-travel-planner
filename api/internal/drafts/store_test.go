@@ -21,6 +21,18 @@ func TestCreateRejectsEmptyIdentity(t *testing.T) {
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("got %v", err)
 	}
+	if _, err = s.ListPlans(context.Background(), "", "owner"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("ListPlans empty group: got %v", err)
+	}
+	if _, err = s.ListPlans(context.Background(), "g", ""); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("ListPlans empty actor: got %v", err)
+	}
+	if _, err = s.ListDrafts(context.Background(), "", "owner"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("ListDrafts empty group: got %v", err)
+	}
+	if _, err = s.ListDrafts(context.Background(), "g", ""); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("ListDrafts empty actor: got %v", err)
+	}
 }
 func TestPostgresRejectsInvalidEditedSchedule(t *testing.T) {
 	dsn := os.Getenv("DATABASE_TEST_URL")
@@ -92,6 +104,18 @@ func TestPostgresRejectsInvalidEditedSchedule(t *testing.T) {
 	if _, err = s.Get(ctx, draft, "bob"); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("nonowner: %v", err)
 	}
+	if list, err := s.ListDrafts(ctx, group, "alice"); err != nil || len(list) != 1 || list[0].ID != draft {
+		t.Fatalf("alice ListDrafts before save: %+v, %v", list, err)
+	}
+	if list, err := s.ListPlans(ctx, group, "alice"); err != nil || len(list) != 0 {
+		t.Fatalf("alice ListPlans before save: %+v, %v", list, err)
+	}
+	if _, err := s.ListDrafts(ctx, group, "bob"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("nonmember ListDrafts: %v", err)
+	}
+	if _, err := s.ListPlans(ctx, group, "bob"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("nonmember ListPlans: %v", err)
+	}
 	if _, err = s.Update(ctx, draft, "alice", d.Version, nil); !errors.Is(err, ErrConflict) {
 		t.Fatalf("unconfirmed: %v", err)
 	}
@@ -147,5 +171,11 @@ func TestPostgresRejectsInvalidEditedSchedule(t *testing.T) {
 	}
 	if _, err = s.GetPlan(ctx, group, plan.ID, "alice"); err != nil {
 		t.Fatal(err)
+	}
+	if list, err := s.ListDrafts(ctx, group, "alice"); err != nil || len(list) != 0 {
+		t.Fatalf("alice ListDrafts after save: %+v, %v", list, err)
+	}
+	if list, err := s.ListPlans(ctx, group, "alice"); err != nil || len(list) != 1 || list[0].ID != plan.ID {
+		t.Fatalf("alice ListPlans after save: %+v, %v", list, err)
 	}
 }

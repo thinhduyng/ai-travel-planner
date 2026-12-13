@@ -95,7 +95,35 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 		}
 		return w.Result().Cookies()[0]
 	}
-	alice, bob := login("alice"), login("bob")
+	alice, bob, eve := login("alice"), login("bob"), login("eve")
+	listDrafts := func(cookie *http.Cookie) []drafts.Draft {
+		t.Helper()
+		resp := request("GET", "/v1/groups/g/drafts", "", cookie)
+		if resp.Code != 200 {
+			t.Fatalf("list drafts got %d: %s", resp.Code, resp.Body.String())
+		}
+		var payload struct {
+			Drafts []drafts.Draft `json:"drafts"`
+		}
+		if err := json.Unmarshal(resp.Body.Bytes(), &payload); err != nil {
+			t.Fatal(err)
+		}
+		return payload.Drafts
+	}
+	listPlans := func(cookie *http.Cookie) []drafts.Plan {
+		t.Helper()
+		resp := request("GET", "/v1/groups/g/plans", "", cookie)
+		if resp.Code != 200 {
+			t.Fatalf("list plans got %d: %s", resp.Code, resp.Body.String())
+		}
+		var payload struct {
+			Plans []drafts.Plan `json:"plans"`
+		}
+		if err := json.Unmarshal(resp.Body.Bytes(), &payload); err != nil {
+			t.Fatal(err)
+		}
+		return payload.Plans
+	}
 	check := func(w *httptest.ResponseRecorder, status int) {
 		t.Helper()
 		if w.Code != status {
@@ -113,6 +141,17 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 	check(request("GET", path, "", bob), 403)
 	check(request("POST", path+"/save", `{"version":1}`, bob), 403)
 	check(request("GET", planPath, "", bob), 404)
+	check(request("GET", "/v1/groups/g/drafts", "", eve), 403)
+	check(request("GET", "/v1/groups/g/plans", "", eve), 403)
+	if got := listDrafts(alice); len(got) != 1 || got[0].ID != d.ID {
+		t.Fatalf("alice unfinished drafts before save: %+v", got)
+	}
+	if got := listDrafts(bob); len(got) != 0 {
+		t.Fatalf("bob must not see alice's draft: %+v", got)
+	}
+	if got := listPlans(bob); len(got) != 0 {
+		t.Fatalf("bob must not see unsaved plan in list: %+v", got)
+	}
 	w = request("POST", path+"/candidates/confirm", `{"version":1,"pinned_place_ids":["a"],"removed_place_ids":[]}`, alice)
 	check(w, 200)
 	bad := `{"version":2,"stops":[{"place_id":"a","start":"2026-12-07T09:00:00Z","end":"2026-12-07T10:00:00Z","selections":[{"member_id":"alice","item_id":"invented","quantity":1}]}]}`
@@ -120,9 +159,31 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 	check(w, 200)
 	check(request("POST", path+"/save", `{"version":3}`, alice), 422)
 	check(request("GET", planPath, "", bob), 404)
+	check(request("GET", "/v1/groups/g/drafts", "", eve), 403)
+	check(request("GET", "/v1/groups/g/plans", "", eve), 403)
+	if got := listDrafts(alice); len(got) != 1 || got[0].ID != d.ID {
+		t.Fatalf("alice unfinished drafts before save: %+v", got)
+	}
+	if got := listDrafts(bob); len(got) != 0 {
+		t.Fatalf("bob must not see alice's draft: %+v", got)
+	}
+	if got := listPlans(bob); len(got) != 0 {
+		t.Fatalf("bob must not see unsaved plan in list: %+v", got)
+	}
 	good := `{"version":3,"stops":[{"place_id":"a","start":"2026-12-07T09:00:00Z","end":"2026-12-07T10:00:00Z","selections":[{"member_id":"alice","item_id":"x","quantity":1},{"member_id":"bob","item_id":"x","quantity":1}]}]}`
 	check(request("PUT", path+"/schedule", good, alice), 200)
 	check(request("GET", planPath, "", bob), 404)
+	check(request("GET", "/v1/groups/g/drafts", "", eve), 403)
+	check(request("GET", "/v1/groups/g/plans", "", eve), 403)
+	if got := listDrafts(alice); len(got) != 1 || got[0].ID != d.ID {
+		t.Fatalf("alice unfinished drafts before save: %+v", got)
+	}
+	if got := listDrafts(bob); len(got) != 0 {
+		t.Fatalf("bob must not see alice's draft: %+v", got)
+	}
+	if got := listPlans(bob); len(got) != 0 {
+		t.Fatalf("bob must not see unsaved plan in list: %+v", got)
+	}
 	w = request("POST", path+"/save", `{"version":4}`, alice)
 	check(w, 200)
 	var first drafts.Plan
@@ -139,4 +200,14 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 		t.Fatalf("save not idempotent: %q %q", first.ID, again.ID)
 	}
 	check(request("GET", planPath, "", bob), 200)
+	if got := listDrafts(alice); len(got) != 0 {
+		t.Fatalf("saved draft must leave unfinished drafts list: %+v", got)
+	}
+	if got := listPlans(alice); len(got) != 1 || got[0].ID != first.ID {
+		t.Fatalf("alice saved plans list: %+v", got)
+	}
+	if got := listPlans(bob); len(got) != 1 || got[0].ID != first.ID {
+		t.Fatalf("bob saved plans list: %+v", got)
+	}
+	check(request("GET", "/v1/groups/g/plans", "", eve), 403)
 }

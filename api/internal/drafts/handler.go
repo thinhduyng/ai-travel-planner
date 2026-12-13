@@ -25,10 +25,12 @@ func (h *Handler) Register(mux *http.ServeMux, auth *authhttp.Handler) {
 		return
 	}
 	mux.Handle("POST /v1/groups/{group_id}/drafts", auth.Require(http.HandlerFunc(h.create)))
+	mux.Handle("GET /v1/groups/{group_id}/drafts", auth.Require(http.HandlerFunc(h.listDrafts)))
 	mux.Handle("GET /v1/drafts/{draft_id}", auth.Require(http.HandlerFunc(h.get)))
 	mux.Handle("POST /v1/drafts/{draft_id}/candidates/confirm", auth.Require(http.HandlerFunc(h.confirm)))
 	mux.Handle("PUT /v1/drafts/{draft_id}/schedule", auth.Require(http.HandlerFunc(h.update)))
 	mux.Handle("POST /v1/drafts/{draft_id}/save", auth.Require(http.HandlerFunc(h.save)))
+	mux.Handle("GET /v1/groups/{group_id}/plans", auth.Require(http.HandlerFunc(h.listPlans)))
 	mux.Handle("GET /v1/groups/{group_id}/plans/{plan_id}", auth.Require(http.HandlerFunc(h.plan)))
 }
 
@@ -165,4 +167,20 @@ func (h *Handler) plan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respond(w, 200, p)
+}
+func (h *Handler) listPlans(w http.ResponseWriter, r *http.Request) {
+	plans, err := h.store.ListPlans(r.Context(), r.PathValue("group_id"), authhttp.Actor(r.Context()))
+	if err != nil {
+		handleError(w, r, err, nil)
+		return
+	}
+	respond(w, 200, map[string]any{"plans": plans})
+}
+func (h *Handler) listDrafts(w http.ResponseWriter, r *http.Request) {
+	list, err := h.store.ListDrafts(r.Context(), r.PathValue("group_id"), authhttp.Actor(r.Context()))
+	if err != nil {
+		handleError(w, r, err, nil)
+		return
+	}
+	respond(w, 200, map[string]any{"drafts": list})
 }
