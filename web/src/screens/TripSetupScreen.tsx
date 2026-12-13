@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, createManualDraft, generateAgentCandidates } from '../api';
 import { AgentWorking } from '../components/AgentWorking';
-import { IconChevronLeft, IconChevronRight } from '../components/Icons';
+import {
+  addDaysIso,
+  buildConsecutiveDates,
+  DateRangeCalendar,
+} from '../components/DateRangeCalendar';
+import { IconSearch } from '../components/Icons';
 import {
   AppShell,
+  DesktopStepHeader,
   ErrorNotice,
   PrivacyNote,
   SheetDialog,
   StepHeader,
 } from '../components/Layout';
+import { OsmMap } from '../components/OsmMap';
 import { SignInForm } from '../components/SignInForm';
 import { useApp } from '../context';
 import {
@@ -17,39 +24,10 @@ import {
   formatShortDate,
   getVietnamTodayIso,
   useI18n,
-  weekdayFromIsoDate,
-  weekdayShort,
 } from '../i18n';
 import { useRouter } from '../router';
 import { formatShortGroupId, saveDraftTrip } from '../storage';
 import type { Place, TripRequest } from '../types';
-
-function addDays(isoDate: string, delta: number): string {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + delta));
-  return dt.toISOString().slice(0, 10);
-}
-
-function startOfIsoWeek(isoDate: string): string {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  const day = dt.getUTCDay(); // 0=Sun..6=Sat
-  const diffToMon = day === 0 ? -6 : 1 - day;
-  return addDays(isoDate, diffToMon);
-}
-
-function daysBetween(a: string, b: string): number {
-  const [ya, ma, da] = a.split('-').map(Number);
-  const [yb, mb, db] = b.split('-').map(Number);
-  return Math.round(
-    (Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / (24 * 3600 * 1000),
-  );
-}
-
-function buildConsecutiveDates(startIso: string, endIso: string): string[] {
-  const count = Math.max(0, Math.min(6, daysBetween(startIso, endIso)));
-  return Array.from({ length: count + 1 }, (_, i) => addDays(startIso, i));
-}
 
 export function TripSetupScreen({ groupId }: { groupId: string }) {
   const { me, authLoading, catalogPlaces, catalogMap, handleUnauthorized } = useApp();
@@ -57,10 +35,9 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
   const { navigate } = useRouter();
 
   const todayIso = useMemo(() => getVietnamTodayIso(), []);
-  const defaultStart = useMemo(() => addDays(todayIso, 1), [todayIso]);
-  const defaultEnd = useMemo(() => addDays(todayIso, 2), [todayIso]);
+  const defaultStart = useMemo(() => addDaysIso(todayIso, 1), [todayIso]);
+  const defaultEnd = useMemo(() => addDaysIso(todayIso, 2), [todayIso]);
 
-  const [weekStartIso, setWeekStartIso] = useState(() => startOfIsoWeek(defaultStart));
   const [rangeStart, setRangeStart] = useState(defaultStart);
   const [rangeEnd, setRangeEnd] = useState(defaultEnd);
   const [dailyStart, setDailyStart] = useState('08:00');
@@ -78,7 +55,6 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Pick Chợ Bến Thành or first catalog place by default
   useEffect(() => {
     if (!startPlaceId && catalogPlaces.length > 0) {
       const benThanh = catalogPlaces.find((p) => p.name.includes('Chợ Bến Thành'));
@@ -86,51 +62,10 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
     }
   }, [startPlaceId, catalogPlaces]);
 
-  const weekDays = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => addDays(weekStartIso, i)),
-    [weekStartIso],
-  );
-
   const selectedDates = useMemo(
     () => buildConsecutiveDates(rangeStart, rangeEnd),
     [rangeStart, rangeEnd],
   );
-
-  const monthHeader = useMemo(() => {
-    const mid = weekDays[3] || weekDays[0];
-    const [y, m] = mid.split('-').map(Number);
-    return t.monthYear(m, y);
-  }, [weekDays, t]);
-
-  const handleDayClick = (iso: string) => {
-    if (iso < todayIso) return;
-    if (iso === rangeStart && iso === rangeEnd) {
-      return;
-    }
-    if (iso < rangeStart) {
-      const diff = daysBetween(iso, rangeEnd);
-      if (diff <= 6) {
-        setRangeStart(iso);
-      } else {
-        setRangeStart(iso);
-        setRangeEnd(iso);
-      }
-      return;
-    }
-    if (iso > rangeEnd) {
-      const diff = daysBetween(rangeStart, iso);
-      if (diff <= 6) {
-        setRangeEnd(iso);
-      } else {
-        setRangeStart(iso);
-        setRangeEnd(iso);
-      }
-      return;
-    }
-    // Clicked inside existing range -> start fresh single-day selection
-    setRangeStart(iso);
-    setRangeEnd(iso);
-  };
 
   const selectedStartPlace: Place | undefined = startPlaceId ? catalogMap[startPlaceId] : undefined;
 
@@ -155,7 +90,7 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
             p.district.toLowerCase().includes(q) ||
             (p.name_en && p.name_en.toLowerCase().includes(q)),
         );
-    return list.slice(0, 40);
+    return list.slice(0, 60);
   }, [catalogPlaces, manualSearch]);
 
   const toggleManualPlace = (id: string) => {
@@ -168,6 +103,11 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
 
   const timeInvalid = dailyEnd <= dailyStart;
   const shortId = formatShortGroupId(groupId);
+  const canSubmit =
+    !submitting &&
+    !timeInvalid &&
+    Boolean(startPlaceId) &&
+    (mode === 'ai' || manualIds.length > 0);
 
   const handleSubmit = async () => {
     setError(null);
@@ -228,7 +168,7 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
   if (authLoading) {
     return (
       <AppShell activeTab="groups" showBottomTabs={false}>
-        <div className="page-narrow" style={{ padding: 20 }}>
+        <div className="page-responsive" style={{ padding: 20 }}>
           <div className="skeleton" style={{ height: 44 }} />
         </div>
       </AppShell>
@@ -253,22 +193,155 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
       ? formatShortDate(selectedDates[0])
       : `${formatShortDate(selectedDates[0])} → ${formatShortDate(selectedDates[selectedDates.length - 1])}`;
 
+  const renderStartPlaceCard = (showMap: boolean) => (
+    <section>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <h2 className="h2">{t.startPlaceTitle}</h2>
+        <button
+          type="button"
+          className="btn-text"
+          style={{ fontSize: 14, minHeight: 36 }}
+          onClick={() => {
+            setStartSearch('');
+            setStartPickerOpen(true);
+          }}
+        >
+          {t.changeBtn}
+        </button>
+      </div>
+      <div className="list-row" style={{ borderTop: '1px solid var(--line)', marginTop: 8 }}>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>
+            {selectedStartPlace
+              ? locale === 'en' && selectedStartPlace.name_en
+                ? selectedStartPlace.name_en
+                : selectedStartPlace.name
+              : '…'}
+          </span>
+          {selectedStartPlace && (
+            <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
+              {selectedStartPlace.district} ·{' '}
+              {categoryLabel(selectedStartPlace.category, selectedStartPlace.category_vi, locale)}
+            </span>
+          )}
+        </span>
+      </div>
+      {showMap && selectedStartPlace && (
+        <div style={{ marginTop: 12 }}>
+          <OsmMap
+            places={[selectedStartPlace]}
+            singlePin
+            height={220}
+            style={{ borderRadius: 14 }}
+            ariaLabel={`${t.startPlaceTitle} ${selectedStartPlace.name}`}
+          />
+        </div>
+      )}
+      <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
+        {t.startPlaceHelp(catalogPlaces.length || 150)}
+      </p>
+    </section>
+  );
+
+  const renderManualPicker = () => (
+    <div
+      style={{
+        marginTop: 12,
+        padding: 14,
+        borderRadius: 14,
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--line-card)',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 10,
+        }}
+      >
+        <span style={{ fontSize: 13, fontWeight: 600 }}>
+          {t.manualPickCount(manualIds.length)}
+        </span>
+        {manualIds.length > 0 && (
+          <button
+            type="button"
+            className="btn-text"
+            style={{ fontSize: 13, minHeight: 32 }}
+            onClick={() => setManualIds([])}
+          >
+            {t.clear}
+          </button>
+        )}
+      </div>
+      <div className="search-pill-wrap" style={{ maxWidth: 'none' }}>
+        <IconSearch size={16} style={{ position: 'absolute', left: 12, color: 'var(--text-muted)' }} />
+        <input
+          type="search"
+          value={manualSearch}
+          onChange={(e) => setManualSearch(e.target.value)}
+          placeholder={t.searchPlacePlaceholder}
+          aria-label={t.searchPlacePlaceholder}
+        />
+      </div>
+      <div style={{ maxHeight: 280, overflowY: 'auto', marginTop: 8 }}>
+        {filteredManualPlaces.map((p) => {
+          const checked = manualIds.includes(p.id);
+          return (
+            <label
+              key={p.id}
+              className="opt-row"
+              style={{ borderBottom: '1px solid var(--line)', padding: '10px 0' }}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={!checked && manualIds.length >= 12}
+                onChange={() => toggleManualPlace(p.id)}
+              />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
+                  {locale === 'en' && p.name_en ? p.name_en : p.name}
+                </span>
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)' }}>
+                  {categoryLabel(p.category, p.category_vi, locale)} · {p.district} ·{' '}
+                  {formatPlacePrice(p, locale)}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <AppShell activeTab="groups" showBottomTabs={false}>
-      <div className="page-narrow has-bottom-bar">
+      <div className="page-responsive has-bottom-bar">
+        {/* Mobile Step Header */}
         <StepHeader
           step={1}
           contextLabel={t.newPlanForGroup(shortId)}
           backTo={`/groups/${encodeURIComponent(groupId)}`}
           isClose
         />
-
-        <section style={{ padding: '14px 20px 0' }}>
+        <section className="mobile-only" style={{ padding: '14px 20px 0' }}>
           <h1 className="h1">{t.tripTitle}</h1>
           <div style={{ marginTop: 8 }}>
             <PrivacyNote text={t.privateDraftNote} />
           </div>
         </section>
+
+        {/* Desktop Step Header */}
+        <DesktopStepHeader
+          step={1}
+          backTo={`/groups/${encodeURIComponent(groupId)}`}
+          backLabel={t.groupTitle(shortId)}
+          metaLine={t.newPlanForGroup(shortId)}
+          title={t.tripTitle}
+          privacyText={t.privateDraftNote}
+        />
 
         {error && (
           <div style={{ padding: '16px 20px 0' }}>
@@ -276,269 +349,162 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
           </div>
         )}
 
-        {/* Departure dates (1-7 consecutive) */}
-        <section style={{ padding: '24px 20px 0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <h2 className="h2">{t.departureDateTitle}</h2>
-            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.consecutiveDaysRule}</span>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              margin: '10px 0 4px',
-            }}
-          >
-            <button
-              type="button"
-              aria-label={t.prevWeek}
-              onClick={() => setWeekStartIso((w) => addDays(w, -7))}
-              style={{
-                width: 44,
-                height: 44,
-                border: 0,
-                background: 'transparent',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <IconChevronLeft size={18} />
-            </button>
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{monthHeader}</span>
-            <button
-              type="button"
-              aria-label={t.nextWeek}
-              onClick={() => setWeekStartIso((w) => addDays(w, 7))}
-              style={{
-                width: 44,
-                height: 44,
-                border: 0,
-                background: 'transparent',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <IconChevronRight size={18} />
-            </button>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 2 }}>
-            {weekDays.map((iso) => {
-              const selected = selectedDates.includes(iso);
-              const isPast = iso < todayIso;
-              const dayNum = Number(iso.slice(8, 10));
-              const wk = weekdayShort(weekdayFromIsoDate(iso), locale);
-              return (
-                <button
-                  key={iso}
-                  type="button"
-                  className="day-pill"
-                  disabled={isPast}
-                  aria-pressed={selected}
-                  onClick={() => handleDayClick(iso)}
-                >
-                  <small>{wk}</small>
-                  <span className="tabular">{dayNum}</span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="tabular" style={{ margin: '10px 0 0', fontSize: 14 }}>
-            <b>{rangeDisplay}</b> · {t.daysCount(selectedDates.length)}
-          </p>
-        </section>
-
-        {/* Daily active hours */}
-        <section style={{ padding: '24px 20px 0' }}>
-          <h2 className="h2">{t.dailyHoursTitle}</h2>
-          <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
-            <label className="field" style={{ flex: 1 }}>
-              {t.startTimeLabel}
-              <input
-                type="time"
-                value={dailyStart}
-                onChange={(e) => setDailyStart(e.target.value)}
-              />
-            </label>
-            <label className="field" style={{ flex: 1 }}>
-              {t.endTimeLabel}
-              <input
-                type="time"
-                value={dailyEnd}
-                onChange={(e) => setDailyEnd(e.target.value)}
-              />
-            </label>
-          </div>
-          <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-            {timeInvalid ? t.dailyHoursError : t.dailyHoursHelp}
-          </p>
-        </section>
-
-        {/* Starting place */}
-        <section style={{ padding: '24px 20px 0' }}>
-          <h2 className="h2">{t.startPlaceTitle}</h2>
-          <div
-            className="list-row"
-            style={{ borderTop: '1px solid var(--line)', marginTop: 10 }}
-          >
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>
-                {selectedStartPlace
-                  ? locale === 'en' && selectedStartPlace.name_en
-                    ? selectedStartPlace.name_en
-                    : selectedStartPlace.name
-                  : '…'}
-              </span>
-              {selectedStartPlace && (
-                <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
-                  {selectedStartPlace.district} ·{' '}
-                  {categoryLabel(selectedStartPlace.category, selectedStartPlace.category_vi, locale)}
-                </span>
-              )}
-            </span>
-            <button
-              type="button"
-              className="btn-text"
-              style={{ fontSize: 14 }}
-              onClick={() => {
-                setStartSearch('');
-                setStartPickerOpen(true);
-              }}
-            >
-              {t.changeBtn}
-            </button>
-          </div>
-          <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-            {t.startPlaceHelp(catalogPlaces.length || 150)}
-          </p>
-        </section>
-
-        {/* Selection method: AI vs Manual */}
-        <section style={{ padding: '24px 20px 0' }}>
-          <h2 className="h2">{t.selectionMethodTitle}</h2>
-          <div role="radiogroup" style={{ marginTop: 4 }}>
-            <label className="opt-row" style={{ borderBottom: '1px solid var(--line)' }}>
-              <input
-                type="radio"
-                name="candidate-mode"
-                checked={mode === 'ai'}
-                onChange={() => setMode('ai')}
-              />
-              <span>
-                <b style={{ fontWeight: 600 }}>{t.aiModeTitle}</b>
-                <br />
-                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.aiModeDesc}</span>
-              </span>
-            </label>
-            <label className="opt-row">
-              <input
-                type="radio"
-                name="candidate-mode"
-                checked={mode === 'manual'}
-                onChange={() => setMode('manual')}
-              />
-              <span>
-                <b style={{ fontWeight: 600 }}>{t.manualModeTitle}</b>
-                <br />
-                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.manualModeDesc}</span>
-              </span>
-            </label>
-          </div>
-
-          {mode === 'manual' && (
-            <div
-              style={{
-                marginTop: 12,
-                padding: 14,
-                borderRadius: 14,
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--line-card)',
-              }}
-            >
+        {/* Responsive 2-column layout (stacked mobile, 2-col desktop) */}
+        <div className="split-2col" style={{ padding: '20px 20px 0' }}>
+          {/* Left column: Calendar + Active hours + Selection mode */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+            <section>
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: 10,
+                  alignItems: 'baseline',
+                  marginBottom: 12,
                 }}
               >
-                <span style={{ fontSize: 13, fontWeight: 600 }}>
-                  {t.manualPickCount(manualIds.length)}
+                <h2 className="h2">{t.departureDateTitle}</h2>
+                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                  {t.consecutiveDaysRule}
                 </span>
-                {manualIds.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-text"
-                    style={{ fontSize: 13, minHeight: 32 }}
-                    onClick={() => setManualIds([])}
-                  >
-                    {t.clear}
-                  </button>
-                )}
               </div>
-              <input
-                type="search"
-                value={manualSearch}
-                onChange={(e) => setManualSearch(e.target.value)}
-                placeholder={t.searchPlacePlaceholder}
-                aria-label={t.searchPlacePlaceholder}
-                style={{
-                  width: '100%',
-                  minHeight: 44,
-                  border: '1px solid var(--control-border)',
-                  borderRadius: 10,
-                  padding: '0 12px',
-                  fontSize: 14,
-                  background: '#FFFFFF',
+              <DateRangeCalendar
+                minDateIso={todayIso}
+                rangeStart={rangeStart}
+                rangeEnd={rangeEnd}
+                maxDays={7}
+                onChangeRange={(s, e) => {
+                  setRangeStart(s);
+                  setRangeEnd(e);
                 }}
               />
-              <div style={{ maxHeight: 280, overflowY: 'auto', marginTop: 8 }}>
-                {filteredManualPlaces.map((p) => {
-                  const checked = manualIds.includes(p.id);
-                  return (
-                    <label
-                      key={p.id}
-                      className="opt-row"
-                      style={{
-                        borderBottom: '1px solid var(--line)',
-                        padding: '10px 0',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={!checked && manualIds.length >= 12}
-                        onChange={() => toggleManualPlace(p.id)}
-                      />
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
-                          {locale === 'en' && p.name_en ? p.name_en : p.name}
-                        </span>
-                        <span style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)' }}>
-                          {categoryLabel(p.category, p.category_vi, locale)} · {p.district} ·{' '}
-                          {formatPlacePrice(p, locale)}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
+              <p className="tabular" style={{ margin: '10px 0 0', fontSize: 14 }}>
+                <b>{rangeDisplay}</b> · {t.daysCount(selectedDates.length)}
+              </p>
+            </section>
+
+            <section>
+              <h2 className="h2">{t.dailyHoursTitle}</h2>
+              <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
+                <label className="field" style={{ flex: 1 }}>
+                  {t.startTimeLabel}
+                  <input
+                    type="time"
+                    value={dailyStart}
+                    onChange={(e) => setDailyStart(e.target.value)}
+                  />
+                </label>
+                <label className="field" style={{ flex: 1 }}>
+                  {t.endTimeLabel}
+                  <input
+                    type="time"
+                    value={dailyEnd}
+                    onChange={(e) => setDailyEnd(e.target.value)}
+                  />
+                </label>
+              </div>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
+                {timeInvalid ? t.dailyHoursError : t.dailyHoursHelp}
+              </p>
+            </section>
+
+            <div className="mobile-only">{renderStartPlaceCard(false)}</div>
+
+            <section>
+              <h2 className="h2">{t.selectionMethodTitle}</h2>
+              <div role="radiogroup" style={{ marginTop: 4 }}>
+                <label className="opt-row" style={{ borderBottom: '1px solid var(--line)' }}>
+                  <input
+                    type="radio"
+                    name="candidate-mode"
+                    checked={mode === 'ai'}
+                    onChange={() => setMode('ai')}
+                  />
+                  <span>
+                    <b style={{ fontWeight: 600 }}>{t.aiModeTitle}</b>
+                    <br />
+                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.aiModeDesc}</span>
+                  </span>
+                </label>
+                <label className="opt-row">
+                  <input
+                    type="radio"
+                    name="candidate-mode"
+                    checked={mode === 'manual'}
+                    onChange={() => setMode('manual')}
+                  />
+                  <span>
+                    <b style={{ fontWeight: 600 }}>{t.manualModeTitle}</b>
+                    <br />
+                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.manualModeDesc}</span>
+                  </span>
+                </label>
+              </div>
+              {mode === 'manual' && renderManualPicker()}
+            </section>
+          </div>
+
+          {/* Right sticky sidebar (Desktop): Start place + live OpenFreeMap + Summary + Primary CTA */}
+          <aside className="desktop-only sticky-col">
+            <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              {renderStartPlaceCard(true)}
+
+              <div
+                style={{
+                  paddingTop: 16,
+                  borderTop: '1px solid var(--line)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  fontSize: 14,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{t.departureDateTitle}</span>
+                  <b className="tabular">
+                    {rangeDisplay} ({t.daysCount(selectedDates.length)})
+                  </b>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{t.dailyHoursTitle}</span>
+                  <b className="tabular">
+                    {dailyStart} – {dailyEnd}
+                  </b>
+                </div>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={!canSubmit}
+                  onClick={() => void handleSubmit()}
+                >
+                  {mode === 'ai' ? t.proposePlacesBtn : t.createManualDraftBtn}
+                </button>
+                {mode === 'ai' && (
+                  <p
+                    style={{
+                      margin: '8px 0 0',
+                      textAlign: 'center',
+                      fontSize: 12,
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    {t.waitUpTo90s}
+                  </p>
+                )}
               </div>
             </div>
-          )}
-        </section>
+          </aside>
+        </div>
 
-        {/* Bottom action bar */}
+        {/* Mobile Sticky Bottom Action Bar */}
         <div className="bottom-action-bar">
           <div className="bottom-action-bar-inner">
             <button
               type="button"
               className="btn-primary"
-              disabled={submitting || timeInvalid || !startPlaceId || (mode === 'manual' && manualIds.length === 0)}
+              disabled={!canSubmit}
               onClick={() => void handleSubmit()}
             >
               {mode === 'ai' ? t.proposePlacesBtn : t.createManualDraftBtn}
@@ -579,23 +545,16 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
           </button>
         </div>
 
-        <input
-          type="search"
-          value={startSearch}
-          onChange={(e) => setStartSearch(e.target.value)}
-          placeholder={t.searchPlacePlaceholder}
-          aria-label={t.searchPlacePlaceholder}
-          style={{
-            marginTop: 12,
-            width: '100%',
-            minHeight: 46,
-            border: '1px solid var(--control-border)',
-            borderRadius: 12,
-            padding: '0 14px',
-            fontSize: 15,
-            background: '#FFFFFF',
-          }}
-        />
+        <div className="search-pill-wrap" style={{ marginTop: 12, maxWidth: 'none' }}>
+          <IconSearch size={16} style={{ position: 'absolute', left: 12, color: 'var(--text-muted)' }} />
+          <input
+            type="search"
+            value={startSearch}
+            onChange={(e) => setStartSearch(e.target.value)}
+            placeholder={t.searchPlacePlaceholder}
+            aria-label={t.searchPlacePlaceholder}
+          />
+        </div>
 
         <div style={{ marginTop: 10, maxHeight: '55dvh', overflowY: 'auto' }}>
           {filteredStartPlaces.map((p) => {

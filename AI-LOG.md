@@ -268,3 +268,13 @@
 - **Changed:** Reserved red strictly for agent warnings and validation violations (using neutral/ochre banners for form/auth/network errors); built a zero-dependency Slippy Map OpenStreetMap tile viewer with an offline Saigon SVG fallback rather than adding a map SDK dependency.
 - **Rejected:** Building v2 photo screens (explicitly excluded by `DESIGN-HANDOFF.md`); computing stop/trip prices client-side (all spending totals come strictly from backend `ValidationResult`); persisting or logging invite tokens (fragment token is read into React state only and stripped immediately with `history.replaceState`).
 
+
+## 2026-12-13: OpenFreeMap (MapLibre GL), Lucide icons, real controls, and desktop layouts (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Replace static mockup-style map and hand-drawn controls with real interactive components (`maplibre-gl` with OpenFreeMap Liberty style, `lucide-react` icons, interactive calendar/currency/search controls) and add desktop 2-column layouts for mobile-only screens.
+- **Kept:** `maplibre-gl` + `lucide-react` dependencies (approved by user), interactive `OsmMap` using `https://tiles.openfreemap.org/styles/liberty` with numbered/tone-coded HTML markers, route polylines, and `fitBounds`, `DateRangeCalendar`, `CurrencyInput`, live Vietnam-time open/closed status badge, and desktop 2-column layouts for Place Detail, Account, Sign-In, Join, Group, Trip Setup, Candidates, Schedule Review, Waiting, and Saved Plan.
+- **Changed:** Fixed strict TypeScript namespace import (`import * as maplibregl from 'maplibre-gl'`) caught by `tsc --noEmit`; replaced inline `display: flex` overrides on `.desktop-only` wrappers with a dedicated `.desktop-only-flex` CSS utility so desktop sidebars remain properly hidden on mobile viewports.
+- **Rejected:** Adding a heavy UI component framework; keeping static raster tile images over an SVG mockup.
+
+
