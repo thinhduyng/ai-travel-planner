@@ -66,6 +66,7 @@ export type WeekdayKey = (typeof WEEKDAYS)[number];
 const VI = {
   brand: 'Đi Sài Gòn',
   navLabel: 'Thanh điều hướng chính',
+  navHome: 'Trang chủ',
   navExplore: 'Khám phá',
   navGroups: 'Nhóm',
   navAccount: 'Tài khoản',
@@ -76,6 +77,7 @@ const VI = {
   close: 'Đóng',
   cancel: 'Hủy',
   save: 'Lưu',
+  apply: 'Áp dụng',
   edit: 'Chỉnh sửa',
   done: 'Hoàn tất',
   undo: 'Hoàn tác',
@@ -85,8 +87,38 @@ const VI = {
   showMore: 'Hiển thị thêm',
   seeMore: 'Xem thêm…',
   seeAll: 'Xem tất cả',
-  viewDetail: 'Xem chi tiết →',
+  viewDetail: 'Xem chi tiết',
+  viewDetailArrow: 'Xem chi tiết →',
   cityName: 'TP. Hồ Chí Minh',
+
+  // Home / Explore (v3)
+  quickSearchAria: 'Tìm nhanh',
+  chooseDistrictPlaceholder: 'Chọn khu vực…',
+  chooseTimePlaceholder: 'Chọn thời gian…',
+  chooseCategoryPlaceholder: 'Chọn loại hình…',
+  categoryFieldLabel: 'Loại hình',
+  exploreSaigonTitle: 'Khám phá Sài Gòn',
+  homeTeaserSubtitle: (n: number) => `${n} địa điểm uy tín, từ quán ăn vỉa hè đến bảo tàng.`,
+  viewModeAria: 'Chế độ hiển thị',
+  viewModeGrid: 'Lưới',
+  viewModeGridAndMap: 'Lưới và bản đồ',
+  paginationAria: 'Phân trang',
+  prevPage: 'Trang trước',
+  nextPage: 'Trang sau',
+  showingRangeOf: (start: number, end: number, total: number) =>
+    `Hiển thị ${start}–${end} trong ${total} địa điểm`,
+  priceSegmentLabel: 'Phân khúc',
+  allSegments: 'Mọi phân khúc',
+  openAtLabel: 'Mở cửa lúc',
+  openAtSummary: (wk: string, time: string) => `mở cửa ${wk} ${time}`,
+  wheelDayCol: 'Thứ',
+  wheelHourCol: 'Giờ',
+  wheelMinuteCol: 'Phút',
+  vietnamTimeNote: 'Giờ Việt Nam (UTC+7).',
+  openUntil: (time: string) => `Mở cửa đến ${time}`,
+  openAllDay: 'Mở cửa cả ngày',
+  breadcrumbNewPlan: 'Kế hoạch mới',
+  breadcrumbSavedPlan: 'Lịch trình đã lưu',
 
   // Home / Explore
   heroTitle: 'Lên kế hoạch khám phá Sài Gòn cùng bạn bè',
@@ -140,7 +172,7 @@ const VI = {
   hideRouteMap: 'Ẩn bản đồ lộ trình',
   moveUp: 'Đưa lên trên',
   moveDown: 'Đưa xuống dưới',
-  searchCatalogPlaceholder: 'Tìm theo tên địa điểm, địa chỉ, quận…',
+  searchCatalogPlaceholder: 'Tìm theo tên địa điểm',
   ticketAdmission: (price: string) => `Vé tham quan: ${price}/người`,
   freeAdmission: 'Miễn phí vé vào cửa',
   indoorSpace: 'Không gian trong nhà',
@@ -388,6 +420,7 @@ type Dict = typeof VI;
 const EN: Dict = {
   brand: 'Đi Sài Gòn',
   navLabel: 'Primary navigation',
+  navHome: 'Home',
   navExplore: 'Explore',
   navGroups: 'Groups',
   navAccount: 'Account',
@@ -398,6 +431,7 @@ const EN: Dict = {
   close: 'Close',
   cancel: 'Cancel',
   save: 'Save',
+  apply: 'Apply',
   edit: 'Edit',
   done: 'Done',
   undo: 'Undo',
@@ -407,8 +441,37 @@ const EN: Dict = {
   showMore: 'Show more',
   seeMore: 'See more…',
   seeAll: 'See all',
-  viewDetail: 'View details →',
+  viewDetail: 'View details',
+  viewDetailArrow: 'View details →',
   cityName: 'Ho Chi Minh City',
+
+  quickSearchAria: 'Quick search',
+  chooseDistrictPlaceholder: 'Choose district…',
+  chooseTimePlaceholder: 'Choose time…',
+  chooseCategoryPlaceholder: 'Choose category…',
+  categoryFieldLabel: 'Category',
+  exploreSaigonTitle: 'Explore Saigon',
+  homeTeaserSubtitle: (n: number) => `${n} verified places, from street food stalls to museums.`,
+  viewModeAria: 'Display mode',
+  viewModeGrid: 'Grid',
+  viewModeGridAndMap: 'Grid & map',
+  paginationAria: 'Pagination',
+  prevPage: 'Previous page',
+  nextPage: 'Next page',
+  showingRangeOf: (start: number, end: number, total: number) =>
+    `Showing ${start}–${end} of ${total} places`,
+  priceSegmentLabel: 'Price tier',
+  allSegments: 'All tiers',
+  openAtLabel: 'Open at',
+  openAtSummary: (wk: string, time: string) => `open ${wk} ${time}`,
+  wheelDayCol: 'Day',
+  wheelHourCol: 'Hour',
+  wheelMinuteCol: 'Minute',
+  vietnamTimeNote: 'Vietnam time (UTC+7).',
+  openUntil: (time: string) => `Open until ${time}`,
+  openAllDay: 'Open all day',
+  breadcrumbNewPlan: 'New plan',
+  breadcrumbSavedPlan: 'Saved plan',
 
   heroTitle: 'Plan your Saigon trip with friends',
   heroSubtitleMobile: 'Schedule around opening hours and keep spending clear for every member.',
@@ -459,7 +522,7 @@ const EN: Dict = {
   hideRouteMap: 'Hide route map',
   moveUp: 'Move up',
   moveDown: 'Move down',
-  searchCatalogPlaceholder: 'Search by place name, address, or district…',
+  searchCatalogPlaceholder: 'Search by place name',
   ticketAdmission: (price: string) => `Admission: ${price}/person`,
   freeAdmission: 'Free admission',
   indoorSpace: 'Indoor',
@@ -836,6 +899,19 @@ export function weekdayFull(day: WeekdayKey, locale: Locale): string {
   return locale === 'vi' ? mapVi[day] : mapEn[day];
 }
 
+export const PRICE_SEGMENTS: { level: string; vi: string; en: string }[] = [
+  { level: '1', vi: 'Bình dân', en: 'Budget' },
+  { level: '2', vi: 'Vừa phải', en: 'Moderate' },
+  { level: '3', vi: 'Khá cao', en: 'Upscale' },
+  { level: '4', vi: 'Cao cấp', en: 'Luxury' },
+];
+
+export function priceSegmentLabel(level: number | string, locale: Locale): string {
+  const found = PRICE_SEGMENTS.find((s) => s.level === String(level));
+  if (found) return locale === 'vi' ? found.vi : found.en;
+  return locale === 'vi' ? 'Vừa phải' : 'Moderate';
+}
+
 export function formatPlacePrice(place: Place, locale: Locale): string {
   if (place.ticket_price_vnd !== null && place.ticket_price_vnd > 0) {
     const formatted = formatCurrency(place.ticket_price_vnd, locale);
@@ -847,8 +923,30 @@ export function formatPlacePrice(place: Place, locale: Locale): string {
   ) {
     return locale === 'vi' ? 'Miễn phí' : 'Free';
   }
-  const lvl = Math.max(1, Math.min(4, place.price_level || 1));
-  return '₫'.repeat(lvl);
+  return priceSegmentLabel(place.price_level || 2, locale);
+}
+
+export function formatPlaceClosingHint(place: Place, locale: Locale): string | null {
+  const today = getVietnamWeekday();
+  const periods = place.opening_hours?.[today];
+  if (!periods || periods.length === 0) return null;
+  if (periods.some(([open, close]) => open === '00:00' && (close === '23:59' || close === '24:00'))) {
+    return locale === 'vi' ? 'Mở cửa cả ngày' : 'Open all day';
+  }
+  const lastClose = periods[periods.length - 1][1];
+  if (!lastClose) return null;
+  return locale === 'vi' ? `Mở cửa đến ${lastClose}` : `Open until ${lastClose}`;
+}
+
+export function getVietnamNowParts(): { weekday: WeekdayKey; hour: number; minute: number } {
+  const now = new Date();
+  const vn = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  const idx = vn.getUTCDay();
+  const weekday: WeekdayKey = idx === 0 ? 'sun' : WEEKDAYS[idx - 1];
+  const hour = vn.getUTCHours();
+  const rawMin = vn.getUTCMinutes();
+  const minute = Math.floor(rawMin / 15) * 15;
+  return { weekday, hour, minute };
 }
 
 export function getVietnamTodayIso(): string {

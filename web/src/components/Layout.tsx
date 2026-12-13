@@ -5,10 +5,12 @@ import { Link } from '../router';
 import type { Place } from '../types';
 import {
   CategoryIcon,
+  IconCheck,
   IconChevronLeft,
   IconChevronRight,
   IconClose,
   IconCompass,
+  IconHome,
   IconLock,
   IconMapPin,
   IconUser,
@@ -32,7 +34,9 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function DesktopHeader({ activeTab }: { activeTab: 'explore' | 'groups' | 'account' | 'none' }) {
+export type NavTab = 'home' | 'explore' | 'groups' | 'account' | 'none';
+
+export function DesktopHeader({ activeTab }: { activeTab: NavTab }) {
   const { me } = useApp();
   const { t } = useI18n();
 
@@ -42,7 +46,7 @@ export function DesktopHeader({ activeTab }: { activeTab: 'explore' | 'groups' |
         <BrandLogo />
         <nav aria-label={t.navLabel} className="desktop-nav">
           <Link
-            to="/"
+            to="/explore"
             className="desktop-nav-link"
             aria-current={activeTab === 'explore' ? 'page' : undefined}
           >
@@ -66,7 +70,18 @@ export function DesktopHeader({ activeTab }: { activeTab: 'explore' | 'groups' |
         ) : (
           <Link
             to="/signin"
-            style={{ fontSize: 15, fontWeight: 600, textDecoration: 'none', padding: '10px 0' }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              minHeight: 40,
+              padding: '0 18px',
+              borderRadius: 999,
+              border: '1px solid var(--control-border)',
+              color: 'var(--text)',
+              textDecoration: 'none',
+              fontSize: 14,
+              fontWeight: 600,
+            }}
           >
             {t.signIn}
           </Link>
@@ -109,12 +124,20 @@ export function DesktopFooter() {
   );
 }
 
-export function BottomTabBar({ activeTab }: { activeTab: 'explore' | 'groups' | 'account' }) {
+export function BottomTabBar({ activeTab }: { activeTab: 'home' | 'explore' | 'groups' | 'account' }) {
   const { t } = useI18n();
   return (
     <nav aria-label={t.navLabel} className="bottom-tabs">
       <Link
         to="/"
+        className="bottom-tab"
+        aria-current={activeTab === 'home' ? 'page' : undefined}
+      >
+        <IconHome size={20} />
+        {t.navHome}
+      </Link>
+      <Link
+        to="/explore"
         className="bottom-tab"
         aria-current={activeTab === 'explore' ? 'page' : undefined}
       >
@@ -147,7 +170,7 @@ export function AppShell({
   showDesktopFooter = true,
   children,
 }: {
-  activeTab: 'explore' | 'groups' | 'account' | 'none';
+  activeTab: NavTab;
   showBottomTabs?: boolean;
   showDesktopFooter?: boolean;
   children: ReactNode;
@@ -235,71 +258,65 @@ export function DesktopStepHeader({
   privacyText: string;
 }) {
   const { t } = useI18n();
+  const renderStep = (n: 1 | 2 | 3, label: string) => {
+    const done = step > n;
+    const current = step === n;
+    return (
+      <span
+        aria-current={current ? 'step' : undefined}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          color: current || done ? 'var(--green)' : 'var(--text-muted)',
+          fontWeight: current ? 700 : 400,
+        }}
+      >
+        {done && <IconCheck size={15} />}
+        {label}
+      </span>
+    );
+  };
+
   return (
     <div className="desktop-only" style={{ marginBottom: 24 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--text-muted)' }}>
-        <Link
-          to={backTo}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            textDecoration: 'none',
-            fontWeight: 600,
-          }}
-        >
-          <IconChevronLeft size={16} />
+      <p style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>
+        <Link to={backTo} style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
           {backLabel}
         </Link>
-        <span>·</span>
+        {' / '}
         <span>{metaLine}</span>
+      </p>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          gap: 12,
+          marginTop: 14,
+        }}
+      >
+        <h1 className="h1" style={{ fontSize: 40 }}>
+          {title}
+        </h1>
+        <PrivacyNote text={privacyText} />
       </div>
-      <h1 className="h1" style={{ marginTop: 8 }}>
-        {title}
-      </h1>
       <div
         role="group"
         aria-label={t.planningProgress}
         style={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: '6px 20px',
+          gap: '6px 22px',
           alignItems: 'center',
-          marginTop: 12,
-          paddingBottom: 14,
-          borderBottom: '1px solid var(--line)',
+          marginTop: 14,
           fontSize: 14,
         }}
       >
-        <span
-          aria-current={step === 1 ? 'step' : undefined}
-          style={{
-            color: step === 1 ? 'var(--green)' : 'var(--text-muted)',
-            fontWeight: step === 1 ? 700 : 400,
-          }}
-        >
-          {t.step1Label}
-        </span>
-        <span
-          aria-current={step === 2 ? 'step' : undefined}
-          style={{
-            color: step === 2 ? 'var(--green)' : 'var(--text-muted)',
-            fontWeight: step === 2 ? 700 : 400,
-          }}
-        >
-          {t.step2Label}
-        </span>
-        <span
-          aria-current={step === 3 ? 'step' : undefined}
-          style={{
-            color: step === 3 ? 'var(--green)' : 'var(--text-muted)',
-            fontWeight: step === 3 ? 700 : 400,
-          }}
-        >
-          {t.step3Label}
-        </span>
-        <span style={{ flex: 1 }} />
-        <PrivacyNote text={privacyText} />
+        {renderStep(1, t.step1Label)}
+        {renderStep(2, t.step2Label)}
+        {renderStep(3, t.step3Label)}
       </div>
     </div>
   );

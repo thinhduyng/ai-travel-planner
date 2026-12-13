@@ -297,7 +297,7 @@ export function OsmMap({
                     textDecoration: 'none',
                   }}
                 >
-                  {t.viewDetail}
+                  {t.viewDetailArrow}
                 </Link>
               )}
             </div>

@@ -80,6 +80,13 @@ button[aria-disabled="true"] {
   background-repeat: repeat;
 }
 
+.tile-soft-bg {
+  background-color: #F6ECD6;
+  background-image: var(--tile-soft);
+  background-size: 44px 44px;
+  background-repeat: repeat;
+}
+
 /* Typography */
 .font-display {
   font-family: var(--font-display);
@@ -216,22 +223,22 @@ button[aria-disabled="true"] {
 .desktop-header {
   display: none;
   border-bottom: 1px solid var(--line);
-  background: var(--bg-page);
+  background: var(--bg-surface);
 }
 
 .desktop-header-inner {
   max-width: var(--max-w-desktop);
   margin: 0 auto;
-  padding: 10px 32px;
+  padding: 12px 32px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 32px;
+  gap: 36px;
 }
 
 .desktop-nav {
   display: flex;
-  gap: 24px;
+  gap: 28px;
   flex: 1;
 }
 
@@ -261,7 +268,7 @@ button[aria-disabled="true"] {
   min-height: 44px;
 }
 
-/* Bottom Tab Bar (mobile only) */
+/* Bottom Tab Bar (mobile only, 4 tabs in v3) */
 .bottom-tabs {
   position: fixed;
   left: 0;
@@ -272,7 +279,7 @@ button[aria-disabled="true"] {
   background: var(--bg-surface);
   border-top: 1px solid var(--line);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
 
@@ -298,6 +305,7 @@ button[aria-disabled="true"] {
 .desktop-footer {
   display: none;
   border-top: 1px solid var(--line);
+  background: var(--bg-surface);
   margin-top: auto;
 }
 
@@ -1094,6 +1102,262 @@ button[aria-disabled="true"] {
 
 .auth-split-main {
   padding: 28px 20px;
+}
+
+/* v3 iOS-style Wheel Picker & Toggle Switch */
+.wheel-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: 180px;
+  overflow: hidden;
+}
+
+.wheel-band {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 72px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  pointer-events: none;
+}
+
+.wheel-col {
+  position: relative;
+  height: 180px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.wheel-col::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-item {
+  height: 36px;
+  flex: none;
+  scroll-snap-align: center;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  padding: 0;
+  transition: opacity 0.12s ease;
+}
+
+.wheel-item--selected {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--control-border);
+  padding: 0;
+  flex: none;
+  transition: background-color 0.16s ease;
+}
+
+.toggle-switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transition: transform 0.16s ease;
+}
+
+.toggle-switch--on {
+  background: var(--green);
+}
+
+.toggle-switch--on span {
+  transform: translateX(18px);
+}
+
+/* v3 Dropdown Pills & Popovers */
+.dd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: #FFFFFF;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.dd-btn--on {
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 600;
+}
+
+.dd-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  min-width: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 12px 32px rgba(28, 36, 32, 0.16);
+}
+
+.dd-option {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dd-option:hover {
+  background: var(--bg-subtle);
+}
+
+.dd-option--selected {
+  background: var(--green-tint);
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* v3 Pagination */
+.pager-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--control-border);
+  background: #FFFFFF;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0;
+}
+
+.pager-btn--active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.pager-btn--disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: #CDBFA3;
+}
+
+/* v3 Home quick-search fields */
+.qs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.qs-field select,
+.qs-field button.qs-trigger {
+  min-height: 48px;
+  width: 100%;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+  background: #FFFFFF;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* v3 Explore place cards */
+.place-card-desktop {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: var(--text);
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.place-card-desktop:hover {
+  box-shadow: 0 6px 20px rgba(28, 36, 32, 0.08);
+}
+
+.place-card-desktop--active {
+  border: 2px solid var(--green);
+}
+
+.place-card-mobile {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+/* v3 Desktop centered card overlapping tile band (Join, Sign-in, Waiting) */
+.tile-overlap-card {
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 36px;
+}
+
+.v3-card {
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px;
 }
 
 /* Loading skeleton */

@@ -16,7 +16,9 @@ import {
   Compass,
   Copy,
   ExternalLink,
+  Home,
   Landmark,
+  LayoutGrid,
   Link2,
   List,
   Lock,
@@ -63,6 +65,8 @@ function wrap(
   );
 }
 
+export const IconHome = (p: IconProps) => wrap(Home, p);
+export const IconGrid = (p: IconProps) => wrap(LayoutGrid, p);
 export const IconMapPin = (p: IconProps) => wrap(MapPin, p);
 export const IconCompass = (p: IconProps) => wrap(Compass, p);
 export const IconUsers = (p: IconProps) => wrap(Users, p);
