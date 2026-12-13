@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { searchPlaces, type PlaceFilters } from '../api';
 import { SheetDialog } from '../components/Layout';
-import { CATEGORIES, DISTRICTS, useI18n, WEEKDAYS, weekdayShort, type WeekdayKey } from '../i18n';
+import { OpenAtWheelPicker, type OpenAtValue } from '../components/OpenAtWheelPicker';
+import {
+  CATEGORIES,
+  DISTRICTS,
+  PRICE_SEGMENTS,
+  useI18n,
+  type WeekdayKey,
+} from '../i18n';
 
 interface FilterSheetProps {
   open: boolean;
@@ -13,12 +20,14 @@ interface FilterSheetProps {
 export function FilterSheet({ open, onClose, initialFilters, onApply }: FilterSheetProps) {
   const { t, locale } = useI18n();
   const [draft, setDraft] = useState<PlaceFilters>(initialFilters);
+  const [openNowActive, setOpenNowActive] = useState(false);
   const [showAllCats, setShowAllCats] = useState(false);
   const [matchCount, setMatchCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (open) {
       setDraft(initialFilters);
+      setOpenNowActive(false);
       const selectedIdx = CATEGORIES.findIndex((c) => c.id === initialFilters.category);
       setShowAllCats(selectedIdx >= 4);
     }
@@ -52,26 +61,14 @@ export function FilterSheet({ open, onClose, initialFilters, onApply }: FilterSh
     setDraft((prev) => ({ ...prev, price_level: prev.price_level === lvl ? undefined : lvl }));
   };
 
-  const toggleWeekday = (day: WeekdayKey) => {
-    setDraft((prev) => {
-      if (prev.weekday === day) {
-        return { ...prev, weekday: undefined, time: undefined };
-      }
-      return { ...prev, weekday: day, time: prev.time || '19:30' };
-    });
-  };
-
-  const handleTimeChange = (val: string) => {
-    setDraft((prev) => {
-      if (!val) {
-        return { ...prev, weekday: undefined, time: undefined };
-      }
-      return { ...prev, weekday: prev.weekday || 'sat', time: val };
-    });
-  };
+  const openAtValue: OpenAtValue | null =
+    draft.weekday && draft.time
+      ? { weekday: draft.weekday as WeekdayKey, time: draft.time }
+      : null;
 
   const handleReset = () => {
     setDraft({});
+    setOpenNowActive(false);
   };
 
   const handleApply = () => {
@@ -97,7 +94,7 @@ export function FilterSheet({ open, onClose, initialFilters, onApply }: FilterSh
         </button>
       </div>
 
-      {/* Category chips */}
+      {/* Category chips (single choice) */}
       <div style={{ marginTop: 14 }}>
         <p style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 600 }}>{t.filterCategory}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -147,59 +144,41 @@ export function FilterSheet({ open, onClose, initialFilters, onApply }: FilterSh
         </select>
       </label>
 
-      {/* Price level 1..4 */}
+      {/* Price segment (Phân khúc: words only, 2x2 grid) */}
       <div style={{ marginTop: 22 }}>
-        <p style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 600 }}>{t.filterPrice}</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
-          {(['1', '2', '3', '4'] as const).map((lvl) => (
+        <p style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 600 }}>{t.priceSegmentLabel}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
+          {PRICE_SEGMENTS.map((seg) => (
             <button
-              key={lvl}
+              key={seg.level}
               type="button"
               className="seg-btn"
-              aria-pressed={draft.price_level === lvl}
-              onClick={() => togglePrice(lvl)}
+              aria-pressed={draft.price_level === seg.level}
+              onClick={() => togglePrice(seg.level)}
             >
-              {'₫'.repeat(Number(lvl))}
+              {locale === 'vi' ? seg.vi : seg.en}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Opening hours: paired weekday + time */}
+      {/* Open at: iOS-style 3-column wheel picker + Đang mở cửa switch */}
       <div style={{ marginTop: 22 }}>
-        <p style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 600 }}>{t.filterOpeningHours}</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-          {WEEKDAYS.map((day) => (
-            <button
-              key={day}
-              type="button"
-              className="seg-btn"
-              aria-pressed={draft.weekday === day}
-              onClick={() => toggleWeekday(day)}
-            >
-              {weekdayShort(day, locale)}
-            </button>
-          ))}
-        </div>
-        <input
-          type="time"
-          value={draft.time || ''}
-          onChange={(e) => handleTimeChange(e.target.value)}
-          aria-label={t.timeSlotLabel}
-          style={{
-            marginTop: 8,
-            width: '100%',
-            minHeight: 46,
-            border: '1px solid var(--control-border)',
-            borderRadius: 12,
-            padding: '0 12px',
-            fontSize: 16,
-            background: '#FFFFFF',
+        <p style={{ margin: '0 0 2px', fontSize: 15, fontWeight: 600 }}>{t.openAtLabel}</p>
+        <OpenAtWheelPicker
+          value={openAtValue}
+          onChange={(next) =>
+            setDraft((prev) => ({ ...prev, weekday: next.weekday, time: next.time }))
+          }
+          openNowActive={openNowActive}
+          onToggleOpenNow={(active) => {
+            setOpenNowActive(active);
+            if (!active) {
+              setDraft((prev) => ({ ...prev, weekday: undefined, time: undefined }));
+            }
           }}
+          bordered
         />
-        <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
-          {t.filterOpeningHint}
-        </p>
       </div>
 
       {/* Apply CTA */}

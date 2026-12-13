@@ -6,6 +6,7 @@ import { AccountScreen } from './screens/AccountScreen';
 import { DraftScreen } from './screens/DraftScreen';
 import { ExploreScreen } from './screens/ExploreScreen';
 import { GroupScreen } from './screens/GroupScreen';
+import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { PlaceDetailScreen } from './screens/PlaceDetailScreen';
 import { SavedPlanScreen } from './screens/SavedPlanScreen';
@@ -18,9 +19,9 @@ function AppRoutes() {
 
   switch (matched.name) {
     case 'home':
-      return <ExploreScreen mode="home" />;
+      return <HomeScreen />;
     case 'explore':
-      return <ExploreScreen mode="explore" />;
+      return <ExploreScreen />;
     case 'place_detail':
       return <PlaceDetailScreen placeId={matched.placeId} />;
     case 'account':
@@ -42,7 +43,7 @@ function AppRoutes() {
     case 'not_found':
     default:
       return (
-        <AppShell activeTab="explore">
+        <AppShell activeTab="home">
           <div className="page-narrow" style={{ padding: '40px 20px' }}>
             <h1 className="h1">{t.errNotFound}</h1>
             <div style={{ marginTop: 20 }}>
