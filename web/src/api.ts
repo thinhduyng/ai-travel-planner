@@ -17,13 +17,36 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details: Violation[];
+  readonly retryAfterSeconds?: number;
 
-  constructor(status: number, code: string, message: string, details: Violation[] = []) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details: Violation[] = [],
+    retryAfterSeconds?: number,
+  ) {
     super(message);
     this.status = status;
     this.code = code;
     this.details = details;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+function parseRetryAfter(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const trimmed = header.trim();
+  const secs = Number(trimmed);
+  if (Number.isFinite(secs) && secs > 0) {
+    return Math.ceil(secs);
+  }
+  const dateMs = Date.parse(trimmed);
+  if (Number.isFinite(dateMs)) {
+    const diff = Math.ceil((dateMs - Date.now()) / 1000);
+    return diff > 0 ? diff : undefined;
+  }
+  return undefined;
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -56,7 +79,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const code = errBody?.error?.code ?? `http_${resp.status}`;
     const message = errBody?.error?.message ?? (text.trim() || `Request failed (${resp.status})`);
     const details = Array.isArray(errBody?.error?.details) ? errBody.error.details : [];
-    throw new ApiError(resp.status, code, message, details);
+    const retryAfterSeconds = parseRetryAfter(resp.headers.get('Retry-After'));
+    throw new ApiError(resp.status, code, message, details, retryAfterSeconds);
   }
 
   return parsed as T;
@@ -157,6 +181,13 @@ export function generateAgentCandidates(groupId: string, trip: TripRequest): Pro
   return request<Draft>(`/v1/groups/${encodeURIComponent(groupId)}/agent/candidates`, {
     method: 'POST',
     body: JSON.stringify({ trip }),
+  });
+}
+
+export function createManualDraft(groupId: string, candidatePlaceIds: string[]): Promise<Draft> {
+  return request<Draft>(`/v1/groups/${encodeURIComponent(groupId)}/drafts`, {
+    method: 'POST',
+    body: JSON.stringify({ candidate_place_ids: candidatePlaceIds }),
   });
 }
 

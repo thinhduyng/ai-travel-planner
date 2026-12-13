@@ -1,13 +1,20 @@
 // Local browser bookmarks for group IDs and saved plan IDs (backend intentionally has no list endpoints).
 // Never store credentials, tokens, or invite secrets here.
 
+import type { TripRequest } from './types';
+
 const GROUPS_KEY = 'atp_recent_groups_v1';
 const PLANS_KEY = 'atp_recent_plans_v1';
+const LOCALE_KEY = 'atp_locale_v1';
+const DRAFT_TRIP_PREFIX = 'atp_draft_trip_v1_';
+
+export type Locale = 'vi' | 'en';
 
 export interface SavedPlanRef {
   groupId: string;
   planId: string;
   savedAt: string;
+  summary?: string;
 }
 
 export function loadRecentGroups(): string[] {
@@ -46,17 +53,47 @@ export function loadSavedPlans(groupId: string): SavedPlanRef[] {
   }
 }
 
-export function rememberSavedPlan(groupId: string, planId: string): void {
+export function rememberSavedPlan(groupId: string, planId: string, summary?: string): void {
   try {
     const raw = localStorage.getItem(PLANS_KEY);
     const existing: SavedPlanRef[] = raw ? JSON.parse(raw) : [];
     const filtered = Array.isArray(existing)
       ? existing.filter((x) => !(x.groupId === groupId && x.planId === planId))
       : [];
-    const next: SavedPlanRef[] = [{ groupId, planId, savedAt: new Date().toISOString() }, ...filtered].slice(0, 40);
+    const next: SavedPlanRef[] = [
+      { groupId, planId, savedAt: new Date().toISOString(), summary },
+      ...filtered,
+    ].slice(0, 40);
     localStorage.setItem(PLANS_KEY, JSON.stringify(next));
   } catch {
     // ignore quota errors
+  }
+}
+
+export function saveDraftTrip(draftId: string, trip: TripRequest): void {
+  try {
+    sessionStorage.setItem(DRAFT_TRIP_PREFIX + draftId, JSON.stringify(trip));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadDraftTrip(draftId: string): TripRequest | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_TRIP_PREFIX + draftId);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<TripRequest>;
+    if (
+      Array.isArray(parsed.dates) &&
+      typeof parsed.daily_start === 'string' &&
+      typeof parsed.daily_end === 'string' &&
+      typeof parsed.start_place_id === 'string'
+    ) {
+      return parsed as TripRequest;
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 
@@ -64,6 +101,29 @@ export function clearPrivateBookmarks(): void {
   try {
     localStorage.removeItem(GROUPS_KEY);
     localStorage.removeItem(PLANS_KEY);
+    for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(DRAFT_TRIP_PREFIX)) {
+        sessionStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function loadLocale(): Locale {
+  try {
+    const raw = localStorage.getItem(LOCALE_KEY);
+    return raw === 'en' ? 'en' : 'vi';
+  } catch {
+    return 'vi';
+  }
+}
+
+export function saveLocale(locale: Locale): void {
+  try {
+    localStorage.setItem(LOCALE_KEY, locale);
   } catch {
     // ignore
   }
@@ -71,4 +131,15 @@ export function clearPrivateBookmarks(): void {
 
 export function formatVnd(amount: number): string {
   return `${amount.toLocaleString('en-US')} VND`;
+}
+
+export function formatCurrency(amount: number, locale: Locale = 'vi'): string {
+  const num = Math.round(amount).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US');
+  return `${num} ₫`;
+}
+
+export function formatShortGroupId(groupId: string): string {
+  const clean = groupId.trim();
+  if (clean.length <= 6) return clean.toUpperCase();
+  return clean.slice(-4).toUpperCase();
 }
