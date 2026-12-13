@@ -20,13 +20,14 @@ import (
 
 // Options configures the server. A nil Planner means planner.Fake.
 type Options struct {
-	Planner planner.Planner
-	Catalog *places.Catalog
-	Auth    *authhttp.Handler
-	Drafts  *drafts.Handler
-	Groups  *grouphttp.Handler
-	Profile *profilehttp.Handler
-	Agent   *agenthttp.Handler
+	Planner   planner.Planner
+	Catalog   *places.Catalog
+	Auth      *authhttp.Handler
+	Drafts    *drafts.Handler
+	Groups    *grouphttp.Handler
+	Profile   *profilehttp.Handler
+	Agent     *agenthttp.Handler
+	StaticDir string
 }
 
 // New returns the API's HTTP handler.
@@ -59,6 +60,9 @@ func New(opts Options) http.Handler {
 	})
 	// Routes for the contract endpoints come from the OpenAPI spec (internal/api).
 	api.HandlerWithOptions(&itinerary.Handler{Planner: opts.Planner}, api.StdHTTPServerOptions{BaseRouter: mux})
+	if opts.StaticDir != "" {
+		mux.Handle("/", spaHandler(opts.StaticDir))
+	}
 	return recoverer(mux)
 }
 
