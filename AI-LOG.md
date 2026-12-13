@@ -311,3 +311,19 @@
 - **Kept:** Loopback origin allowlist (`localhost`, `127.0.0.1`, `::1`) and `session` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/`) on loopback HTTP in `api/internal/authhttp/authhttp.go`, full unit tests in `api/internal/authhttp/authhttp_test.go`, and updated `README.md` + `.env.example`. Verified with `make check`.
 - **Changed:** Split cookie construction into an explicit HTTPS branch (`__Host-session`, `Secure: true`) and a loopback-only HTTP branch with a scoped `nolint:gosec` comment after `golangci-lint` (`gosec G124`) flagged dynamic `Secure: h.secure`.
 - **Rejected:** Allowing arbitrary `http://` origins or adding a flag that disables `Secure` cookies on non-loopback hosts.
+
+## 2026-12-13: Expand full-flow E2E coverage (PA#3)
+
+- **Tool:** Copilot
+- **Asked for:** Create a test branch and add broad automated end-to-end test coverage for the full travel-planning flow.
+- **Kept:** The repository's opt-in Go HTTP integration approach with isolated PostgreSQL schemas, a deterministic catalog, and a fake account verifier; no live LLM or provider calls.
+- **Changed:** Expanded `TestTwoAccountLoginGroupInviteDraftSave` to cover session/origin checks, public catalog access, invitation privacy and single-use join, group/member caps, draft ownership and lifecycle/version conflicts, invalid schedule rejection, cap revalidation, explicit/idempotent Save, shared-plan authorization, saved-draft immutability, and logout; documented its run command in `README.md`.
+- **Rejected:** Adding a browser-test dependency; reused the existing Go `httptest` + PostgreSQL end-to-end test pattern.
+
+## 2026-12-13: Add validation edge-case scenarios (PA#3)
+
+- **Tool:** Copilot
+- **Asked for:** Add more end-to-end scenarios and report defects with details.
+- **Kept:** Offline-safe server/API tests with local PostgreSQL and deterministic fixtures; no real LLM or weather-provider calls.
+- **Changed:** Added end-to-end coverage that rejects schedules containing removed candidates or omitting pinned candidates, missing member selections, and outdoor visits without a trusted forecast; asserted these remain unpublished, and documented the expanded scenario set in `README.md`.
+- **Rejected:** Treating expected validation failures as defects or introducing real provider calls into automated tests.
