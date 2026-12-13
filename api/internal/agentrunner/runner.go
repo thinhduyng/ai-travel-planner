@@ -697,8 +697,10 @@ func prefilterPlaces(all []places.Place, participants []ParticipantSummary, trip
 	ranked := make([]scored, 0, len(all))
 	for _, p := range all {
 		s := 0
-		if openOnAnyDay(p, weekdays) {
+		if openDuringWindow(p, trip) {
 			s += 10
+		} else if openOnAnyDay(p, weekdays) {
+			s += 2
 		}
 		for _, tag := range p.Interests {
 			if interestSet[strings.ToLower(tag)] {
@@ -785,13 +787,20 @@ func selectWorkingPlaces(allowed []places.Place, pinned []string, trip agenthttp
 			pinnedPlaces = append(pinnedPlaces, p)
 			continue
 		}
-		if !openOnAnyDay(p, weekdays) {
+		if !openDuringWindow(p, trip) {
 			continue
 		}
 		if perPersonCap != nil && p.TicketPriceVND != nil && int64(*p.TicketPriceVND) > *perPersonCap {
 			continue
 		}
 		others = append(others, p)
+	}
+	if len(others) == 0 {
+		for _, p := range allowed {
+			if !pinSet[p.ID] && openOnAnyDay(p, weekdays) {
+				others = append(others, p)
+			}
+		}
 	}
 	if len(others) == 0 {
 		for _, p := range allowed {
@@ -989,19 +998,32 @@ func toEvalStops(stops []agenthttp.Stop, allAliases []string) []EvalStop {
 	for _, s := range stops {
 		localStart := s.Start.In(vietnamLoc)
 		localEnd := s.End.In(vietnamLoc)
-		// Group identical (item_id, qty) selections into EvalItem entries.
+		// Merge duplicate (participant, item) selections first so eval.mjs never sees a member twice in "for".
+		type memberItem struct {
+			alias string
+			item  string
+		}
+		miOrder := make([]memberItem, 0, len(s.Selections))
+		miQty := make(map[memberItem]int64, len(s.Selections))
+		for _, sel := range s.Selections {
+			key := memberItem{alias: sel.ParticipantAlias, item: sel.ItemID}
+			if _, ok := miQty[key]; !ok {
+				miOrder = append(miOrder, key)
+			}
+			miQty[key] += sel.Quantity
+		}
 		type itemKey struct {
 			id  string
 			qty int64
 		}
 		order := make([]itemKey, 0)
 		membersByKey := make(map[itemKey][]string)
-		for _, sel := range s.Selections {
-			k := itemKey{id: sel.ItemID, qty: sel.Quantity}
+		for _, mi := range miOrder {
+			k := itemKey{id: mi.item, qty: miQty[mi]}
 			if _, exists := membersByKey[k]; !exists {
 				order = append(order, k)
 			}
-			membersByKey[k] = append(membersByKey[k], sel.ParticipantAlias)
+			membersByKey[k] = append(membersByKey[k], mi.alias)
 		}
 		items := make([]EvalItem, 0, len(order))
 		for _, k := range order {
@@ -1048,27 +1070,48 @@ func buildFallbackStops(trip agenthttp.TripRequest, aliases []string, inspected 
 		if err != nil {
 			continue
 		}
+		wd := strings.ToLower(day.Weekday().String()[:3])
 		p := ordered[dayIdx%len(ordered)]
+		boundStartMin := dailyStart.Hour()*60 + dailyStart.Minute()
+		boundEndMin := dailyEnd.Hour()*60 + dailyEnd.Minute()
+		startOffset := travel[[2]string{trip.StartPlaceID, p.ID}]
+		if p.ID == trip.StartPlaceID {
+			startOffset = 0
+		}
+		earliestStart := boundStartMin + startOffset
+		visitStartMin, visitEndMin := pickOpenSlot(p, wd, earliestStart, boundEndMin)
+		for _, cand := range ordered {
+			if len(menus[cand.ID]) == 0 {
+				continue
+			}
+			off := travel[[2]string{trip.StartPlaceID, cand.ID}]
+			if cand.ID == trip.StartPlaceID {
+				off = 0
+			}
+			sMin, eMin := pickOpenSlot(cand, wd, boundStartMin+off, boundEndMin)
+			if eMin > sMin && (pinSet[cand.ID] || visitEndMin <= visitStartMin) {
+				p = cand
+				visitStartMin, visitEndMin = sMin, eMin
+				if pinSet[cand.ID] {
+					break
+				}
+			}
+		}
 		items := menus[p.ID]
 		if len(items) == 0 {
 			continue
 		}
 		chosen := pickCheapestValidItem(p, items)
-		startOffset := travel[[2]string{trip.StartPlaceID, p.ID}]
-		if p.ID == trip.StartPlaceID {
-			startOffset = 0
+		if visitEndMin <= visitStartMin {
+			visitStartMin = earliestStart
+			visitEndMin = minInt(earliestStart+60, boundEndMin)
+			if visitEndMin <= visitStartMin {
+				visitStartMin = boundStartMin
+				visitEndMin = boundEndMin
+			}
 		}
-		boundStart := time.Date(day.Year(), day.Month(), day.Day(), dailyStart.Hour(), dailyStart.Minute(), 0, 0, vietnamLoc)
-		boundEnd := time.Date(day.Year(), day.Month(), day.Day(), dailyEnd.Hour(), dailyEnd.Minute(), 0, 0, vietnamLoc)
-		visitStart := boundStart.Add(time.Duration(startOffset) * time.Minute)
-		visitEnd := visitStart.Add(60 * time.Minute)
-		if visitEnd.After(boundEnd) {
-			visitEnd = boundEnd
-		}
-		if !visitEnd.After(visitStart) {
-			visitStart = boundStart
-			visitEnd = boundEnd
-		}
+		visitStart := time.Date(day.Year(), day.Month(), day.Day(), visitStartMin/60, visitStartMin%60, 0, 0, vietnamLoc)
+		visitEnd := time.Date(day.Year(), day.Month(), day.Day(), visitEndMin/60, visitEndMin%60, 0, 0, vietnamLoc)
 		sels := make([]agenthttp.Selection, 0, len(aliases))
 		for _, alias := range aliases {
 			sels = append(sels, agenthttp.Selection{
@@ -1085,6 +1128,67 @@ func buildFallbackStops(trip agenthttp.TripRequest, aliases []string, inspected 
 		})
 	}
 	return stops
+}
+
+func openDuringWindow(p places.Place, trip agenthttp.TripRequest) bool {
+	dailyStart, err1 := parseStrictClock(trip.DailyStart)
+	dailyEnd, err2 := parseStrictClock(trip.DailyEnd)
+	if err1 != nil || err2 != nil {
+		return openOnAnyDay(p, tripWeekdays(trip.Dates))
+	}
+	lo := dailyStart.Hour()*60 + dailyStart.Minute()
+	hi := dailyEnd.Hour()*60 + dailyEnd.Minute()
+	for _, wd := range tripWeekdays(trip.Dates) {
+		s, e := pickOpenSlot(p, wd, lo, hi)
+		if e-s >= 30 {
+			return true
+		}
+	}
+	return false
+}
+
+func pickOpenSlot(p places.Place, weekday string, earliestStart, latestEnd int) (int, int) {
+	for _, iv := range p.OpeningHours[weekday] {
+		openMin, ok1 := parseExtendedMinutes(iv[0])
+		closeMin, ok2 := parseExtendedMinutes(iv[1])
+		if !ok1 || !ok2 || closeMin <= openMin {
+			continue
+		}
+		if closeMin > 1440 {
+			closeMin = 1440
+		}
+		s := maxInt(openMin, earliestStart)
+		e := minInt(closeMin, latestEnd)
+		if e-s >= 30 {
+			if e-s > 60 {
+				e = s + 60
+			}
+			return s, e
+		}
+	}
+	return 0, 0
+}
+
+func parseExtendedMinutes(s string) (int, bool) {
+	if len(s) != 5 || s[2] != ':' {
+		return 0, false
+	}
+	h := int(s[0]-'0')*10 + int(s[1]-'0')
+	m := int(s[3]-'0')*10 + int(s[4]-'0')
+	if s[0] < '0' || s[0] > '9' || s[1] < '0' || s[1] > '9' || s[3] < '0' || s[3] > '9' || s[4] < '0' || s[4] > '9' {
+		return 0, false
+	}
+	if h < 0 || h > 47 || m < 0 || m > 59 {
+		return 0, false
+	}
+	return h*60 + m, true
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 func pickCheapestValidItem(p places.Place, items []places.MenuItem) places.MenuItem {
