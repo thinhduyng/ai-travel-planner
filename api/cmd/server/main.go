@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -37,6 +38,9 @@ func main() {
 		log.Fatalf("configure backend: %v", err)
 	}
 	defer closeDB()
+	if staticDir := resolveStaticDir(); staticDir != "" {
+		opts.StaticDir = staticDir
+	}
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),
 		Handler:           server.New(opts),
@@ -44,4 +48,14 @@ func main() {
 	}
 	log.Printf("listening on :%d", port)
 	log.Fatal(srv.ListenAndServe())
+}
+
+func resolveStaticDir() string {
+	if dir := os.Getenv("WEB_DIST_DIR"); dir != "" {
+		return dir
+	}
+	if _, err := os.Stat(filepath.Join("..", "web", "dist", "index.html")); err == nil {
+		return filepath.Join("..", "web", "dist")
+	}
+	return ""
 }

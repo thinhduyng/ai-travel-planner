@@ -93,6 +93,24 @@ func TestPostgresGroupHTTP(t *testing.T) {
 		t.Fatalf("creator: %+v", group)
 	}
 	check(request("GET", path, "", bob), 403)
+	listGroups := func(cookie *http.Cookie) []grouphttp.Group {
+		t.Helper()
+		resp := request("GET", "/v1/groups", "", cookie)
+		check(resp, 200)
+		var payload struct {
+			Groups []grouphttp.Group `json:"groups"`
+		}
+		if err := json.Unmarshal(resp.Body.Bytes(), &payload); err != nil {
+			t.Fatal(err)
+		}
+		return payload.Groups
+	}
+	if got := listGroups(alice); len(got) != 1 || got[0].ID != group.ID {
+		t.Fatalf("alice list before invite: %+v", got)
+	}
+	if got := listGroups(bob); len(got) != 0 {
+		t.Fatalf("bob list before invite: %+v", got)
+	}
 	check(request("PUT", path+"/cap", `{"total_cap_vnd":100}`, bob), 403)
 	check(request("POST", path+"/invites", "", bob), 403)
 	invite := func() string {
@@ -124,6 +142,12 @@ func TestPostgresGroupHTTP(t *testing.T) {
 	}
 	if group.Cap != 200 || len(group.Members) != 2 || group.Members[0].Cap != nil || group.Members[1].Cap == nil || *group.Members[1].Cap != 0 {
 		t.Fatalf("caps: %+v", group)
+	}
+	if got := listGroups(bob); len(got) != 1 || got[0].ID != group.ID || len(got[0].Members) != 2 {
+		t.Fatalf("bob list after join: %+v", got)
+	}
+	if got := listGroups(eve); len(got) != 0 {
+		t.Fatalf("eve list: %+v", got)
 	}
 	expired := invite()
 	hash := sha256.Sum256([]byte(expired))

@@ -24,6 +24,9 @@ func TestInvalidCreateOffline(t *testing.T) {
 			t.Errorf("Create(%q, %v, %d) = %v", tc.id, tc.members, tc.cap, err)
 		}
 	}
+	if _, err := s.List(context.Background(), ""); !errors.Is(err, groups.ErrForbidden) {
+		t.Errorf("List(\"\") = %v, want ErrForbidden", err)
+	}
 }
 
 func TestPostgresGroups(t *testing.T) {
@@ -105,5 +108,20 @@ func TestPostgresGroups(t *testing.T) {
 	g, err = New(conn).Get(ctx, "one", "alice")
 	if err != nil || len(g.Members) != 2 || *g.Members["alice"] != 0 {
 		t.Fatalf("snapshot/persistence: %+v, %v", g, err)
+	}
+	if err := s.Create(ctx, "two", []string{"alice"}, 300); err != nil {
+		t.Fatal(err)
+	}
+	aliceGroups, err := s.List(ctx, "alice")
+	if err != nil || len(aliceGroups) != 2 || aliceGroups[0].ID != "one" || aliceGroups[1].ID != "two" {
+		t.Fatalf("alice List: %+v, %v", aliceGroups, err)
+	}
+	bobGroups, err := s.List(ctx, "bob")
+	if err != nil || len(bobGroups) != 1 || bobGroups[0].ID != "one" || bobGroups[0].Group.CapVND != 120 {
+		t.Fatalf("bob List: %+v, %v", bobGroups, err)
+	}
+	malloryGroups, err := s.List(ctx, "mallory")
+	if err != nil || len(malloryGroups) != 0 {
+		t.Fatalf("mallory List: %+v, %v", malloryGroups, err)
 	}
 }

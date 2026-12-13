@@ -249,3 +249,65 @@
 - **Kept:** `api/cmd/agent-eval/main.go`, `api/cmd/agent-eval/eval_test.go`, `runs/dev/` (`plans.jsonl`, `tool-log.jsonl`, `report.txt`, `report.json`), and README cost/CLI documentation.
 - **Changed:** First live Gemini run hit three real issues caught by `eval.mjs`: (1) `d09` missed a `startingPoint -> stop` travel lookup when the tool budget stopped after the first inspected place — fixed by fetching `start -> p` edges for all inspected places first and flagging unknown start travel in `checkTripRules`; (2) `d08` failed a Sunday midday break (`07:30-11:30, 13:30-17:00`) during repair — fixed by enriching `opening_hours` repair messages with the place's actual weekday periods; (3) `d12` hit Gemini's free-tier `HTTP 429` RPM cap — fixed by adding bounded `429`/`503` retry backoff in `GeminiClient` and an optional `--delay` CLI flag. Re-running with `gemini-3.5-flash-lite` scored `PASS` (`12/12`, `0` violations, `100.0%` tool structure `120/120`, `6.75s` p90, max `11` tool calls; `114,592` input + `9,862` output tokens → avg `9,549` in / `822` out ≈ `$0.0036 USD` paid-tier equivalent per plan, `$0` on AI Studio free tier, spending cap free tier / `$5/mo`).
 - **Rejected:** Modifying `data/travel-eval/eval.mjs` or dev-set files; skipping `d12` or faking plans/tool logs when `HTTP 429` occurred; using live Open-Meteo in the CLI (strictly uses frozen `weather.json` sliced to `[asOf, asOf+7d)`).
+
+
+## 2026-12-13: Printed-timetable Web UI and same-origin Go static serving (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Build `web/` (Vite + React + TypeScript) covering auth/profile, place search/detail/menu, groups/invites/caps, the two-confirmation planner with pin/remove, schedule editor, red limit warning, Save, OSM/Wikimedia/Open-Meteo credits, and same-origin Go static serving.
+- **Kept:** `web/` application, A4-printable timetable stylesheet (`web/src/styles.css`), `api/internal/server/static.go` + `static_test.go`, `WEB_DIST_DIR` wiring in `api/cmd/server/main.go`, and updated `docs/pa3/decisions.html`.
+- **Changed:** Replaced the initial SaaS-style card layout with a dense, left-aligned printed travel timetable (serif headings, tabular/mono times and prices, horizontal day rules, single `#2563eb` accent, solid-red left-bordered warnings, no pill badges/shadows/gradients/emojis) after checking visual direction with the user; switched Go `ServeMux` fallback registration from `"GET /"` to `"/"` with an explicit `GET`/`HEAD` guard after `go test` caught a Go 1.22+ pattern conflict with method-agnostic `"/v1/places"`.
+- **Rejected:** Putting any LLM API key or `VITE_*` secret in browser code (verified clean via grep on `web/dist/`); enabling CORS or serving `index.html` on unknown `/v1/*` API paths (guarded by explicit `/v1/` 404 check and tested in `static_test.go`).
+
+
+## 2026-12-13: Đi Sài Gòn Web UI implementation from design-handoff.zip (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Implement the complete `web/` SPA (Vite + React 19 + TypeScript) following `design-handoff.zip` ("Phố cũ Sài Gòn" visual tokens, gạch bông SVG tiles, verbatim Vietnamese copy behind i18n keys, mobile 390px and desktop ≥1024px layouts) and the grounded backend contract.
+- **Kept:** `web/src/styles/tokens.css`, `web/src/styles.css`, `web/src/assets/tile-*.svg`, `web/src/i18n.tsx` (vi + en), `web/src/router.tsx`, `web/src/context.tsx`, `web/src/api.ts` (added `createManualDraft` and `Retry-After` parsing), `web/src/storage.ts`, `web/src/components/` (`Icons.tsx`, `Layout.tsx`, `OsmMap.tsx`, `SignInForm.tsx`, `AgentWorking.tsx`, `ConflictDialog.tsx`), and all v1 screens in `web/src/screens/` (`ExploreScreen.tsx`, `FilterSheet.tsx`, `PlaceDetailScreen.tsx`, `AccountScreen.tsx`, `JoinScreen.tsx`, `GroupScreen.tsx`, `TripSetupScreen.tsx`, `DraftScreen.tsx`, `SavedPlanScreen.tsx`). Verified `npm run build` (`tsc --noEmit && vite build`) and `make check` pass cleanly.
+- **Changed:** Reserved red strictly for agent warnings and validation violations (using neutral/ochre banners for form/auth/network errors); built a zero-dependency Slippy Map OpenStreetMap tile viewer with an offline Saigon SVG fallback rather than adding a map SDK dependency.
+- **Rejected:** Building v2 photo screens (explicitly excluded by `DESIGN-HANDOFF.md`); computing stop/trip prices client-side (all spending totals come strictly from backend `ValidationResult`); persisting or logging invite tokens (fragment token is read into React state only and stripped immediately with `history.replaceState`).
+
+
+## 2026-12-13: OpenFreeMap (MapLibre GL), Lucide icons, real controls, and desktop layouts (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Replace static mockup-style map and hand-drawn controls with real interactive components (`maplibre-gl` with OpenFreeMap Liberty style, `lucide-react` icons, interactive calendar/currency/search controls) and add desktop 2-column layouts for mobile-only screens.
+- **Kept:** `maplibre-gl` + `lucide-react` dependencies (approved by user), interactive `OsmMap` using `https://tiles.openfreemap.org/styles/liberty` with numbered/tone-coded HTML markers, route polylines, and `fitBounds`, `DateRangeCalendar`, `CurrencyInput`, live Vietnam-time open/closed status badge, and desktop 2-column layouts for Place Detail, Account, Sign-In, Join, Group, Trip Setup, Candidates, Schedule Review, Waiting, and Saved Plan.
+- **Changed:** Fixed strict TypeScript namespace import (`import * as maplibregl from 'maplibre-gl'`) caught by `tsc --noEmit`; replaced inline `display: flex` overrides on `.desktop-only` wrappers with a dedicated `.desktop-only-flex` CSS utility so desktop sidebars remain properly hidden on mobile viewports.
+- **Rejected:** Adding a heavy UI component framework; keeping static raster tile images over an SVG mockup.
+
+
+## 2026-12-13: Align web UI with design-handoff v3 and all 10 desktop mockups (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Update `web/` to match `design-handoff-v3.zip` (4-tab mobile navigation, dedicated Home landing page with quick-search & category cards, word-based price segments, iOS-style 3-column open-at wheel picker with "Đang mở cửa" toggle, paginated card-grid Explore with Grid / Grid+Map toggle, and all 10 new v3 desktop screen mockups).
+- **Kept:** `OpenAtWheelPicker.tsx`, `Pagination.tsx`, `HomeScreen.tsx`, updated `ExploreScreen.tsx` (6/page desktop 3×2 card grid + 8/page mobile cards, `&page=N` URL pagination, active green filter dropdowns), `FilterSheet.tsx` (2×2 word segments + wheel picker), white desktop header/footer, 4-tab mobile bar (`Trang chủ · Khám phá · Nhóm · Tài khoản`), and v3 desktop layouts for Place Detail, Account, Join/Sign-In, Group, Trip Setup, Candidates card grid, Waiting, Conflict, and Saved Plan.
+- **Changed:** Fixed `desktop-only` inline flex override on `DraftScreen` candidate header to use `.desktop-only-flex` and added `viewDetailArrow` key for OpenFreeMap popup links; verified `npm run build` and `make check` pass cleanly.
+- **Rejected:** Showing `₫` symbols for `price_level` segments (replaced with exact Vietnamese words: Bình dân, Vừa phải, Khá cao, Cao cấp); keeping a place list on `/`.
+
+
+
+## 2026-12-13: Define four PA#3 demonstration accounts (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Define four test accounts for the PA#3 demo group, commit the provisioning JSON in the repository, and document them in `README.md`.
+- **Kept:** `api/cmd/provision-demo-accounts/demo-accounts.json` (four unique IDs with distinct 12+ character demo passphrases validated against `accounts.DecodeDemoCredentials`) and the account table + provisioning command in `README.md`.
+- **Changed:** Updated the `README.md` provisioning section to point directly to `api/cmd/provision-demo-accounts/demo-accounts.json` while keeping the warning to protect `LLM_API_KEY` and database credentials.
+- **Rejected:** Adding public self-registration or a per-account LLM rate limiter (not required for PA#3; user confirmed to rely on the API spending cap).
+
+## 2026-12-13: Add group, saved-plan, and private-draft list endpoints + UI wiring (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Allow group members to see their groups and shared saved plans automatically without sharing plan links, and show only the signed-in member's own unfinished drafts clearly labeled as Draft.
+- **Kept:** `GET /v1/groups` (`groupstore.Store.List` + `grouphttp`), `GET /v1/groups/{group_id}/plans` (queries `draft_plans` only, `403` for non-members) and `GET /v1/groups/{group_id}/drafts` (`owner_id = actor AND state <> 'saved'`), offline + live PostgreSQL integration tests verifying pre-Save privacy and `403` non-member refusal, and `GroupScreen.tsx` wiring with amber **Bản nháp / Draft** badges and green **Đã chia sẻ / Shared** badges.
+- **Changed:** Replaced `localStorage`-only saved plan display on `GroupScreen` with server-backed `listGroupPlans` + `listGroups` so all group members see saved plans automatically across browsers/sessions.
+- **Rejected:** Exposing another member's unfinished drafts or querying the `drafts` table from `GET /v1/groups/{group_id}/plans` (preserved strict table-level separation between private drafts and published `draft_plans`).
+
+## 2026-12-13: Allow loopback HTTP origins in authhttp for local development (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Allow local development on `http://localhost:<port>` / `http://127.0.0.1:<port>` without requiring a local HTTPS reverse proxy, while keeping non-loopback origins strictly HTTPS.
+- **Kept:** Loopback origin allowlist (`localhost`, `127.0.0.1`, `::1`) and `session` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/`) on loopback HTTP in `api/internal/authhttp/authhttp.go`, full unit tests in `api/internal/authhttp/authhttp_test.go`, and updated `README.md` + `.env.example`. Verified with `make check`.
+- **Changed:** Split cookie construction into an explicit HTTPS branch (`__Host-session`, `Secure: true`) and a loopback-only HTTP branch with a scoped `nolint:gosec` comment after `golangci-lint` (`gosec G124`) flagged dynamic `Secure: h.secure`.
+- **Rejected:** Allowing arbitrary `http://` origins or adding a flag that disables `Secure` cookies on non-loopback hosts.

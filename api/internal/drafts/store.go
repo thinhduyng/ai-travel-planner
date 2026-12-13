@@ -360,3 +360,73 @@ func (s *Store) GetPlan(ctx context.Context, groupID, planID, actor string) (Pla
 	}
 	return p, nil
 }
+
+func (s *Store) checkGroupMember(ctx context.Context, groupID, actor string) error {
+	if groupID == "" {
+		return ErrInvalid
+	}
+	if actor == "" {
+		return ErrForbidden
+	}
+	var exists, allowed bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM groups WHERE id=$1), EXISTS (SELECT 1 FROM group_members WHERE group_id=$1 AND member_id=$2)`, groupID, actor).Scan(&exists, &allowed)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return ErrNotFound
+	}
+	if !allowed {
+		return ErrForbidden
+	}
+	return nil
+}
+
+// ListPlans returns all published plans for a group to a current group member.
+// It queries only draft_plans and never exposes unsaved drafts.
+func (s *Store) ListPlans(ctx context.Context, groupID, actor string) ([]Plan, error) {
+	if err := s.checkGroupMember(ctx, groupID, actor); err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT id,draft_id,group_id,version,stops,result FROM draft_plans WHERE group_id=$1 ORDER BY id DESC`, groupID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	plans := []Plan{}
+	for rows.Next() {
+		p, err := scanPlan(rows)
+		if err != nil {
+			return nil, err
+		}
+		plans = append(plans, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return plans, nil
+}
+
+// ListDrafts returns only the caller's own unfinished private drafts in a group.
+func (s *Store) ListDrafts(ctx context.Context, groupID, actor string) ([]Draft, error) {
+	if err := s.checkGroupMember(ctx, groupID, actor); err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT `+draftColumns+` FROM drafts WHERE group_id=$1 AND owner_id=$2 AND state <> 'saved' ORDER BY id DESC`, groupID, actor)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	list := []Draft{}
+	for rows.Next() {
+		d, err := scanDraft(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return list, nil
+}

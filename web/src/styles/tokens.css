@@ -1,0 +1,59 @@
+/* Design tokens — "Phố cũ Sài Gòn" (old Saigon: Post Office ochre, shutter green, gạch bông tiles). */
+
+:root {
+  /* Surfaces */
+  --bg-page: #FAF5EA;        /* rice-paper cream, page background */
+  --bg-surface: #FFFFFF;     /* cards, sheets, bottom bars, inputs */
+  --bg-subtle: #F4EEE1;      /* icon circles, segmented control track */
+  --bg-editing: #FAF5EA;     /* inline editors (stop editor, cap editor) */
+
+  /* Text */
+  --text: #1C2420;
+  --text-muted: #5E6660;     /* 5.3:1 on --bg-page, passes AA */
+  --text-faint: #A8987A;     /* chevrons / decorative only, never body text */
+
+  /* Lines & controls */
+  --line: #EFE7D6;           /* row dividers */
+  --line-card: #E8DFCC;      /* card borders */
+  --control-border: #D8CCB4; /* inputs, outline buttons, chips */
+  --disabled-bg: #EFE6D3;
+
+  /* Brand */
+  --green: #1F5C46;          /* primary actions, links, selected states, active tab */
+  --green-tint: #E4EEE7;
+  --ochre: #D9982B;          /* pinned candidates */
+  --ochre-ink: #2B1D00;      /* text on ochre */
+  --ochre-icon: #B07A00;
+  --tile-blue: #1E5F74;      /* info, rain icon */
+
+  /* Danger — reserved for agent warnings and violations (rubric: red warning) */
+  --danger-bg: #FDECEA;
+  --danger-text: #A11B15;
+  --danger-dot: #C3261F;
+
+  /* Type */
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --fs-h1-mobile: 28px;
+  --fs-h1-desktop: 34px;
+  --fs-hero-desktop: 48px;
+  --fs-h2: 18px;
+  --fs-body: 15px;
+  --fs-row-title: 16px;
+  --fs-meta: 13px;
+  --fs-caption: 12px;
+
+  /* Shape & spacing */
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --space-screen-x: 20px;
+  --tap-min: 44px;
+  --btn-primary-h: 50px;
+  --max-w-desktop: 1280px;
+
+  /* Patterns (gạch bông tiles, 44×44, repeat) */
+  --tile-color: url("../assets/tile-color.svg");
+  --tile-soft: url("../assets/tile-soft.svg");
+  --tile-green: url("../assets/tile-green.svg");
+}

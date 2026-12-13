@@ -1,4 +1,5 @@
 node_modules/
+web/dist/
 bin/
 coverage/
 .env
@@ -7,6 +8,7 @@ coverage/
 marking.env
 ACCESS.md
 .claude/settings.local.json
+.gemini/
 *.log
 # local notes
 notes/

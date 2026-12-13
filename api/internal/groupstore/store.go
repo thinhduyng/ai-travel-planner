@@ -48,6 +48,61 @@ func (s *Store) Create(ctx context.Context, id string, members []string, capVND 
 	return nil
 }
 
+// Record pairs a group ID with its membership and cap snapshot.
+type Record struct {
+	ID    string
+	Group groups.Group
+}
+
+// List returns independent snapshots of all groups the actor belongs to.
+func (s *Store) List(ctx context.Context, actor string) ([]Record, error) {
+	if actor == "" {
+		return nil, groups.ErrForbidden
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT g.id, g.cap_vnd, m.member_id, m.cap_vnd
+ FROM groups g
+ JOIN group_members self ON self.group_id = g.id AND self.member_id = $1
+ JOIN group_members m ON m.group_id = g.id
+ ORDER BY g.id, m.member_id`, actor)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var records []Record
+	byID := make(map[string]int)
+	for rows.Next() {
+		var id string
+		var groupCap int64
+		var member string
+		var personalCap sql.NullInt64
+		if err := rows.Scan(&id, &groupCap, &member, &personalCap); err != nil {
+			return nil, err
+		}
+		idx, ok := byID[id]
+		if !ok {
+			idx = len(records)
+			byID[id] = idx
+			records = append(records, Record{
+				ID:    id,
+				Group: groups.Group{CapVND: groupCap, Members: make(map[string]*int64)},
+			})
+		}
+		if personalCap.Valid {
+			value := personalCap.Int64
+			records[idx].Group.Members[member] = &value
+		} else {
+			records[idx].Group.Members[member] = nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if records == nil {
+		return []Record{}, nil
+	}
+	return records, nil
+}
+
 // Get returns an independent snapshot to a group member.
 func (s *Store) Get(ctx context.Context, id, actor string) (groups.Group, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT g.cap_vnd, EXISTS (SELECT 1 FROM group_members WHERE group_id = g.id AND member_id = $2), m.member_id, m.cap_vnd
