@@ -444,6 +444,7 @@ components:
         removed: {type: array, items: {type: string}}
         stops: {type: array, nullable: true, items: {$ref: '#/components/schemas/Stop'}}
         result: {$ref: '#/components/schemas/ValidationResult'}
+        warning: {type: string, description: 'Present when an agent execution limit was reached; draft stays private until Save.'}
     Plan:
       type: object
       required: [id, draft_id, group_id, version, stops, result]

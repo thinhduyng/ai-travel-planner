@@ -8,6 +8,7 @@ export interface ValidationResult { member_vnd: Record<string, number> | null; t
 export interface Draft {
   id: string; group_id: string; owner_id: string; state: DraftState; version: number;
   candidates: string[]; pinned: string[]; removed: string[]; stops: Stop[] | null; result: ValidationResult;
+  warning?: string;
 }
 export interface Plan { id: string; draft_id: string; group_id: string; version: number; stops: Stop[]; result: ValidationResult }
 export interface GroupMember { member_id: string; cap_vnd: number | null }

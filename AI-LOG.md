@@ -231,3 +231,12 @@
 - **Kept:** `docs/integration/pa3-v1/tsconfig.json`; `npx -p typescript tsc` exit 0. Combined HTTP test `api/internal/server/two_account_flow_test.go` (skips without `DATABASE_TEST_URL`). Lint/fmt/vet, non-race `go test ./...`, contract tests passed.
 - **Changed:** none from review. Windows `make test` with `-race` still fails ThreadSanitizer allocation error 87; CI on Ubuntu is the race gate. Docker was not running, so the Postgres two-account test was not executed live.
 - **Rejected:** adding a TypeScript dependency to the Go module; weakening race checks; inventing a runner.
+
+
+## 2026-12-13: PA3 architecture decisions, bounded agent runner, limits, and Gemini REST client (PA#3)
+
+- **Tool:** Antigravity
+- **Asked for:** Record PA3 architecture decisions and implement PR 1 (`feat/pa3-agent-runner`) with the bounded seven-tool agent runner, offline limit tests (2 repair rounds, 12 tool calls, 90 seconds), Google Gemini client, and HTTP warning surfacing.
+- **Kept:** `docs/pa3/decisions.html`, `.ai/decisions.md`, `api/internal/agentrunner/` (`limits.go`, `model.go`, `runner.go`, `runner_test.go`, `gemini.go`, `gemini_test.go`), `agenthttp.DetailedRunner` warning surfacing, `backend.go` wiring, and optional `warning` field in `docs/integration/pa3-v1/types.ts` and `openapi.yaml`.
+- **Changed:** Switched the proposed model default from `gemini-2.5-flash` to `gemini-3.5-flash-lite` after checking current Gemini API docs and finding `2.5-flash` deprecated; passed the Gemini API key via the `x-goog-api-key` header rather than URL query parameters; wrapped `drafts.Draft` with `warning,omitempty` inside `agenthttp` instead of modifying `drafts.Draft` so `TestIntegrationFixturesMatchWireTypes` round-trip checks stayed intact.
+- **Rejected:** Adding a Python/Pydantic service for structured LLM parsing (replaced with Gemini `responseSchema` + Go strict `DisallowUnknownFields()` schema validation); free-form LLM tool-calling loops that risk exceeding 12 tool calls or malformed tool schemas; adding third-party Go LLM SDK dependencies.

@@ -401,3 +401,50 @@ func TestCreateCandidatesRequiresGroupMembership(t *testing.T) {
 		t.Fatal("runner called for non-member")
 	}
 }
+
+type detailedAgentRunner struct {
+	*agentRunner
+	warning string
+}
+
+func (r *detailedAgentRunner) ProposeCandidatesDetailed(ctx context.Context, run CandidateRun, tools Tools) (CandidateOutcome, error) {
+	ids, err := r.ProposeCandidates(ctx, run, tools)
+	return CandidateOutcome{Candidates: ids, Warning: r.warning}, err
+}
+
+func (r *detailedAgentRunner) GenerateScheduleDetailed(ctx context.Context, run ScheduleRun, tools Tools) (ScheduleOutcome, error) {
+	stops, err := r.GenerateSchedule(ctx, run, tools)
+	return ScheduleOutcome{Stops: stops, Warning: r.warning}, err
+}
+
+func TestGenerateScheduleSurfacesLimitWarningWithoutSaving(t *testing.T) {
+	loc := time.FixedZone("ICT", 7*60*60)
+	base := &agentRunner{
+		stops: []Stop{{
+			PlaceID: "place-1",
+			Start:   time.Date(2030, 7, 1, 9, 0, 0, 0, loc),
+			End:     time.Date(2030, 7, 1, 10, 0, 0, 0, loc),
+			Selections: []Selection{
+				{ParticipantAlias: "pending", ItemID: "meal", Quantity: 1},
+			},
+		}},
+	}
+	base.onGenerate = func(_ context.Context, run ScheduleRun, _ Tools) {
+		base.stops[0].Selections[0].ParticipantAlias = run.Group.Participants[0].Alias
+	}
+	runner := &detailedAgentRunner{
+		agentRunner: base,
+		warning:     "Repair limit reached (2 rounds); review highlighted issues before saving.",
+	}
+	handler, _, draftStore := agentFixture(runner)
+	response := authenticatedAgentCall(t, handler.GenerateSchedule, http.MethodPost, "/v1/drafts/draft-1/agent/schedule", `{"version":4,"trip":{"dates":["2030-07-01"],"daily_start":"08:00","daily_end":"21:00","start_place_id":"start"}}`)
+	if response.Code != http.StatusOK {
+		t.Fatalf("schedule status = %d, want 200: %s", response.Code, response.Body.String())
+	}
+	if draftStore.draft.State != "review" {
+		t.Fatalf("draft state = %q, want private review state (never saved)", draftStore.draft.State)
+	}
+	if !strings.Contains(response.Body.String(), `"warning":"Repair limit reached (2 rounds); review highlighted issues before saving."`) {
+		t.Fatalf("expected warning in response body, got: %s", response.Body.String())
+	}
+}
