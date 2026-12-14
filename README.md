@@ -2,6 +2,12 @@
 
 Generates day-by-day travel itineraries with an LLM.
 
+## Deployed app
+
+Live on Google Cloud Run (region `asia-southeast1`, database on Supabase): **https://ai-travel-planner-811732902604.asia-southeast1.run.app**
+
+Log in with one of the public demo accounts listed in [Provision four demonstration accounts](#provision-four-demonstration-accounts).
+
 ## Model, data, and cost per plan
 
 - **Provider & model:** Google Gemini **`gemini-3.5-flash-lite`** via Go stdlib `net/http` (`LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`, `LLM_API_KEY` server-side only; never in `web/`, git, or logs).

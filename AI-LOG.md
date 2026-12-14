@@ -327,3 +327,11 @@
 - **Kept:** Offline-safe server/API tests with local PostgreSQL and deterministic fixtures; no real LLM or weather-provider calls.
 - **Changed:** Added end-to-end coverage that rejects schedules containing removed candidates or omitting pinned candidates, missing member selections, and outdoor visits without a trusted forecast; asserted these remain unpublished, and documented the expanded scenario set in `README.md`.
 - **Rejected:** Treating expected validation failures as defects or introducing real provider calls into automated tests.
+
+## 2026-12-14: Containerize for Google Cloud Run (PA#3)
+
+- **Tool:** Claude Code
+- **Asked for:** The container build files on a feature branch.
+- **Kept:** A multi-stage `Dockerfile` (Node build of `web/`, Go build of `api/cmd/server`, distroless nonroot runtime) and a `.dockerignore` that excludes `.env*`, `marking.env`, and `ACCESS.md`; the runtime keeps the `api/`, `data/`, `web/dist/` layout the server resolves relatively.
+- **Changed:** Nothing rewritten; verified locally that the image builds and the server starts with no database configured. No real LLM key or database was used.
+- **Rejected:** Adding a CI deploy workflow (`.github/workflows/**` needs explicit approval) and baking any secrets or env files into the image.
