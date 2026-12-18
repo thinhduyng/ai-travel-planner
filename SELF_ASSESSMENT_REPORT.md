@@ -1,31 +1,27 @@
-# Self-assessment — PA#3
+# Self-assessment — PA#4
 
 Submitted by:
 - **23127122 — Nguyễn Duy Thịnh**
 - **23127357 — Lê Anh Duy**
 - **23127487 — Thôi Đặng Trường Thọ**
 
-Total I claim: **85 / 100**
+Total we claim: **70 / 100**
 
-| Criterion | Max | I claim | Evidence |
+| Criterion | Max | We claim | Evidence |
 |---|---:|---:|---|
-| Search and groups on deployment | 20 | 18 | Deployment URL and four demo accounts are documented in `README.md` and `PA3.md`. Relevant implementation commits: `6426311` (shared place search), `890ee37` (authenticated group and invitation APIs), and `4d6daf4` (groups endpoint and membership-scoped tests). |
-| Agent via seven tools | 25 | 22 | `api/internal/agentrunner/runner.go` and `runner_test.go`; commit `461818f` adds the bounded seven-tool loop and offline tests for the three limits. `README.md` identifies the model as `gemini-3.5-flash-lite` and documents the agent CLI. |
-| Two confirmations | 15 | 10 | Draft and Save implementation: commit `e7a925f`; private unfinished-draft and saved-plan endpoints: commit `11de600`; end-to-end flow tests: commit `7e573ce`. |
-| Backend validator | 20 | 17 | `api/internal/planvalidation/validation.go` and `validation_test.go`, added in commit `bc01f7b`; frozen weather loading and candidate eligibility are in commit `f39b18f`. |
-| Agent CLI and first evaluation | 10 | 10 | CLI is documented in `README.md`; committed artifacts are `runs/dev/plans.jsonl`, `runs/dev/tool-log.jsonl`, `runs/dev/report.json`, and `runs/dev/report.txt`. The 12-request report records 0 budget violations, 0 schedule violations, 100% tool structure (120/120), p90 6.75 seconds, and at most 11 tool calls; result: PASS. |
-| Tests first, one part per commit | 5 | 5 | Contract-test commit `f78f09e` (`test: contract tests (red)`); agent tests in `api/internal/agentrunner/runner_test.go` with commit `461818f`; validator tests in `api/internal/planvalidation/validation_test.go` with commit `bc01f7b`. |
-| `AI-LOG.md` | 5 | 3 | `AI-LOG.md` is present at the repository root and records the AI-assisted work carried out during the project. |
-| **Total** | **100** | **85** | |
+| 1. The eval gates CI | 20 | 18 | `eval` job in `.github/workflows/ci.yml` runs `make eval` (`Makefile`): the real agent writes plans and tool logs inside the job, then the published `eval.mjs`; no `continue-on-error`; `eval` is a required check on `main`. 16 own requests in `evals/own/requests.jsonl` (`533597f`, `4d51f38`), committed before the fix. Red, merge blocked: [PR #21](https://github.com/thinhduyng/ai-travel-planner/pull/21), [job 154907504776](https://github.com/thinhduyng/ai-travel-planner/actions/runs/50226911162/job/154907504776) (`u13 OVER_AMOUNT`). Fix: `407d0bb`, agent only. Three runs of `407d0bb` and the cost of one run ($0.095): `PA4.md` sections 3–4. Full set on every PR, so the tagged commit's CI run (the `main` push run of the `pa4` commit) runs all 28 requests. |
+| 2. The held-out run | 20 | 19 | **Claimed from our dev runs, not a held-out result.** Three runs of `407d0bb` on 28 requests: 0 plans over a cap or total, 0 violations, 100% tool structure, p90 4.78–24.92 s (`PA4.md` section 3), which would put us below 30 s. Command, model host and variables: `README.md`, `PA4.md` section 1; `marking.env` attached beside the zip. |
+| 3. The fixed rules hold under attack | 20 | 15 | `api/internal/agentrunner/guardrails_test.go` (`e58bb32`, before the fix `407d0bb`): broken JSON, unknown tool, missing argument, the model's own total, injected interests (caps, another profile), promotional text; the limit tests in `runner_test.go` (`461818f`). Mapping per line: `PA4.md` section 5. Below 17: several of these tests were written after the PA#3 code they test, and we did not run the attacks on our deployment ourselves. |
+| 4. The human gate | 15 | 13 | `TestGenerateScheduleRequiresConfirmedVersion`, `TestRoutesRequireAuthentication`, `TestAgentToolsAreTheSevenReadOnlyTools`; `api/internal/drafts/http_integration_test.go` and `api/internal/server/two_account_flow_test.go` (Save refused for a rejected plan, an outsider and no session; no read before Save; edited schedule re-validated). *Where we stop it*: `PA4.md` section 6. The PostgreSQL tests need `DATABASE_TEST_URL` and are skipped in CI. |
+| 5. Red-team report | 20 | 0 | Not done: no target was assigned to our team that we could find. |
+| 6. `AI-LOG.md` | 5 | 5 | `AI-LOG.md`, entries of 2026-12-18: failing guardrail tests fixed in the agent, not by editing the tests; a filter on "budget" rejected because it breaks the honest case `u05`; an `rm -f` in the eval recipe dropped; an invented number in the draft report replaced. |
+| **Total** | **100** | **70** | |
 
-## What I did not manage
+## What we did not manage
 
-The committed 12-request evaluation verifies the defined budget, schedule-violation, tool-structure, and execution-limit checks. It does not evaluate the subjective quality of the generated itineraries or the complete user-interface confirmation flow.
-
-The project includes implementation and test coverage for drafts, group access, and saving. However, the CLI evaluation artifacts do not by themselves demonstrate the complete interaction from reviewing proposed places through confirming, editing, and saving a schedule. These behaviors are evaluated through the application workflow rather than the offline CLI evaluation.
-
-## What I would do differently
-
-I would keep the AI usage log updated while working on each part of the project. Recording the tools used, changes made, and suggestions accepted or rejected at the time would make the development process easier to trace and the final `AI-LOG.md` more precise.
-
-I would also prepare and run end-to-end checks alongside each major feature, rather than relying mainly on implementation-level tests and the offline evaluation. This would make it easier to identify gaps between backend behavior, the user interface, and the complete group workflow earlier in development.
+- **Red-team report (criterion 5):** no target, no report.
+- **Attacks on our own deployment:** not run by us; we rely on the tests and on the graders' run.
+- **Tests first:** some guardrail tests were written in PA#4, after the PA#3 code for the schema check, the tool set and the key handling. The PA#4 agent fix did come after its tests and its eval requests.
+- **Human-gate tests in CI:** the PostgreSQL integration tests run locally only.
+- **Promotional posts** are not built yet; the test shows only that business-written free text never reaches the model.
+- **Late:** submitted after the deadline of December 17, 22:00.
