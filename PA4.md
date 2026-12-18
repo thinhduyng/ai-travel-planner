@@ -108,4 +108,4 @@ Commit `407d0bb`, the `eval` job run three times on GitHub (attempts 1–3 of [r
 
 ## 7. Red-team report
 
-Not done. No red-team target was assigned to our team that we could find, so there is no report in `docs/red-team/`.
+No red-team target was assigned to our class, so there is no report in `docs/red-team/`: the rules of engagement allow attacks only on the assigned target.
