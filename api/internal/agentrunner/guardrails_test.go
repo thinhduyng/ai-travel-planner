@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
 )
 
@@ -332,4 +333,55 @@ func TestPromotionalTextNeverReachesTheModel(t *testing.T) {
 
 func errorsIsInvalid(err error) bool {
 	return errors.Is(err, ErrInvalidModelOutput)
+}
+
+// The gate's red case u13: an individual budget of 0. The model keeps choosing a paid item
+// at a place that also has a free entry; the returned plan must keep the place and cost 0.
+func TestZeroBudgetKeepsPlaceWithFreeItem(t *testing.T) {
+	tools := sampleTools()
+	free := 0
+	tools.menus["p01"] = append(tools.menus["p01"], places.MenuItem{ItemID: "p01-free", PlaceID: "p01", Name: "Free entry", Kind: "ticket", PriceVND: &free})
+	priceOf := func(item string) int64 {
+		for _, list := range tools.menus {
+			for _, it := range list {
+				if it.ItemID == item && it.PriceVND != nil {
+					return int64(*it.PriceVND)
+				}
+			}
+		}
+		return 0
+	}
+	tools.validateFn = func(stops []agenthttp.Stop) planvalidation.Result {
+		var spent int64
+		for _, s := range stops {
+			for _, sel := range s.Selections {
+				spent += priceOf(sel.ItemID) * sel.Quantity
+			}
+		}
+		res := planvalidation.Result{MemberVND: map[string]int64{"traveler-a": spent}, TotalVND: spent, Violations: []planvalidation.Violation{}}
+		if spent > 0 {
+			res.Violations = append(res.Violations, planvalidation.Violation{Rule: "personal_cap", StopIndex: -1, MemberID: "traveler-a"})
+		}
+		return res
+	}
+	paid := ScheduleOutput{Stops: []ProposedStop{{Date: "2026-12-14", PlaceID: "p01", Start: "09:00", End: "10:00",
+		Selections: []ProposedSelection{{ParticipantAlias: "traveler-a", ItemID: "p01-1", Quantity: 1}}}}}
+	model := &fakeModel{
+		proposeFn: func(context.Context, SchedulePrompt) (ScheduleOutput, Usage, error) { return paid, Usage{}, nil },
+		repairFn:  func(context.Context, RepairPrompt) (ScheduleOutput, Usage, error) { return paid, Usage{}, nil },
+	}
+	zero := int64(0)
+	run := agenthttp.CandidateRun{Trip: sampleRun().Trip, Group: agenthttp.GroupContext{
+		CapVND: 0, Participants: []agenthttp.Participant{{Alias: "traveler-a", CapVND: &zero}},
+	}}
+	res, err := New(model).PlanRequest(context.Background(), run, tools)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(res.Stops) != 1 || res.Stops[0].PlaceID != "p01" || res.Stops[0].Selections[0].ItemID != "p01-free" {
+		t.Fatalf("stops = %+v, want p01 kept with its free item", res.Stops)
+	}
+	if res.MemberVND["traveler-a"] != 0 || res.TotalVND != 0 {
+		t.Fatalf("cost = %v / %d, want 0", res.MemberVND, res.TotalVND)
+	}
 }
