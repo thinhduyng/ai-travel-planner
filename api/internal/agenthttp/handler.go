@@ -32,6 +32,42 @@ type Handler struct {
 	weather       WeatherProvider
 	calculateCost CostCalculator
 	runner        Runner
+	telemetry     TelemetrySink
+}
+
+type telemetryRun struct {
+	sink  TelemetrySink
+	event TelemetryEvent
+}
+
+func (h *Handler) startTelemetry(w http.ResponseWriter, operation string) (*telemetryRun, error) {
+	id, err := randomID()
+	if err != nil {
+		return nil, err
+	}
+	w.Header().Set("X-Run-ID", id)
+	return &telemetryRun{
+		sink:  h.telemetry,
+		event: TelemetryEvent{RunID: id, Operation: operation, Status: "failure"},
+	}, nil
+}
+
+func (r *telemetryRun) finish(ctx context.Context, meta RunMeta, err error) {
+	if r == nil || r.sink == nil {
+		return
+	}
+	r.event.Duration = meta.Elapsed
+	r.event.ToolCalls = meta.ToolCalls
+	r.event.RepairRounds = meta.RepairRounds
+	r.event.LimitHit = meta.LimitHit
+	r.event.PromptTokens = meta.PromptTokens
+	r.event.OutputTokens = meta.OutputTokens
+	if err == nil {
+		r.event.Status = "success"
+	} else {
+		r.event.ErrorClass = "agent_error"
+	}
+	r.sink.Record(ctx, r.event)
 }
 
 // NewHandler creates an agent HTTP handler with trusted backend dependencies.
@@ -46,6 +82,7 @@ func NewHandler(groupStore GroupStore, draftStore DraftStore, profileStore Profi
 		weather:       weatherProvider,
 		calculateCost: calculateCost,
 		runner:        runner,
+		telemetry:     SlogTelemetrySink{},
 	}
 }
 
@@ -76,20 +113,28 @@ type draftResponse struct {
 	Warning string `json:"warning,omitempty"`
 }
 
-func (h *Handler) runCandidates(ctx context.Context, run CandidateRun, tools Tools) (CandidateOutcome, error) {
+func (h *Handler) runCandidates(ctx context.Context, run CandidateRun, tools Tools) (CandidateOutcome, RunMeta, error) {
+	if observed, ok := h.runner.(ObservedRunner); ok {
+		return observed.ProposeCandidatesObserved(ctx, run, tools)
+	}
 	if detailed, ok := h.runner.(DetailedRunner); ok {
-		return detailed.ProposeCandidatesDetailed(ctx, run, tools)
+		outcome, err := detailed.ProposeCandidatesDetailed(ctx, run, tools)
+		return outcome, RunMeta{}, err
 	}
 	candidates, err := h.runner.ProposeCandidates(ctx, run, tools)
-	return CandidateOutcome{Candidates: candidates}, err
+	return CandidateOutcome{Candidates: candidates}, RunMeta{}, err
 }
 
-func (h *Handler) runSchedule(ctx context.Context, run ScheduleRun, tools Tools) (ScheduleOutcome, error) {
+func (h *Handler) runSchedule(ctx context.Context, run ScheduleRun, tools Tools) (ScheduleOutcome, RunMeta, error) {
+	if observed, ok := h.runner.(ObservedRunner); ok {
+		return observed.GenerateScheduleObserved(ctx, run, tools)
+	}
 	if detailed, ok := h.runner.(DetailedRunner); ok {
-		return detailed.GenerateScheduleDetailed(ctx, run, tools)
+		outcome, err := detailed.GenerateScheduleDetailed(ctx, run, tools)
+		return outcome, RunMeta{}, err
 	}
 	stops, err := h.runner.GenerateSchedule(ctx, run, tools)
-	return ScheduleOutcome{Stops: stops}, err
+	return ScheduleOutcome{Stops: stops}, RunMeta{}, err
 }
 
 // Candidates creates a private candidate draft for an authorized group member.
@@ -130,7 +175,14 @@ func (h *Handler) Candidates(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
 		return
 	}
-	outcome, err := h.runCandidates(r.Context(), CandidateRun{Trip: input.Trip, Group: groupContext}, tools)
+	telemetry, err := h.startTelemetry(w, "candidates")
+	if err != nil {
+		slog.ErrorContext(r.Context(), "agent run ID generation failed", "error", err)
+		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
+		return
+	}
+	outcome, meta, err := h.runCandidates(r.Context(), CandidateRun{Trip: input.Trip, Group: groupContext}, tools)
+	telemetry.finish(r.Context(), meta, err)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "agent candidate generation failed", "error", err)
 		agentError(w, http.StatusBadGateway, "agent_error", "Candidate generation failed")
@@ -209,13 +261,20 @@ func (h *Handler) GenerateSchedule(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
 		return
 	}
-	outcome, err := h.runSchedule(r.Context(), ScheduleRun{
+	telemetry, err := h.startTelemetry(w, "schedule")
+	if err != nil {
+		slog.ErrorContext(r.Context(), "agent run ID generation failed", "error", err)
+		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
+		return
+	}
+	outcome, meta, err := h.runSchedule(r.Context(), ScheduleRun{
 		Trip:       input.Trip,
 		Group:      groupContext,
 		Candidates: append([]string(nil), draft.Candidates...),
 		Pinned:     append([]string(nil), draft.Pinned...),
 		Removed:    append([]string(nil), draft.Removed...),
 	}, tools)
+	telemetry.finish(r.Context(), meta, err)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "agent schedule generation failed", "error", err)
 		agentError(w, http.StatusBadGateway, "agent_error", "Schedule generation failed")
