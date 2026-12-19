@@ -12,8 +12,14 @@ import (
 // ErrInvalid indicates an empty actor or nonpositive session lifetime.
 var ErrInvalid = errors.New("invalid actor or session lifetime")
 
+// Actor is the trusted identity carried by a session.
+type Actor struct {
+	ID   string
+	Role string
+}
+
 type session struct {
-	actor   string
+	actor   Actor
 	expires time.Time
 }
 
@@ -32,7 +38,12 @@ func New(now func() time.Time) *Store {
 // Issue creates a session for an already authenticated, trusted actor.
 // Callers must never pass an actor identity supplied by an untrusted client.
 func (s *Store) Issue(actor string, lifetime time.Duration) (string, error) {
-	if actor == "" || lifetime <= 0 {
+	return s.IssueActor(Actor{ID: actor, Role: "member"}, lifetime)
+}
+
+// IssueActor creates a session carrying a trusted actor identity and role.
+func (s *Store) IssueActor(actor Actor, lifetime time.Duration) (string, error) {
+	if actor.ID == "" || actor.Role == "" || lifetime <= 0 {
 		return "", ErrInvalid
 	}
 	for {
@@ -57,17 +68,23 @@ func (s *Store) Issue(actor string, lifetime time.Duration) (string, error) {
 	}
 }
 
-// Lookup returns the trusted actor only while the session is active.
+// Lookup returns the trusted actor ID only while the session is active.
 func (s *Store) Lookup(token string) (string, bool) {
+	actor, ok := s.LookupActor(token)
+	return actor.ID, ok
+}
+
+// LookupActor returns the trusted actor and role only while the session is active.
+func (s *Store) LookupActor(token string) (Actor, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entry, ok := s.sessions[token]
 	if !ok {
-		return "", false
+		return Actor{}, false
 	}
 	if !s.now().Before(entry.expires) {
 		delete(s.sessions, token)
-		return "", false
+		return Actor{}, false
 	}
 	return entry.actor, true
 }
