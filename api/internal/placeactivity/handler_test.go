@@ -56,7 +56,7 @@ func activityAuth(t *testing.T, handler http.Handler) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	token, err := store.Issue("member-1", 1)
+	token, err := store.Issue("member-1", time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
