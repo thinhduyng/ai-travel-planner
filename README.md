@@ -49,6 +49,21 @@ The committed real `gemini-3.5-flash-lite` run in [`runs/dev/`](runs/dev/) score
 
 Do not treat a team-authored checker as the marking evaluator. The published data folder uses `places.json`, `menu_items.json` and `travel_time_matrix.json`; `dataset.json` is not required. Overnight closing times such as `26:00` are opening hours until 02:00 the next day. Menu items are the only cost; do not add `ticket_price_vnd` on top of a `ticket` item.
 
+### PA#4: held-out run and eval gate
+
+- **Agent command for the held-out run** (one request at a time, writes both files before exiting):
+
+  ```bash
+  cd api && go run ./cmd/agent-eval --data <data folder> --requests <requests.jsonl> \
+    --plans <out>/plans.jsonl --tools <out>/tool-log.jsonl
+  ```
+
+  `go run` needs the Go modules in the module cache: run `cd api && go mod download` (or `go build -o ../bin/agent-eval ./cmd/agent-eval` and call `bin/agent-eval` with the same flags) while dependencies are installed, before the network is cut.
+
+- **Model host the run must reach:** `generativelanguage.googleapis.com` (HTTPS, Google Gemini API). No other host is called; `weather.json` is read from the data folder.
+- **Variables (`marking.env`, never in git):** `LLM_API_KEY`, `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`.
+- **Eval gate:** `make eval` runs the real agent on the dev set and on our own requests ([`evals/own/requests.jsonl`](evals/own/requests.jsonl)), writing fresh plans and tool logs to `runs/ci/`, then runs the published `eval.mjs` on each; any non-zero exit fails. `make eval-dev` / `make eval-own` run one set. Needs `LLM_API_KEY` (in CI: the repository secret).
+
 `GET /v1/places` returns places in a `places` array. Optional filters are `category`, `district`, `price_level` (1–4), and `weekday` (`mon`–`sun`) paired with `time` (`HH:MM`, Vietnam local time). `GET /v1/places/{id}` returns `place` and `menu`. Menu prices include admission where applicable; do not add the displayed ticket price again.
 
 ## Local PostgreSQL

@@ -10,5 +10,7 @@ ACCESS.md
 .claude/settings.local.json
 .gemini/
 *.log
+# eval gate output: produced fresh by `make eval`, never committed
+runs/ci/
 # local notes
 notes/

@@ -80,6 +80,7 @@ type runConfig struct {
 
 type runSummary struct {
 	Requests  int
+	Failed    int
 	ToolCalls int
 	Usage     agentrunner.Usage
 	Elapsed   time.Duration
@@ -132,8 +133,8 @@ func main() {
 	}
 	fmt.Fprintf(
 		os.Stderr,
-		"agent-eval complete: model=%s requests=%d toolCalls=%d promptTokens=%d candidateTokens=%d elapsed=%.2fs\n",
-		modelName, summary.Requests, summary.ToolCalls, summary.Usage.PromptTokens, summary.Usage.CandidatesTokens, summary.Elapsed.Seconds(),
+		"agent-eval complete: model=%s requests=%d failed=%d toolCalls=%d promptTokens=%d candidateTokens=%d elapsed=%.2fs\n",
+		modelName, summary.Requests, summary.Failed, summary.ToolCalls, summary.Usage.PromptTokens, summary.Usage.CandidatesTokens, summary.Elapsed.Seconds(),
 	)
 }
 
@@ -213,7 +214,12 @@ func runEval(ctx context.Context, cfg runConfig) (runSummary, error) {
 
 		outcome, err := runner.PlanRequest(ctx, candRun, tools)
 		if err != nil {
-			return summary, fmt.Errorf("request %s: %w", req.ID, err)
+			// One failed request must not cost the plans of all the others: log it and go on.
+			// The eval counts it as a missing plan.
+			fmt.Fprintf(os.Stderr, "request %s: no plan: %v\n", req.ID, err)
+			summary.Failed++
+			summary.Usage.Add(outcome.Meta.Usage)
+			continue
 		}
 
 		perPerson := outcome.MemberVND

@@ -435,6 +435,7 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 	var bestCost map[string]int64
 	var bestTotal int64
 	bestViolations := -1
+	var bestReasons []string
 	var prevProposed []ProposedStop
 	var prevViolationText []string
 
@@ -477,7 +478,33 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 			bestCost = cost
 			bestTotal = total
 			bestViolations = len(violations)
+			bestReasons = violations
 		}
+	}
+
+	// finishBest returns the best draft, but never one that breaks a cap or the group
+	// total: such a draft is replaced by a cheaper fallback worked out by code.
+	finishBest := func() (EvalOutcome, error) {
+		if hasMoneyViolation(bestReasons) || overBudget(bestCost, bestTotal, lowestCap, run.Group.CapVND) {
+			fallback := buildFallbackStops(run.Trip, aliases, inspected, rawMenus, travelMap, rainSummaries, run.Pinned, lowestCap, run.Group.CapVND)
+			var safe []agenthttp.Stop
+			var cost map[string]int64
+			var total int64
+			// Keep the model's places and times first (they passed the other checks),
+			// only cheaper items; then the code-built fallback.
+			for _, cand := range [][]agenthttp.Stop{bestStops, fallback} {
+				safe, cost, total = withinBudget(cheapestItems(cand, placeByID, rawMenus, aliases), rawMenus, lowestCap, run.Group.CapVND)
+				if len(safe) > 0 {
+					break
+				}
+			}
+			applyLimitWarning(&meta, ErrRepairLimit)
+			if len(safe) == 0 {
+				return EvalOutcome{Meta: buildMeta(budget, meta)}, errors.New("no draft within the budget")
+			}
+			bestStops, bestCost, bestTotal = safe, cost, total
+		}
+		return finishOutcome(bestStops, bestCost, bestTotal, aliases, budget, meta)
 	}
 
 	// Round 0: initial schedule proposal.
@@ -495,10 +522,12 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 			fallback := buildFallbackStops(run.Trip, aliases, inspected, rawMenus, travelMap, rainSummaries, run.Pinned, lowestCap, run.Group.CapVND)
 			return finishOutcome(fallback, bestCost, bestTotal, aliases, budget, meta)
 		}
-		return EvalOutcome{Meta: buildMeta(budget, meta)}, propErr
-	}
-
-	if err := ValidateScheduleOutput(schedOut, run.Trip.Dates, aliases); err != nil {
+		if !errors.Is(propErr, ErrInvalidModelOutput) {
+			return EvalOutcome{Meta: buildMeta(budget, meta)}, propErr
+		}
+		// Broken or off-schema JSON is one failed attempt: the repair loop gets the error.
+		prevViolationText = []string{propErr.Error()}
+	} else if err := ValidateScheduleOutput(schedOut, run.Trip.Dates, aliases); err != nil {
 		prevViolationText = []string{err.Error()}
 	} else {
 		stops, convErr := convertProposedStops(schedOut.Stops, run.Trip)
@@ -510,7 +539,7 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 			if isLimitErr(evalErr) {
 				applyLimitWarning(&meta, evalErr)
 				updateBest(stops, []string{"unvalidated"}, mCost, tCost)
-				return finishOutcome(bestStops, bestCost, bestTotal, aliases, budget, meta)
+				return finishBest()
 			}
 			updateBest(stops, violations, mCost, tCost)
 			if len(violations) == 0 {
@@ -579,7 +608,129 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 			bestCost, bestTotal = estimateFallbackCost(bestStops, rawMenus)
 		}
 	}
-	return finishOutcome(bestStops, bestCost, bestTotal, aliases, budget, meta)
+	return finishBest()
+}
+
+// hasMoneyViolation reports whether the validator flagged a cap or the group total.
+func hasMoneyViolation(reasons []string) bool {
+	for _, r := range reasons {
+		if strings.HasPrefix(r, "personal_cap") || strings.HasPrefix(r, "group_cap") {
+			return true
+		}
+	}
+	return false
+}
+
+// overBudget checks code-computed costs against the lowest cap and the group total.
+func overBudget(member map[string]int64, total int64, lowestCap *int64, groupCap int64) bool {
+	// Same reading as planvalidation: a group total of 0 allows no spending.
+	if total > groupCap {
+		return true
+	}
+	if lowestCap != nil {
+		for _, spent := range member {
+			if spent > *lowestCap {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// cheapestItems gives every member the cheapest valid item (the ticket where a place has
+// one) at each stop, keeping places and times.
+func cheapestItems(stops []agenthttp.Stop, placeByID map[string]places.Place, menus map[string][]places.MenuItem, aliases []string) []agenthttp.Stop {
+	out := make([]agenthttp.Stop, 0, len(stops))
+	for _, s := range stops {
+		p, ok := placeByID[s.PlaceID]
+		items := menus[s.PlaceID]
+		if !ok || len(items) == 0 {
+			continue
+		}
+		chosen := pickCheapestValidItem(p, items)
+		sels := make([]agenthttp.Selection, 0, len(aliases))
+		for _, alias := range aliases {
+			sels = append(sels, agenthttp.Selection{ParticipantAlias: alias, ItemID: chosen.ItemID, Quantity: 1})
+		}
+		out = append(out, agenthttp.Stop{PlaceID: s.PlaceID, Start: s.Start, End: s.End, Selections: sels})
+	}
+	return out
+}
+
+// withinBudget keeps the stops whose items all have a known price, then drops stops until
+// nobody is over the lowest cap and the group is within its total. It drops the last stop
+// of a day first, so the travel time into every remaining stop is unchanged, and prefers
+// days with more than one stop so no day is left empty while another choice exists.
+func withinBudget(stops []agenthttp.Stop, menus map[string][]places.MenuItem, lowestCap *int64, groupCap int64) ([]agenthttp.Stop, map[string]int64, int64) {
+	priced := make([]agenthttp.Stop, 0, len(stops))
+	for _, s := range stops {
+		known := make(map[string]bool)
+		for _, it := range menus[s.PlaceID] {
+			if it.PriceVND != nil {
+				known[it.ItemID] = true
+			}
+		}
+		ok := len(s.Selections) > 0
+		for _, sel := range s.Selections {
+			if !known[sel.ItemID] {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			priced = append(priced, s)
+		}
+	}
+	for len(priced) > 0 {
+		member, total := estimateFallbackCost(priced, menus)
+		if !overBudget(member, total, lowestCap, groupCap) {
+			return priced, member, total
+		}
+		priced = dropOneStop(priced, menus)
+	}
+	return nil, nil, 0
+}
+
+// dropOneStop removes the most expensive stop among the last stops of each day, choosing
+// from days with more than one stop when there are any.
+func dropOneStop(stops []agenthttp.Stop, menus map[string][]places.MenuItem) []agenthttp.Stop {
+	day := func(s agenthttp.Stop) string { return s.Start.In(vietnamLoc).Format("2006-01-02") }
+	count := make(map[string]int)
+	last := make(map[string]int)
+	for i, s := range stops {
+		d := day(s)
+		count[d]++
+		if j, ok := last[d]; !ok || s.Start.After(stops[j].Start) {
+			last[d] = i
+		}
+	}
+	stopCost := func(s agenthttp.Stop) int64 {
+		_, total := estimateFallbackCost([]agenthttp.Stop{s}, menus)
+		return total
+	}
+	days := make([]string, 0, len(last))
+	for d := range last {
+		days = append(days, d)
+	}
+	sort.Strings(days)
+	pick := -1
+	for _, multiOnly := range []bool{true, false} {
+		for _, d := range days {
+			i := last[d]
+			if multiOnly && count[d] < 2 {
+				continue
+			}
+			if pick == -1 || stopCost(stops[i]) > stopCost(stops[pick]) {
+				pick = i
+			}
+		}
+		if pick != -1 {
+			break
+		}
+	}
+	out := make([]agenthttp.Stop, 0, len(stops)-1)
+	out = append(out, stops[:pick]...)
+	return append(out, stops[pick+1:]...)
 }
 
 func finishOutcome(stops []agenthttp.Stop, memberCost map[string]int64, totalCost int64, aliases []string, budget *Budget, meta Meta) (EvalOutcome, error) {
@@ -819,6 +970,13 @@ func selectWorkingPlaces(allowed []places.Place, pinned []string, trip agenthttp
 		jIndoor := others[j].IndoorOutdoor == "indoor"
 		if rainyTrip && iIndoor != jIndoor {
 			return iIndoor
+		}
+		// With almost no money, inspect places that usually have a free entry first.
+		if perPersonCap != nil && *perPersonCap < 50000 {
+			iFree, jFree := likelyFreeEntry(others[i]), likelyFreeEntry(others[j])
+			if iFree != jFree {
+				return iFree
+			}
 		}
 		if perPersonCap != nil && *perPersonCap <= 200000 && others[i].PriceLevel != others[j].PriceLevel {
 			return others[i].PriceLevel < others[j].PriceLevel
@@ -1284,4 +1442,17 @@ func minInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// likelyFreeEntry reports places with no ticket in categories whose menu usually has a
+// free entry item. Only an ordering hint: the cost is still worked out from the menu.
+func likelyFreeEntry(p places.Place) bool {
+	if p.TicketPriceVND == nil || *p.TicketPriceVND != 0 {
+		return false
+	}
+	switch p.Category {
+	case "landmark", "religious_site", "park_nature", "market":
+		return true
+	}
+	return false
 }
