@@ -10,7 +10,11 @@ import (
 	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/accounts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/companions"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/database"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/placeactivity"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/posts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/problemreports"
 )
 
 func main() {
@@ -36,7 +40,7 @@ func run() error {
 	}
 	defer func() { _ = db.Close() }()
 
-	if err := database.Migrate(ctx, db, []database.Migration{{Name: "001_accounts", SQL: accounts.Migration}}); err != nil {
+	if err := database.Migrate(ctx, db, []database.Migration{{Name: "001_accounts", SQL: accounts.Migration}, {Name: "005_account_roles", SQL: accounts.RolesMigration}, {Name: "006_place_activity", SQL: placeactivity.Migration}, {Name: "007_problem_reports", SQL: problemreports.Migration}, {Name: "008_posts", SQL: posts.Migration}, {Name: "009_post_interactions", SQL: posts.InteractionsMigration}, {Name: "010_companions", SQL: companions.Migration}}); err != nil {
 		return fmt.Errorf("apply account schema: %w", err)
 	}
 	created, err := accounts.ProvisionDemoAccounts(ctx, accounts.New(db), credentials)

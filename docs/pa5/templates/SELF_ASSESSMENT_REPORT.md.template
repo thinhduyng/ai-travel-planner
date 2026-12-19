@@ -1,0 +1,27 @@
+# Self-assessment — PA#5
+
+Submitted by:
+
+- `<FILL_STUDENT_ID_1 — NAME_1>`
+- `<FILL_STUDENT_ID_2 — NAME_2>`
+- `<FILL_STUDENT_ID_3 — NAME_3>`
+
+Total I claim: **`<FILL_TOTAL>` / 100**
+
+| Criterion | Max | I claim | Evidence |
+|---|---:|---:|---|
+| 1. Public deployment of `pa5` | 10 | `<FILL>` | `evidence/pa5/deployment/cloud-run-revision.md`; `<FILL_CI_DEPLOY_URLS>` |
+| 2. Remaining product scope | 25 | `<FILL>` | `evidence/pa5/product/`; `<FILL_PRODUCTION_FLOW_LINKS>` |
+| 3. Logs, metrics and traces | 20 | `<FILL>` | `evidence/pa5/observability/`; `<FILL_READ_ONLY_LINKS>` |
+| 4. Agent against manual mode | 15 | `<FILL>` | `docs/manual-vs-agent.md`; `evidence/pa5/manual-vs-agent/` |
+| 5. Incident post-mortem | 20 | `<FILL>` | `docs/postmortem/<FILL_DATE-SLUG>.md`; `<FILL_EVIDENCE>` |
+| 6. `AI-LOG.md` | 10 | `<FILL>` | `AI-LOG.md:<FILL_LINE_RANGE>` |
+| **Total** | **100** | **`<FILL_TOTAL>`** | |
+
+## What we did not manage
+
+`<FILL_HONEST_LIST_OF_MISSING_OR_UNVERIFIED_ITEMS>`
+
+## Calibration notes
+
+`<FILL_SHORT_REASONING_FOR_SCORES_AND_LIMITATIONS>`

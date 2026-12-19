@@ -10,12 +10,16 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agentrunner"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/companions"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/database"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/grouphttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/groupstore"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/placeactivity"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/posts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/problemreports"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/profilehttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/profiles"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/server"
@@ -43,7 +47,7 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 		closeDB()
 		return opts, noop, err
 	}
-	err = database.Migrate(ctx, db, []database.Migration{{Name: "001_accounts", SQL: accounts.Migration}, {Name: "002_groups", SQL: groupstore.Migration}, {Name: "003_invitations", SQL: groupstore.InvitationMigration}, {Name: "004_account_profiles", SQL: profiles.Migration}})
+	err = database.Migrate(ctx, db, []database.Migration{{Name: "001_accounts", SQL: accounts.Migration}, {Name: "002_groups", SQL: groupstore.Migration}, {Name: "003_invitations", SQL: groupstore.InvitationMigration}, {Name: "004_account_profiles", SQL: profiles.Migration}, {Name: "005_account_roles", SQL: accounts.RolesMigration}, {Name: "006_place_activity", SQL: placeactivity.Migration}, {Name: "007_problem_reports", SQL: problemreports.Migration}, {Name: "008_posts", SQL: posts.Migration}, {Name: "009_post_interactions", SQL: posts.InteractionsMigration}, {Name: "010_companions", SQL: companions.Migration}})
 	if err == nil {
 		err = drafts.Migrate(ctx, db)
 	}
@@ -66,6 +70,10 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 	opts.Groups = grouphttp.New(groupStore)
 	opts.Profile = profilehttp.New(profileStore)
 	opts.Drafts = drafts.NewHandler(draftStore)
+	opts.PlaceActivity = placeactivity.NewHandler(placeactivity.NewStore(db), catalog)
+	opts.ProblemReports = problemreports.NewHandler(problemreports.NewStore(db))
+	opts.Posts = posts.NewHandler(posts.NewStore(db))
+	opts.Companions = companions.NewHandler(companions.NewStore(db))
 	var runner agenthttp.Runner
 	geminiClient, err := agentrunner.GeminiFromEnv()
 	if err != nil {
