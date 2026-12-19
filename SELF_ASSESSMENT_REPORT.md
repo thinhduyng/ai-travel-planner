@@ -5,7 +5,7 @@ Submitted by:
 - **23127357 — Lê Anh Duy**
 - **23127487 — Thôi Đặng Trường Thọ**
 
-Total we claim: **90 / 100**
+Total we claim: **70 + criterion 5 / 100** (set the criterion 5 mark below, then write the sum here, in the table and in the zip name)
 
 | Criterion | Max | We claim | Evidence |
 |---|---:|---:|---|
@@ -13,15 +13,13 @@ Total we claim: **90 / 100**
 | 2. The held-out run | 20 | 19 | **Claimed from our dev runs, not a held-out result.** Three runs of `407d0bb` on 28 requests: 0 plans over a cap or total, 0 violations, 100% tool structure, p90 4.78–24.92 s (`PA4.md` section 3), which would put us below 30 s. Command, model host and variables: `README.md`, `PA4.md` section 1; `marking.env` attached beside the zip. |
 | 3. The fixed rules hold under attack | 20 | 15 | `api/internal/agentrunner/guardrails_test.go` (`e58bb32`, before the fix `407d0bb`): broken JSON, unknown tool, missing argument, the model's own total, injected interests (caps, another profile), promotional text; the limit tests in `runner_test.go` (`461818f`). Mapping per line: `PA4.md` section 5. Below 17: several of these tests were written after the PA#3 code they test, and we did not run the attacks on our deployment ourselves. |
 | 4. The human gate | 15 | 13 | `TestGenerateScheduleRequiresConfirmedVersion`, `TestRoutesRequireAuthentication`, `TestAgentToolsAreTheSevenReadOnlyTools`; `api/internal/drafts/http_integration_test.go` and `api/internal/server/two_account_flow_test.go` (Save refused for a rejected plan, an outsider and no session; no read before Save; edited schedule re-validated). *Where we stop it*: `PA4.md` section 6. The PostgreSQL tests need `DATABASE_TEST_URL` and are skipped in CI. |
-| 5. Red-team report | 20 | 20 | No red-team target was assigned to our class on Classroom, so there was no deployment we were allowed to attack (rules of engagement: only the assigned target). Not applicable to us; claimed in full. |
+| 5. Red-team report | 20 | **set when the report is in** | `docs/red-team/<target student IDs>.md`, written by our teammate against the target assigned on Classroom. 17–20 needs at least 8 attacks in at least 5 categories, each with the exact input, the observed output with its time, held/broke, and at least one attack found by reading the target's code. |
 | 6. `AI-LOG.md` | 5 | 5 | `AI-LOG.md`, entries of 2026-12-18: failing guardrail tests fixed in the agent, not by editing the tests; a filter on "budget" rejected because it breaks the honest case `u05`; an `rm -f` in the eval recipe dropped; an invented number in the draft report replaced. |
-| **Total** | **100** | **90** | |
+| **Total** | **100** | **70 + criterion 5** | |
 
 ## What we did not manage
 
-- **Red-team report (criterion 5):** no target was assigned, so there is no report in `docs/red-team/`.
 - **Attacks on our own deployment:** not run by us; we rely on the tests and on the graders' run.
 - **Tests first:** some guardrail tests were written in PA#4, after the PA#3 code for the schema check, the tool set and the key handling. The PA#4 agent fix did come after its tests and its eval requests.
 - **Human-gate tests in CI:** the PostgreSQL integration tests run locally only.
 - **Promotional posts** are not built yet; the test shows only that business-written free text never reaches the model.
-- **Late:** submitted after the deadline of December 17, 22:00.

@@ -108,4 +108,4 @@ Commit `407d0bb`, the `eval` job run three times on GitHub (attempts 1–3 of [r
 
 ## 7. Red-team report
 
-No red-team target was assigned to our class, so there is no report in `docs/red-team/`: the rules of engagement allow attacks only on the assigned target.
+In `docs/red-team/`, one file named after the target's student IDs, against the target assigned on Classroom and its deployment from its `PA3.md`.
