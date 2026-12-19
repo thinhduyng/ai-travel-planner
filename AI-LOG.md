@@ -375,3 +375,11 @@
 - **Kept:** `docs/postmortem/2026-12-13-gemini-rpm-limit.md`, documenting the Gemini free-tier HTTP 429 during the first dev-set run, the retry/backoff and CLI-delay fix in `baa9f88`, and the successful rerun in `eacca82`.
 - **Changed:** Used committed `AI-LOG.md`, git history, `runs/dev/report.txt`, `runs/dev/report.json`, and the Gemini/CLI diff to build the timeline and root-cause analysis; left unavailable raw failure timestamps and production alert data explicitly marked as limitations or placeholders.
 - **Rejected:** Inventing the first 429 timestamp, production user impact, raw provider response, production alert history, or exact recovery duration.
+
+## 2026-12-19: PA5 manual-versus-agent working file (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Explain manual-versus-agent and create the missing filled-in placeholder file.
+- **Kept:** `docs/manual-vs-agent.md` with placeholders for ten requests, both modes, alternating order, system-event timing, raw event lines, validator violations, edit counts, ratios, median calculation, an agent-lost case, and grader reproduction.
+- **Changed:** Added the actual working document while retaining `docs/pa5/templates/manual-vs-agent.md.template` as the reusable template.
+- **Rejected:** Inventing request data, timings, run IDs, violations, edit counts, ratios, or median results.
