@@ -1,0 +1,88 @@
+# PA#5 Final Build and Operations
+
+## Team
+
+- Student IDs/names: `<FILL_STUDENT_IDS_AND_NAMES>`
+- Submission total claimed: `<FILL_TOTAL_0_TO_100>` / 100
+
+## Production deployment
+
+- Platform: Google Cloud Run
+- Project: `atp-travel-planner-14245`
+- Service: `ai-travel-planner`
+- Region: `asia-southeast1`
+- Public URL: `<FILL_PRODUCTION_HTTPS_URL>`
+- Version endpoint or footer: `<FILL_VERSION_URL_OR_FOOTER_DESCRIPTION>`
+- Tagged commit: `<FILL_PA5_COMMIT_SHA>`
+- Cloud Run revision: `<FILL_CLOUD_RUN_REVISION>`
+- Artifact image: `<FILL_ARTIFACT_IMAGE_URL>`
+
+## Deployment procedure
+
+1. `<FILL_STEP_1>`
+2. `<FILL_STEP_2>`
+3. `<FILL_STEP_3>`
+
+CI run: `<FILL_CI_URL>`
+Deploy run: `<FILL_DEPLOY_URL>`
+Deployment evidence: [`evidence/pa5/deployment/cloud-run-revision.md`](evidence/pa5/deployment/cloud-run-revision.md)
+
+Runtime configuration is stored in: `<FILL_CONFIGURATION_LOCATION_WITHOUT_SECRET_VALUES>`
+
+## Rollback procedure
+
+Previous verified revision/image: `<FILL_PREVIOUS_REVISION_OR_IMAGE>`
+
+```bash
+<FILL_ROLLBACK_COMMAND_WITHOUT_SECRET_VALUES>
+```
+
+Rollback was last verified at: `<FILL_DATETIME_TIMEZONE>`
+Rollback evidence: `<FILL_EVIDENCE_LINK_OR_NOT_VERIFIED>`
+
+## Product-owner cuts
+
+- `<FILL_CUT_OR_WRITE_NONE>` — decision link: `<FILL_DECISION_URL_OR_NONE>`
+
+## Product verification
+
+- Product evidence index: [`evidence/pa5/README.md`](evidence/pa5/README.md)
+- Incomplete or not verified items: `<FILL_ITEMS_OR_NONE>`
+
+## Observability
+
+- Logs: `<FILL_READ_ONLY_LOG_URL>`
+- Traces: `<FILL_READ_ONLY_TRACE_URL>`
+- Dashboard: `<FILL_READ_ONLY_DASHBOARD_URL>`
+- Alert history: `<FILL_READ_ONLY_ALERT_HISTORY_URL>`
+- Run ID used for walkthrough: `<FILL_RUN_ID>`
+
+### SLO and alert
+
+- SLO: `<FILL_SLO，例如 90% of plans returned within 60 seconds>`
+- Alert condition: `<FILL_ALERT_CONDITION>`
+- Alert fired at: `<FILL_ALERT_TIMESTAMP_TIMEZONE_OR_NOT_FIRED>`
+- Evidence: [`evidence/pa5/observability/dashboard-slo-alert.md`](evidence/pa5/observability/dashboard-slo-alert.md)
+
+## Manual versus agent
+
+See [`docs/manual-vs-agent.md`](docs/manual-vs-agent.md).
+
+- Requests completed: `<FILL_10_OR_NUMBER>` / 10
+- Median agent/manual ratio: `<FILL_RATIO>`
+- Target `<= 0.5`: `<FILL_MET_OR_NOT_MET>`
+
+## Incident post-mortem
+
+[`docs/postmortem/<FILL_DATE-SLUG>.md`](docs/postmortem/<FILL_DATE-SLUG>.md)
+
+## Walkthrough recording
+
+- Video: [`PA5 walkthrough`](<FILL_UNLISTED_VIDEO_URL>)
+- Duration: `<FILL_MM_SS>`
+- Recorded at: `<FILL_DATETIME_TIMEZONE>`
+- Tagged commit: `<FILL_PA5_COMMIT_SHA>`
+
+## Evidence index
+
+[`evidence/pa5/README.md`](evidence/pa5/README.md)

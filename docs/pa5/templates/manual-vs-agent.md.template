@@ -1,0 +1,55 @@
+# Manual versus Agent — PA#5
+
+## Method
+
+- Person/people running tests: `<FILL_NAME_OR_ROLE>`
+- Had they seen the requests before: `<FILL_YES_NO_AND_DETAILS>`
+- Environment URL: `<FILL_PRODUCTION_URL>`
+- Commit/revision: `<FILL_SHA_REVISION>`
+- Timing definition: from `request_opened` to `plan_saved` in system events.
+- Mode order: alternate Agent/Manual first for each request.
+
+## Summary
+
+- Requests completed: `<FILL_NUMBER>` / 10
+- Median `agent time / manual time`: `<FILL_RATIO>`
+- Target `<= 0.5`: `<FILL_MET_OR_NOT_MET>`
+- Request where agent lost: `<FILL_REQUEST_ID>`
+- Why agent lost: `<FILL_EVIDENCE_BASED_EXPLANATION>`
+
+## Results
+
+| Request ID | Source | Dates/hours | Start | Budget/group | First mode | Agent time (s) | Manual time (s) | Ratio | Agent violations | Manual violations | Agent edits | Agent run ID | Manual run ID | Result |
+|---|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---|---|
+| `<FILL_REQ_01>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Agent | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_02>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Manual | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_03>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Agent | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_04>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Manual | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_05>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Agent | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_06>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Manual | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_07>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Agent | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_08>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Manual | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_09>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Agent | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| `<FILL_REQ_10>` | `<FILL_DEV_SET_OR_TEAM>` | `<FILL>` | `<FILL>` | `<FILL>` | Manual | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+
+## Raw event lines
+
+### `<FILL_REQ_01>` — Agent
+
+```text
+<FILL_REQUEST_OPENED_EVENT>
+<FILL_PLAN_SAVED_EVENT>
+```
+
+### `<FILL_REQ_01>` — Manual
+
+```text
+<FILL_REQUEST_OPENED_EVENT>
+<FILL_PLAN_SAVED_EVENT>
+```
+
+> Repeat this subsection for every request. Do not use stopwatch-only evidence.
+
+## Interpretation
+
+`<FILL_EVIDENCE_BASED_INTERPRETATION>`

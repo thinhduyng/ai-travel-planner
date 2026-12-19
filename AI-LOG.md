@@ -335,3 +335,43 @@
 - **Kept:** A multi-stage `Dockerfile` (Node build of `web/`, Go build of `api/cmd/server`, distroless nonroot runtime) and a `.dockerignore` that excludes `.env*`, `marking.env`, and `ACCESS.md`; the runtime keeps the `api/`, `data/`, `web/dist/` layout the server resolves relatively.
 - **Changed:** Nothing rewritten; verified locally that the image builds and the server starts with no database configured. No real LLM key or database was used.
 - **Rejected:** Adding a CI deploy workflow (`.github/workflows/**` needs explicit approval) and baking any secrets or env files into the image.
+
+## 2026-12-19: PA5 next-steps checklist (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Convert the PA5 rubric and Google Cloud Run deployment workflow into a concrete next-steps checklist.
+- **Kept:** The Cloud Run release sequence, rubric evidence requirements, product verification checklist, observability requirements, manual-versus-agent study, post-mortem structure, and submission steps in `docs/pa5/next_steps.md`.
+- **Changed:** Corrected the earlier Render-based plan to use Cloud Run and documented that the deploy workflow follows successful pushes to `main`, not `pa5` tags.
+- **Rejected:** Tagging or packaging before verifying that Cloud Run serves the exact final commit; deployment status and application gaps were not claimed as verified.
+
+## 2026-12-19: PA5 walkthrough video script (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Read the repository and write an accurate Markdown step-by-step script for the required PA5 walkthrough recording.
+- **Kept:** `docs/pa5/video-walkthrough.md` with the 12-minute run sheet, confirmed routes, agent confirmation/Save flow, manual-mode flow, recording checklist, and post-recording checks.
+- **Changed:** Limited the script to repository-confirmed UI flows and explicitly marked rubric features not found in the inspected routes/components as requiring verification before they are claimed in the video.
+- **Rejected:** Presenting unverified posts, travel companions, check-ins/reviews, problem reports, concurrent editing, or observability screens as implemented product behavior.
+
+## 2026-12-19: PA5 manual tasks guide (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Write a detailed Vietnamese Markdown guide covering all PA5 work that the team must perform manually.
+- **Kept:** `docs/pa5/manual-tasks-guide.md` with manual production verification, marking accounts, product flows, observability, SLO/alert checks, the ten-request comparison, video, post-mortem, submission documents, tagging, audit, and packaging checklists.
+- **Changed:** Separated actions requiring real team access, credentials, production evidence, or human review from work that can be automated or written by the assistant.
+- **Rejected:** Inventing production results, timing, costs, incidents, alerts, scores, or deployment status.
+
+## 2026-12-19: PA5 evidence templates (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Create ready-to-fill placeholders for PA5 evidence.
+- **Kept:** `evidence/pa5/` index and templates for deployment, product flows, observability, manual-versus-agent results, video, and redaction checks; `docs/pa5/templates/` templates for `PA5.md`, `manual-vs-agent.md`, post-mortem, and self-assessment.
+- **Changed:** Kept the existing PA3 `SELF_ASSESSMENT_REPORT.md` unchanged and placed the PA5 report as a template to avoid overwriting the earlier submission.
+- **Rejected:** Real production values, credentials, run IDs, timing, costs, alerts, incidents, scores, and deployment claims; all remain `<FILL_...>` placeholders until verified by the team.
+
+## 2026-12-19: PA5 incident post-mortem (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Finish the PA5 post-mortem using a real incident supported by repository evidence.
+- **Kept:** `docs/postmortem/2026-12-13-gemini-rpm-limit.md`, documenting the Gemini free-tier HTTP 429 during the first dev-set run, the retry/backoff and CLI-delay fix in `baa9f88`, and the successful rerun in `eacca82`.
+- **Changed:** Used committed `AI-LOG.md`, git history, `runs/dev/report.txt`, `runs/dev/report.json`, and the Gemini/CLI diff to build the timeline and root-cause analysis; left unavailable raw failure timestamps and production alert data explicitly marked as limitations or placeholders.
+- **Rejected:** Inventing the first 429 timestamp, production user impact, raw provider response, production alert history, or exact recovery duration.
