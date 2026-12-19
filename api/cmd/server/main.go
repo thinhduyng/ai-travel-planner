@@ -41,6 +41,7 @@ func main() {
 	if staticDir := resolveStaticDir(); staticDir != "" {
 		opts.StaticDir = staticDir
 	}
+	opts.BuildCommit = os.Getenv("BUILD_COMMIT")
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),
 		Handler:           server.New(opts),
