@@ -7,31 +7,49 @@ import (
 	"net/http"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/companions"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/api"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/grouphttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/holidays"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/itinerary"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/placeactivity"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planner"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/posts"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/problemreports"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/profilehttp"
 )
 
 // Options configures the server. A nil Planner means planner.Fake.
 type Options struct {
-	Planner   planner.Planner
-	Catalog   *places.Catalog
-	Auth      *authhttp.Handler
-	Drafts    *drafts.Handler
-	Groups    *grouphttp.Handler
-	Profile   *profilehttp.Handler
-	Agent     *agenthttp.Handler
-	StaticDir string
+	Planner        planner.Planner
+	Catalog        *places.Catalog
+	Auth           *authhttp.Handler
+	Drafts         *drafts.Handler
+	Groups         *grouphttp.Handler
+	Profile        *profilehttp.Handler
+	Agent          *agenthttp.Handler
+	PlaceActivity  *placeactivity.Handler
+	ProblemReports *problemreports.Handler
+	Posts          *posts.Handler
+	Companions     *companions.Handler
+	StaticDir      string
+	BuildCommit    string
 }
+
+const (
+	serviceName        = "ai-travel-planner"
+	unknownBuildCommit = "unknown"
+)
 
 // New returns the API's HTTP handler.
 func New(opts Options) http.Handler {
+	if opts.BuildCommit == "" {
+		opts.BuildCommit = unknownBuildCommit
+	}
 	if opts.Planner == nil {
 		opts.Planner = planner.Fake{}
 	}
@@ -44,6 +62,19 @@ func New(opts Options) http.Handler {
 		mux.Handle("POST /v1/groups/{group_id}/agent/candidates", opts.Auth.Require(http.HandlerFunc(opts.Agent.Candidates)))
 		mux.Handle("POST /v1/drafts/{draft_id}/agent/schedule", opts.Auth.Require(http.HandlerFunc(opts.Agent.GenerateSchedule)))
 	}
+	if opts.Auth != nil && opts.PlaceActivity != nil {
+		opts.PlaceActivity.Register(mux, opts.Auth)
+	}
+	if opts.Auth != nil && opts.ProblemReports != nil {
+		opts.ProblemReports.Register(mux, opts.Auth)
+	}
+	if opts.Auth != nil && opts.Posts != nil {
+		opts.Posts.Register(mux, opts.Auth)
+	}
+	if opts.Auth != nil && opts.Companions != nil {
+		opts.Companions.Register(mux, opts.Auth)
+	}
+	mux.Handle("GET /v1/holidays", holidays.NewHandler())
 	places.Register(mux, opts.Catalog)
 	if opts.Auth != nil {
 		mux.HandleFunc("POST /v1/sessions", opts.Auth.Login)
@@ -57,6 +88,9 @@ func New(opts Options) http.Handler {
 	}
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	mux.HandleFunc("GET /version", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"service": serviceName, "commit": opts.BuildCommit})
 	})
 	// Routes for the contract endpoints come from the OpenAPI spec (internal/api).
 	api.HandlerWithOptions(&itinerary.Handler{Planner: opts.Planner}, api.StdHTTPServerOptions{BaseRouter: mux})

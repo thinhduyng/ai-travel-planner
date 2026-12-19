@@ -11,6 +11,7 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/groups"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/placeactivity"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/sessions"
 )
 
@@ -24,6 +25,22 @@ type agentRouteGroups struct{}
 
 func (agentRouteGroups) Get(context.Context, string, string) (groups.Group, error) {
 	return groups.Group{Members: map[string]*int64{"account-1": nil}}, nil
+}
+
+func TestPlaceActivityRoutesAreAuthenticatedAndRegistered(t *testing.T) {
+	store := sessions.New(time.Now)
+	auth, err := authhttp.New(agentRouteVerifier{}, store, "https://example.test", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := New(Options{Auth: auth, PlaceActivity: placeactivity.NewHandler(nil)})
+	request := httptest.NewRequest(http.MethodGet, "https://example.test/v1/me/want-to-go", nil)
+	request.Header.Set("Origin", "https://example.test")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated status = %d, want 401", response.Code)
+	}
 }
 
 func TestAgentRoutesAreAuthenticatedAndRegistered(t *testing.T) {
