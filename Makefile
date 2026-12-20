@@ -4,7 +4,7 @@ API   := api
 BIN   := $(CURDIR)/bin
 GOLANGCI_LINT_VERSION := v2.15.0
 
-.PHONY: tools lint fmt fmt-check typecheck generate generate-check test contract check run eval eval-dev eval-own eval-set
+.PHONY: tools lint fmt fmt-check typecheck generate generate-check test contract check run eval eval-dev eval-own eval-set eval-ci
 
 tools: $(BIN)/golangci-lint
 $(BIN)/golangci-lint:
@@ -56,6 +56,19 @@ EVAL_OUT   ?= runs/ci
 EVAL_DELAY ?= 0s
 
 eval: eval-dev eval-own
+
+## CI entry point. On a pull request (EVAL_BASE = the base commit) the full eval runs only if
+## the PR changes something the agent uses; a docs-only PR is skipped. With no EVAL_BASE
+## (push to main, the tagged commit) the full eval always runs.
+EVAL_PATHS := api data evals Makefile .github/workflows/ci.yml
+EVAL_BASE  ?=
+
+eval-ci:
+	@if [ -n "$(EVAL_BASE)" ] && git diff --quiet "$(EVAL_BASE)" HEAD -- $(EVAL_PATHS); then \
+		echo "eval skipped: no change under $(EVAL_PATHS) since $(EVAL_BASE)"; \
+	else \
+		$(MAKE) eval; \
+	fi
 
 eval-dev:
 	$(MAKE) eval-set SET=dev REQUESTS=data/travel-eval/dev-set/requests.jsonl

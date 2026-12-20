@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -77,16 +78,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   eval:
+    # Draft PRs skip the eval (a skipped job counts as passing; a draft cannot be merged).
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
       - uses: actions/setup-go@v7
         with: { go-version-file: api/go.mod, cache-dependency-path: api/go.sum }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
-      - run: make eval
+      - run: make eval-ci
         env:
+          EVAL_BASE: ${{ github.event.pull_request.base.sha }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_PROVIDER: gemini
           LLM_MODEL: gemini-3.5-flash-lite
