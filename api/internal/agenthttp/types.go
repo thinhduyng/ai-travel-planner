@@ -108,6 +108,7 @@ type ScheduleOutcome struct {
 type RunMeta struct {
 	LimitHit     string
 	ToolCalls    int
+	ToolNames    []string
 	RepairRounds int
 	Elapsed      time.Duration
 	PromptTokens int
@@ -122,6 +123,7 @@ type ObservedRunner interface {
 
 // TelemetryEvent is a privacy-safe record for one agent HTTP operation.
 type TelemetryEvent struct {
+	Event        string
 	RunID        string
 	Operation    string
 	Status       string
@@ -146,22 +148,11 @@ type SlogTelemetrySink struct {
 
 // Record emits only aggregate run metadata and a generated run ID.
 func (s SlogTelemetrySink) Record(ctx context.Context, event TelemetryEvent) {
-	logger := s.Logger
-	if logger == nil {
-		logger = slog.Default()
+	eventName := event.Event
+	if eventName == "" {
+		eventName = "agent_run_finished"
 	}
-	logger.InfoContext(ctx, "agent run completed",
-		"run_id", event.RunID,
-		"operation", event.Operation,
-		"status", event.Status,
-		"duration_ms", event.Duration.Milliseconds(),
-		"tool_calls", event.ToolCalls,
-		"repair_rounds", event.RepairRounds,
-		"limit_hit", event.LimitHit,
-		"prompt_tokens", event.PromptTokens,
-		"output_tokens", event.OutputTokens,
-		"error_class", event.ErrorClass,
-	)
+	s.emit(ctx, eventName, event)
 }
 
 // Runner generates candidate places and schedules using the injected tools.
