@@ -77,12 +77,40 @@ func TestMeReadsProfileForAuthenticatedActor(t *testing.T) {
 	if store.readID != "trusted-account" {
 		t.Fatalf("profile read actor = %q, want trusted-account", store.readID)
 	}
-	var got profiles.Profile
+	var got meResponse
 	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.ID != "trusted-account" || len(got.Interests) != 1 || got.Interests[0] != "museums" {
+	if got.ID != "trusted-account" || got.Role != "member" || len(got.Interests) != 1 || got.Interests[0] != "museums" {
 		t.Fatalf("profile response = %#v", got)
+	}
+}
+
+func TestMeReturnsSessionRole(t *testing.T) {
+	store := &profileStoreFake{}
+	handler := New(store)
+	sessionStore := sessions.New(time.Now)
+	auth, err := authhttp.New(profileVerifier{}, sessionStore, "https://example.test", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := sessionStore.IssueActor(sessions.Actor{ID: "admin-1", Role: "admin"}, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "https://example.test/v1/me", nil)
+	req.AddCookie(&http.Cookie{Name: "__Host-session", Value: token})
+	rec := httptest.NewRecorder()
+	auth.Require(http.HandlerFunc(handler.Me)).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /v1/me status = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	var got meResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.ID != "admin-1" || got.Role != "admin" {
+		t.Fatalf("got = %#v, want id=admin-1 role=admin", got)
 	}
 }
 
