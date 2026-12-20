@@ -25,6 +25,7 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/server"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/sessions"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/spending"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/telemetry"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/weather"
 )
 
@@ -67,6 +68,7 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 	groupStore := groupstore.New(db)
 	profileStore := profiles.New(db)
 	draftStore := drafts.New(db, validator)
+	draftStore.SetTelemetry(telemetry.SlogSink{})
 	opts.Groups = grouphttp.New(groupStore)
 	opts.Profile = profilehttp.New(profileStore)
 	opts.Drafts = drafts.NewHandler(draftStore)

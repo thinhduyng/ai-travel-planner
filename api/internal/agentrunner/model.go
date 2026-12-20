@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/holidays"
 )
 
 // Usage tracks token counts reported by the model provider.
@@ -75,6 +76,7 @@ type CandidatePrompt struct {
 	GroupCapVND  int64                 `json:"group_cap_vnd"`
 	Participants []ParticipantSummary  `json:"participants"`
 	Places       []PlaceSummary        `json:"places"`
+	Holidays     []holidays.Holiday    `json:"holidays"`
 }
 
 // CandidateScore is one scored candidate place returned by the model.
@@ -101,6 +103,7 @@ type SchedulePrompt struct {
 	Menus                map[string][]MenuItemSummary `json:"menus"`
 	Travel               []TravelEdge                 `json:"travel"`
 	Weather              []RainWindowSummary          `json:"weather"`
+	Holidays             []holidays.Holiday           `json:"holidays"`
 }
 
 // ProposedSelection assigns a menu item and quantity to an opaque alias.

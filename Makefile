@@ -30,9 +30,15 @@ typecheck:
 generate:
 	cd $(API) && go generate ./...
 
-## Fail if generated code is stale (regenerates, then checks git sees no change)
-generate-check: generate
-	@if [ -n "$$(git status --porcelain -- $(API))" ]; then echo "Generated code is out of date: run 'make generate' and commit"; git status --porcelain -- $(API); exit 1; fi
+## Fail if generated code is stale (regenerates, then checks only generated output)
+generate-check:
+	@before=$$(mktemp); cp $(API)/internal/api/api.gen.go $$before; \
+	(cd $(API) && go generate ./...); \
+	if ! cmp -s $$before $(API)/internal/api/api.gen.go; then \
+		echo "Generated code is out of date: run 'make generate' and commit"; \
+		rm -f $$before; exit 1; \
+	fi; \
+	rm -f $$before
 
 ## Unit tests
 test:

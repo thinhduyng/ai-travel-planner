@@ -7,9 +7,11 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/groups"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/telemetry"
 )
 
 var (
@@ -38,10 +40,20 @@ type Validator interface {
 type Store struct {
 	db        *sql.DB
 	validator Validator
+	telemetry telemetry.Sink
 }
 
 // New creates a store for trusted actor IDs.
-func New(db *sql.DB, validator Validator) *Store { return &Store{db, validator} }
+func New(db *sql.DB, validator Validator) *Store {
+	return &Store{db: db, validator: validator}
+}
+
+// SetTelemetry configures the optional privacy-safe operational event sink.
+func (s *Store) SetTelemetry(sink telemetry.Sink) {
+	if s != nil {
+		s.telemetry = sink
+	}
+}
 
 // Draft is a private versioned draft.
 type Draft struct {
@@ -287,6 +299,21 @@ func (s *Store) Save(ctx context.Context, id, actor string, version int64) (Plan
 }
 
 func (s *Store) save(ctx context.Context, id, actor string, version int64) (Plan, planvalidation.Result, error) {
+	started := time.Now()
+	runID := telemetry.RunID(ctx, "")
+	record := func(event, operation, status string, result planvalidation.Result) {
+		if s.telemetry == nil || runID == "" {
+			return
+		}
+		s.telemetry.Record(ctx, telemetry.Event{
+			Event:      event,
+			RunID:      runID,
+			Operation:  operation,
+			Status:     status,
+			DurationMS: time.Since(started).Milliseconds(),
+			Violations: len(result.Violations),
+		})
+	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
 	if err != nil {
 		return Plan{}, planvalidation.Result{}, err
@@ -311,8 +338,10 @@ func (s *Store) save(ctx context.Context, id, actor string, version int64) (Plan
 	}
 	result := s.validator.Validate(ctx, g, d.Stops, d.Pinned, d.Removed)
 	if len(result.Violations) > 0 {
+		record("draft_validation", "save", "blocked", result)
 		return Plan{}, result, ErrValidation
 	}
+	record("draft_validation", "save", "passed", result)
 	p := Plan{ID: id, DraftID: id, GroupID: d.GroupID, Version: version, Stops: d.Stops, Result: result}
 	_, err = tx.ExecContext(ctx, `INSERT INTO draft_plans (id,draft_id,group_id,version,stops,result) VALUES ($1,$2,$3,$4,$5,$6)`, p.ID, p.DraftID, p.GroupID, p.Version, encode(p.Stops), encode(p.Result))
 	if err != nil {
@@ -325,6 +354,7 @@ func (s *Store) save(ctx context.Context, id, actor string, version int64) (Plan
 	if err = tx.Commit(); err != nil {
 		return Plan{}, result, err
 	}
+	record("draft_saved", "save", "success", result)
 	return p, result, nil
 }
 func scanPlan(r rowScanner) (Plan, error) {
@@ -380,6 +410,101 @@ func (s *Store) checkGroupMember(ctx context.Context, groupID, actor string) err
 		return ErrForbidden
 	}
 	return nil
+}
+
+// UpdatePlan edits a published group plan with optimistic version control.
+func (s *Store) UpdatePlan(ctx context.Context, groupID, planID, actor string, version int64, stops []planvalidation.Stop) (Plan, planvalidation.Result, error) {
+	for attempt := 0; ; attempt++ {
+		plan, result, err := s.updatePlan(ctx, groupID, planID, actor, version, stops)
+		var pgErr interface{ SQLState() string }
+		if attempt >= 2 || !errors.As(err, &pgErr) || pgErr.SQLState() != "40001" {
+			return plan, result, err
+		}
+	}
+}
+
+func (s *Store) updatePlan(ctx context.Context, groupID, planID, actor string, version int64, stops []planvalidation.Stop) (Plan, planvalidation.Result, error) {
+	if version <= 0 || len(stops) > 100 || s.validator == nil {
+		return Plan{}, planvalidation.Result{}, ErrInvalid
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+	if err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	plan, err := scanPlan(tx.QueryRowContext(ctx, `SELECT id,draft_id,group_id,version,stops,result FROM draft_plans WHERE id=$1 AND group_id=$2 FOR UPDATE`, planID, groupID))
+	if err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	var allowed bool
+	if err = tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM group_members WHERE group_id=$1 AND member_id=$2)`, groupID, actor).Scan(&allowed); err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	if actor == "" || !allowed {
+		return Plan{}, planvalidation.Result{}, ErrForbidden
+	}
+	if plan.Version != version {
+		return Plan{}, planvalidation.Result{}, ErrConflict
+	}
+	var groupCap int64
+	if err = tx.QueryRowContext(ctx, `SELECT cap_vnd FROM groups WHERE id=$1 FOR UPDATE`, groupID).Scan(&groupCap); err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	group := groups.Group{CapVND: groupCap, Members: map[string]*int64{}}
+	rows, err := tx.QueryContext(ctx, `SELECT member_id,cap_vnd FROM group_members WHERE group_id=$1 ORDER BY member_id FOR UPDATE`, groupID)
+	if err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	for rows.Next() {
+		var memberID string
+		var memberCap sql.NullInt64
+		if err = rows.Scan(&memberID, &memberCap); err != nil {
+			_ = rows.Close()
+			return Plan{}, planvalidation.Result{}, err
+		}
+		if memberCap.Valid {
+			value := memberCap.Int64
+			group.Members[memberID] = &value
+		} else {
+			group.Members[memberID] = nil
+		}
+	}
+	if err = rows.Err(); err != nil {
+		_ = rows.Close()
+		return Plan{}, planvalidation.Result{}, err
+	}
+	_ = rows.Close()
+	var pinnedJSON, removedJSON []byte
+	if err = tx.QueryRowContext(ctx, `SELECT pinned,removed FROM drafts WHERE id=$1 FOR UPDATE`, plan.DraftID).Scan(&pinnedJSON, &removedJSON); err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	var pinned, removed []string
+	if err = json.Unmarshal(pinnedJSON, &pinned); err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	if err = json.Unmarshal(removedJSON, &removed); err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	result := s.validator.Validate(ctx, group, stops, pinned, removed)
+	if len(result.Violations) > 0 {
+		return Plan{}, result, ErrValidation
+	}
+	stopsJSON, err := json.Marshal(stops)
+	if err != nil {
+		return Plan{}, planvalidation.Result{}, ErrInvalid
+	}
+	updatedVersion := plan.Version + 1
+	if _, err = tx.ExecContext(ctx, `UPDATE draft_plans SET stops=$1,result=$2,version=$3 WHERE id=$4 AND group_id=$5 AND version=$6`, stopsJSON, encode(result), updatedVersion, planID, groupID, version); err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	plan.Version = updatedVersion
+	plan.Stops = stops
+	plan.Result = result
+	if err = tx.Commit(); err != nil {
+		return Plan{}, planvalidation.Result{}, err
+	}
+	return plan, result, nil
 }
 
 // ListPlans returns all published plans for a group to a current group member.

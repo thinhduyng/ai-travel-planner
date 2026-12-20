@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ApiError, getPlaceDetail } from '../api';
+import {
+  addCheckIn,
+  addWantToGo,
+  ApiError,
+  getPlaceDetail,
+  listCheckIns,
+  listPlaceReviews,
+  listWantToGo,
+  type PlaceReview,
+} from '../api';
 import {
   IconBuilding,
   IconChevronLeft,
@@ -19,6 +28,7 @@ import {
   type WeekdayKey,
 } from '../i18n';
 import { useRouter } from '../router';
+import { useApp } from '../context';
 import { formatCurrency } from '../storage';
 import type { PlaceDetailResponse } from '../types';
 
@@ -30,9 +40,15 @@ function formatHoursRow(periods: [string, string][] | undefined, closedText: str
 export function PlaceDetailScreen({ placeId }: { placeId: string }) {
   const { t, locale } = useI18n();
   const { location, back } = useRouter();
+  const { me } = useApp();
   const [data, setData] = useState<PlaceDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reviews, setReviews] = useState<PlaceReview[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState<string | null>(null);
+  const [wantToGo, setWantToGo] = useState(false);
+  const [checkedIn, setCheckedIn] = useState(false);
 
   const selectedWeekday = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -64,6 +80,54 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeId]);
+
+  useEffect(() => {
+    let active = true;
+    setActivityLoading(true);
+    setActivityError(null);
+    void Promise.all([
+      me ? listPlaceReviews(placeId) : Promise.resolve({ reviews: [] }),
+      me ? listWantToGo() : Promise.resolve({ want_to_go: [] }),
+      me ? listCheckIns() : Promise.resolve({ check_ins: [] }),
+    ])
+      .then(([reviewResponse, wantResponse, checkInResponse]) => {
+        if (!active) return;
+        setReviews(reviewResponse.reviews ?? []);
+        setWantToGo(wantResponse.want_to_go.some((item) => item.place_id === placeId));
+        setCheckedIn(checkInResponse.check_ins.some((item) => item.place_id === placeId));
+      })
+      .catch(() => {
+        if (active) setActivityError(t.activityError);
+      })
+      .finally(() => {
+        if (active) setActivityLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [me, placeId, t.activityError]);
+
+  const handleWantToGo = async () => {
+    if (!me || wantToGo) return;
+    setActivityError(null);
+    try {
+      await addWantToGo(placeId);
+      setWantToGo(true);
+    } catch {
+      setActivityError(t.activityError);
+    }
+  };
+
+  const handleCheckIn = async () => {
+    if (!me || checkedIn) return;
+    setActivityError(null);
+    try {
+      await addCheckIn(placeId);
+      setCheckedIn(true);
+    } catch {
+      setActivityError(t.activityError);
+    }
+  };
 
   const place = data?.place;
   const menu = data?.menu ?? [];
@@ -212,6 +276,39 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     );
   };
 
+  const renderActivity = () => (
+    <section className="v3-card" aria-labelledby="place-activity-title">
+      <h2 id="place-activity-title" className="h2" style={{ marginBottom: 12 }}>
+        {t.placeActivityTitle}
+      </h2>
+      {!me ? (
+        <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t.activitySignIn}</p>
+      ) : (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button type="button" className="btn-outline" onClick={() => void handleWantToGo()} disabled={wantToGo}>
+            {wantToGo ? t.wantToGoAdded : t.addWantToGo}
+          </button>
+          <button type="button" className="btn-outline" onClick={() => void handleCheckIn()} disabled={checkedIn}>
+            {checkedIn ? t.checkInAdded : t.checkIn}
+          </button>
+        </div>
+      )}
+      {activityLoading && <p style={{ margin: '12px 0 0', color: 'var(--text-muted)' }}>{t.activityLoading}</p>}
+      {activityError && <p role="alert" style={{ margin: '12px 0 0', color: 'var(--danger)' }}>{activityError}</p>}
+      <h3 className="h3" style={{ margin: '20px 0 8px' }}>{t.reviewsTitle}</h3>
+      {reviews.length === 0 ? (
+        <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t.noReviews}</p>
+      ) : (
+        reviews.map((review) => (
+          <div key={review.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line)' }}>
+            <div aria-label={`${review.stars}/5`}>{'★'.repeat(review.stars)}{'☆'.repeat(5 - review.stars)}</div>
+            <p style={{ margin: '4px 0 0' }}>{review.text}</p>
+          </div>
+        ))
+      )}
+    </section>
+  );
+
   return (
     <AppShell activeTab="explore" showBottomTabs={false}>
       {loading ? (
@@ -301,6 +398,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
 
             <section style={{ padding: '22px 20px 0' }}>{renderOpeningHours()}</section>
             <div style={{ padding: '22px 20px 0' }}>{renderMenu()}</div>
+            <div style={{ padding: '18px 20px 0' }}>{renderActivity()}</div>
             <div style={{ padding: '18px 20px 0' }}>{renderSources()}</div>
           </div>
 
@@ -390,6 +488,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
                 >
                   <section className="v3-card">{renderOpeningHours()}</section>
                   <section className="v3-card">{renderMenu()}</section>
+                  {renderActivity()}
                 </div>
               </div>
 

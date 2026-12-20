@@ -5,7 +5,7 @@ Stable facts for a new session. Do not treat this as a contract. Markdown contra
 ## Product and ownership
 
 - Course project: AI Travel Planner (CSC13114 / PA3).
-- Branch: `feat/pa3-backend-safety`. `main` is protected. Do not force-push. Do not commit unless asked; the human commits unless they explicitly request it.
+- `main` is protected. Work on a branch; do not force-push or commit unless asked.
 - This owner: backend and safety (auth, groups, drafts, Save, validation, provisioning, rate limits, profile, agent HTTP boundary).
 - Teammate: Gemini runner (`agenthttp.Runner`), seven-tool adapter, UI, CLI that emits published `plans.jsonl` / `tool-log.jsonl`.
 - PA2 `POST /v1/itineraries` and `docs/contract/` must not be edited. Errors use `{"error":{"code","message","details":[]}}` with `details` never null.
@@ -15,7 +15,7 @@ Stable facts for a new session. Do not treat this as a contract. Markdown contra
 - Go API: `api/` module `github.com/thinhduyng/ai-travel-planner/api`, standard `net/http`.
 - PostgreSQL via approved pgx v5.13.0. Local Docker: `postgres://travel_demo:travel_demo_password@127.0.0.1:55432/travel_demo?sslmode=disable` on port 55432.
 - No new dependencies without asking. Tests/CI use `planner.Fake`; never require a real model key in unit tests.
-- Selected model for the teammate runner: Google Gemini. Key stays server-side. Generation HTTP routes return **503** until a runner is injected (`api/cmd/server/backend.go` currently passes `nil`).
+- The Gemini runner is wired in `api/cmd/server/backend.go`; its key stays server-side. Generation is unavailable without the required server configuration.
 - Hosting intent: Render + PostgreSQL. Not verified in production.
 
 ## Architecture (implemented)
@@ -42,7 +42,7 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --check-data
 → PASS (150 places, 150 candidates, 602 items, 150 travel nodes, 9 weather days)
 ```
 
-- Full PA3 `PASS` still needs teammate CLI output:
+- A committed 12-request run reports `PASS` in `runs/dev/report.txt`; its plan and tool-log outputs are in `runs/dev/`. Re-score with:
 
 ```
 node data/travel-eval/eval.mjs --data data/atp-data-export \
@@ -50,7 +50,7 @@ node data/travel-eval/eval.mjs --data data/atp-data-export \
   --plans <run>/plans.jsonl --tools <run>/tool-log.jsonl
 ```
 
-- Eval tool args differ from our HTTP/Go tools (e.g. `get_weather` `{date, hour?}`, `get_profile` `{member}`). Mapping is teammate CLI/runner work.
+- Eval tool args differ from HTTP/Go tools (e.g. `get_weather` `{date, hour?}`, `get_profile` `{member}`); the runner and eval adapter bridge the formats.
 
 ## Build and test
 
@@ -67,13 +67,11 @@ Live DB tests: `DATABASE_TEST_URL` as above; they skip when unset.
 
 ## Remaining (this owner, independent of teammate)
 
-- CI / PR quality gate on this branch; TypeScript DTO compile still unverified.
 - Render deploy, operational provisioning, proxy vs `RemoteAddr` throttling, live weather on deploy.
-- Direct two-account HTTP flows without the runner (login, group, invite, draft, Save).
 - Optional: persist agent-run counters — coordinate schema with teammate first.
+- DTO compilation and a direct two-account HTTP test were added in merged PR #12; see `.ai/tasks/pa3-checklist.md` for current verification limits.
 
-## Remaining (teammate / joint)
+## Remaining (joint)
 
-- Implement and inject Gemini `agenthttp.Runner`.
-- CLI emitting published plan/tool-log formats using frozen weather.
-- Real 12-request eval run; UI; submission artifacts (`PA3.md`, recording, self-assessment).
+- Verify the complete two-account flow on the target deployment and complete submission artifacts. The runner, CLI and UI are merged; the committed eval run reports PASS.
+- `make check` on 2026-12-13 failed locally at Windows ThreadSanitizer allocation error 87; confirm the full gate in CI.

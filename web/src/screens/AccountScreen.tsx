@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError, updateProfile } from '../api';
+import { ApiError, listVisitMap, updateProfile, visitMapMarkers } from '../api';
 import { IconCheckCircle, IconChevronRight } from '../components/Icons';
 import { AppShell, BrandLogo, ErrorNotice } from '../components/Layout';
+import { OsmMap } from '../components/OsmMap';
 import { SignInForm } from '../components/SignInForm';
 import { useApp } from '../context';
 import { interestLabel, PRESET_INTERESTS, useI18n } from '../i18n';
@@ -20,14 +21,26 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
   const [customInput, setCustomInput] = useState('');
   const [showAllPresets, setShowAllPresets] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [visitPoints, setVisitPoints] = useState<ReturnType<typeof visitMapMarkers>>([]);
+  const [visitMapLoading, setVisitMapLoading] = useState(false);
+  const [visitMapError, setVisitMapError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (me) {
       setInterests(me.interests ?? []);
+      setVisitMapLoading(true);
+      setVisitMapError(null);
+      void listVisitMap()
+        .then((response) => setVisitPoints(visitMapMarkers(response)))
+        .catch(() => setVisitMapError(t.activityError))
+        .finally(() => setVisitMapLoading(false));
+    } else {
+      setVisitPoints([]);
+      setVisitMapError(null);
     }
-  }, [me]);
+  }, [me, t.activityError]);
 
   const nextUrl = new URLSearchParams(location.search).get('next') || '/account';
 
@@ -142,6 +155,24 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
   const presetKeys = new Set(PRESET_INTERESTS.map((p) => p.key.toLowerCase()));
   const customInterests = interests.filter((x) => !presetKeys.has(x.toLowerCase()));
   const mobilePresets = showAllPresets ? PRESET_INTERESTS : PRESET_INTERESTS.slice(0, 9);
+
+  const renderVisitMap = () => (
+    <section aria-labelledby="visit-map-title">
+      <h2 id="visit-map-title" className="h2">{t.visitedPlacesTitle}</h2>
+      {visitMapLoading && <p style={{ color: 'var(--text-muted)' }}>{t.visitMapLoading}</p>}
+      {visitMapError && <p role="alert" style={{ color: 'var(--danger)' }}>{visitMapError}</p>}
+      {!visitMapLoading && !visitMapError && visitPoints.length === 0 && (
+        <p style={{ color: 'var(--text-muted)' }}>{t.visitMapEmpty}</p>
+      )}
+      {visitPoints.length > 0 && (
+        <OsmMap
+          markers={visitPoints}
+          height={300}
+          ariaLabel={t.visitedPlacesTitle}
+        />
+      )}
+    </section>
+  );
 
   const renderLanguageRow = () => (
     <button
@@ -325,6 +356,7 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
               </button>
             </section>
             <div style={{ padding: '22px 20px 0' }}>{renderInterestsSection(false)}</div>
+            <div style={{ padding: '22px 20px 0' }}>{renderVisitMap()}</div>
           </>
         )}
 
@@ -370,6 +402,9 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
 
             <section className="v3-card" style={{ marginTop: 20 }}>
               {renderInterestsSection(true)}
+            </section>
+            <section className="v3-card" style={{ marginTop: 20 }}>
+              {renderVisitMap()}
             </section>
           </>
         )}

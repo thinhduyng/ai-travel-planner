@@ -52,6 +52,7 @@ import { Link, useRouter } from '../router';
 import {
   formatCurrency,
   formatShortGroupId,
+  loadDraftMode,
   loadDraftTrip,
   rememberSavedPlan,
   saveDraftTrip,
@@ -97,6 +98,7 @@ export function DraftScreen({ draftId, groupId: _groupId }: { draftId: string; g
   const [draft, setDraft] = useState<Draft | null>(null);
   const [group, setGroup] = useState<Group | null>(null);
   const [trip, setTrip] = useState<TripRequest | null>(() => loadDraftTrip(draftId));
+  const [planningMode] = useState(() => loadDraftMode(draftId) ?? 'ai');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -303,7 +305,11 @@ export function DraftScreen({ draftId, groupId: _groupId }: { draftId: string; g
     try {
       const confirmed = await confirmCandidates(draft.id, draft.version, pinned, removed);
       setDraft(confirmed);
-      if (trip && trip.start_place_id && trip.dates.length > 0) {
+      if (planningMode === 'manual') {
+        setManualReviewMode(true);
+        return;
+      }
+      if (planningMode === 'ai' && trip && trip.start_place_id && trip.dates.length > 0) {
         setConfirmingCandidates(false);
         await runAgentScheduling(confirmed, trip);
         return;

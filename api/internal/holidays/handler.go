@@ -30,6 +30,24 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"holidays": list(year)})
 }
 
+// ForDates returns trusted fixed-date holidays matching the supplied ISO dates.
+func ForDates(dates []string) []Holiday {
+	out := make([]Holiday, 0)
+	for _, date := range dates {
+		t, err := time.Parse("2006-01-02", date)
+		if err != nil {
+			continue
+		}
+		for _, holiday := range list(t.Year()) {
+			if holiday.Date == date {
+				out = append(out, holiday)
+				break
+			}
+		}
+	}
+	return out
+}
+
 func list(year int) []Holiday {
 	fixed := []struct {
 		month time.Month
