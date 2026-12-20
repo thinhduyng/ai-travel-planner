@@ -104,11 +104,20 @@ type ScheduleOutcome struct {
 	Warning string
 }
 
+// ToolStep records privacy-safe timing and structure validity for one tool call.
+type ToolStep struct {
+	Name           string
+	Duration       time.Duration
+	StructureValid bool
+}
+
 // RunMeta contains privacy-safe aggregate execution metadata.
 type RunMeta struct {
+	Model        string
 	LimitHit     string
 	ToolCalls    int
 	ToolNames    []string
+	ToolSteps    []ToolStep
 	RepairRounds int
 	Elapsed      time.Duration
 	PromptTokens int
@@ -123,17 +132,20 @@ type ObservedRunner interface {
 
 // TelemetryEvent is a privacy-safe record for one agent HTTP operation.
 type TelemetryEvent struct {
-	Event        string
-	RunID        string
-	Operation    string
-	Status       string
-	Duration     time.Duration
-	ToolCalls    int
-	RepairRounds int
-	LimitHit     string
-	PromptTokens int
-	OutputTokens int
-	ErrorClass   string
+	Event          string
+	RunID          string
+	Operation      string
+	Status         string
+	Model          string
+	Duration       time.Duration
+	ToolCalls      int
+	RepairRounds   int
+	LimitHit       string
+	PromptTokens   int
+	OutputTokens   int
+	CostUSD        float64
+	StructureValid *bool
+	ErrorClass     string
 }
 
 // TelemetrySink receives privacy-safe agent run records.

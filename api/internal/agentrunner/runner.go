@@ -113,7 +113,7 @@ func (r *Runner) ProposeCandidatesDetailed(ctx context.Context, run agenthttp.Ca
 // ProposeCandidatesObserved implements agenthttp.ObservedRunner.
 func (r *Runner) ProposeCandidatesObserved(ctx context.Context, run agenthttp.CandidateRun, tools agenthttp.Tools) (agenthttp.CandidateOutcome, agenthttp.RunMeta, error) {
 	outcome, meta, err := r.ProposeCandidatesWithMeta(ctx, run, tools)
-	return outcome, toRunMeta(meta), err
+	return outcome, r.toRunMeta(meta), err
 }
 
 // ProposeCandidatesWithMeta generates 8-12 eligible candidates and returns run metadata.
@@ -229,11 +229,18 @@ func (r *Runner) GenerateScheduleDetailed(ctx context.Context, run agenthttp.Sch
 // GenerateScheduleObserved implements agenthttp.ObservedRunner.
 func (r *Runner) GenerateScheduleObserved(ctx context.Context, run agenthttp.ScheduleRun, tools agenthttp.Tools) (agenthttp.ScheduleOutcome, agenthttp.RunMeta, error) {
 	outcome, meta, err := r.GenerateScheduleWithMeta(ctx, run, tools)
-	return outcome, toRunMeta(meta), err
+	return outcome, r.toRunMeta(meta), err
 }
 
-func toRunMeta(meta Meta) agenthttp.RunMeta {
+func (r *Runner) toRunMeta(meta Meta) agenthttp.RunMeta {
+	modelName := ""
+	if r != nil && r.model != nil {
+		if named, ok := r.model.(interface{ ModelName() string }); ok {
+			modelName = named.ModelName()
+		}
+	}
 	return agenthttp.RunMeta{
+		Model:        modelName,
 		LimitHit:     meta.LimitHit,
 		ToolCalls:    meta.ToolCalls,
 		ToolNames:    toolNames(meta.ToolLog),
