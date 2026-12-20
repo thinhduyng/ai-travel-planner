@@ -11,11 +11,11 @@ Team: 23127122 Nguyễn Duy Thịnh · 23127357 Lê Anh Duy · 23127487 Thôi Đ
 
 ## 2. The eval gate in CI
 
-- **Job:** `eval` in `.github/workflows/ci.yml`, running `make eval` on every pull request: the real agent runs on the 12 dev requests and our 12 requests, writes `runs/ci/{dev,own}/plans.jsonl` and `tool-log.jsonl` inside the job, then the published `data/travel-eval/eval.mjs` scores each set. Any non-zero exit fails the job; there is no `continue-on-error` and no `|| true`. The committed `runs/dev/` files are never read by the gate.
+- **Job:** `eval` in `.github/workflows/ci.yml`, running `make eval-ci` (see *When it runs*): the real agent runs on the 12 dev requests and our 16 requests, writes `runs/ci/{dev,own}/plans.jsonl` and `tool-log.jsonl` inside the job, then the published `data/travel-eval/eval.mjs` scores each set. Any non-zero exit fails the job; there is no `continue-on-error` and no `|| true`. The committed `runs/dev/` files are never read by the gate.
 - **Required check on `main`:** branch protection on `main` requires `lint, format, typecheck, generate, test, contract, secrets, eval` (`gh api repos/thinhduyng/ai-travel-planner/branches/main/protection/required_status_checks`), with admins included.
 - **Key:** `LLM_API_KEY` repository secret, never in a file.
-- **Full set on every PR:** all 28 requests (12 dev + 16 own) run on every pull request, no subset: one run costs about $0.10 (section 4).
-- **CI run for the `pa4` tag:** the `main` push run of the tagged commit (merge of PR #21), linked in `SELF_ASSESSMENT_REPORT.md`.
+- **When it runs:** the full set, all 28 requests (12 dev + 16 own), no subset. On a pull request it runs when the PR is ready for review (draft PRs skip it; a draft cannot be merged) and only if the PR changes something the agent uses (`api/`, `data/`, `evals/`, `Makefile`, `ci.yml`); a docs-only PR skips it (`make eval-ci`, `EVAL_BASE` = the PR's base commit). On every push to `main`, so on the tagged commit, it always runs. A new push cancels the run in progress. Reason: one run is about 270,000 tokens, and the free tier allowed about eight runs a day before answering 429 (section 4); a skipped job still counts as passing for the required check, so a docs-only PR is not blocked.
+- **CI run for the `pa4` tag:** the `main` push run of the commit tagged `pa4`.
 - `eval.mjs`, `dev-set/` and `data/atp-data-export/` are the published files, unchanged since commit `554ff92`: `git log --oneline -- data/travel-eval data/atp-data-export`.
 
 ### Our own requests
