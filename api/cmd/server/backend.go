@@ -48,7 +48,7 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 		closeDB()
 		return opts, noop, err
 	}
-	err = database.Migrate(ctx, db, []database.Migration{{Name: "001_accounts", SQL: accounts.Migration}, {Name: "002_groups", SQL: groupstore.Migration}, {Name: "003_invitations", SQL: groupstore.InvitationMigration}, {Name: "004_account_profiles", SQL: profiles.Migration}, {Name: "005_account_roles", SQL: accounts.RolesMigration}, {Name: "006_place_activity", SQL: placeactivity.Migration}, {Name: "007_problem_reports", SQL: problemreports.Migration}, {Name: "008_posts", SQL: posts.Migration}, {Name: "009_post_interactions", SQL: posts.InteractionsMigration}, {Name: "010_companions", SQL: companions.Migration}})
+	err = database.Migrate(ctx, db, []database.Migration{{Name: "001_accounts", SQL: accounts.Migration}, {Name: "002_groups", SQL: groupstore.Migration}, {Name: "003_invitations", SQL: groupstore.InvitationMigration}, {Name: "004_account_profiles", SQL: profiles.Migration}, {Name: "005_account_roles", SQL: accounts.RolesMigration}, {Name: "006_place_activity", SQL: placeactivity.Migration}, {Name: "007_problem_reports", SQL: problemreports.Migration}, {Name: "008_posts", SQL: posts.Migration}, {Name: "009_post_interactions", SQL: posts.InteractionsMigration}, {Name: "010_companions", SQL: companions.Migration}, {Name: "011_problem_reports_place_categories", SQL: problemreports.PlaceCategoriesMigration}})
 	if err == nil {
 		err = drafts.Migrate(ctx, db)
 	}

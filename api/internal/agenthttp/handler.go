@@ -17,6 +17,7 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/groups"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/telemetry"
 )
 
 const requestLimit = 16 * 1024
@@ -46,7 +47,7 @@ func (h *Handler) startTelemetry(ctx context.Context, w http.ResponseWriter, ope
 		return nil, nil, err
 	}
 	w.Header().Set("X-Run-ID", id)
-	ctx = withRunID(ctx, id)
+	ctx = telemetry.WithRunID(withRunID(ctx, id), id)
 	run := &telemetryRun{
 		sink:  h.telemetry,
 		event: TelemetryEvent{Event: "agent_run_finished", RunID: id, Operation: operation, Status: "failure"},
@@ -230,7 +231,7 @@ func (h *Handler) Candidates(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
 		return
 	}
-	draft, err := h.drafts.Create(r.Context(), id, groupID, actor, outcome.Candidates)
+	draft, err := h.drafts.Create(runCtx, id, groupID, actor, outcome.Candidates)
 	if err != nil {
 		h.writeDraftError(w, err)
 		return
@@ -317,7 +318,7 @@ func (h *Handler) GenerateSchedule(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusBadGateway, "agent_error", "Agent returned an invalid schedule")
 		return
 	}
-	updated, err := h.drafts.Update(r.Context(), draftID, actor, input.Version, stops)
+	updated, err := h.drafts.Update(runCtx, draftID, actor, input.Version, stops)
 	if err != nil {
 		h.writeDraftError(w, err)
 		return

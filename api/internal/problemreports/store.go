@@ -26,8 +26,8 @@ func reportID() (string, error) {
 	return hex.EncodeToString(raw[:]), nil
 }
 
-func (s *StoreDB) Create(ctx context.Context, actor, runID, category, details string) (Report, error) {
-	if actor == "" || !validRunID(runID) || !validCategory(category) || len(details) > 1000 {
+func (s *StoreDB) Create(ctx context.Context, actor, runID, placeID, category, details string) (Report, error) {
+	if actor == "" || !validRunID(runID) || len(placeID) > 64 || !validCategory(category) || len(details) > 1000 {
 		return Report{}, errors.New("invalid problem report")
 	}
 	id, err := reportID()
@@ -36,10 +36,10 @@ func (s *StoreDB) Create(ctx context.Context, actor, runID, category, details st
 	}
 	var stored Report
 	err = s.db.QueryRowContext(ctx, `
-		INSERT INTO problem_reports (id, actor_id, run_id, category, details)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id, run_id, category, details`, id, actor, runID, category, details).
-		Scan(&stored.ID, &stored.RunID, &stored.Category, &stored.Details)
+		INSERT INTO problem_reports (id, actor_id, run_id, place_id, category, details)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id, run_id, place_id, category, details`, id, actor, runID, placeID, category, details).
+		Scan(&stored.ID, &stored.RunID, &stored.PlaceID, &stored.Category, &stored.Details)
 	if err != nil {
 		return Report{}, err
 	}
@@ -56,7 +56,7 @@ func (s *StoreDB) ListAll(ctx context.Context) ([]Report, error) {
 }
 
 func (s *StoreDB) list(ctx context.Context, clause string, arg any) ([]Report, error) {
-	query := `SELECT id, run_id, category, details FROM problem_reports ` + clause + ` ORDER BY created_at, id`
+	query := `SELECT id, run_id, place_id, category, details FROM problem_reports ` + clause + ` ORDER BY created_at, id`
 	var (
 		rows *sql.Rows
 		err  error
@@ -73,7 +73,7 @@ func (s *StoreDB) list(ctx context.Context, clause string, arg any) ([]Report, e
 	reports := []Report{}
 	for rows.Next() {
 		var report Report
-		if err := rows.Scan(&report.ID, &report.RunID, &report.Category, &report.Details); err != nil {
+		if err := rows.Scan(&report.ID, &report.RunID, &report.PlaceID, &report.Category, &report.Details); err != nil {
 			return nil, err
 		}
 		reports = append(reports, report)
