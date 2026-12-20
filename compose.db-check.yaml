@@ -1,0 +1,27 @@
+services:
+  db-account-count:
+    image: postgres:17-alpine
+    stdin_open: true
+    tty: true
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        printf 'Enter the rotated DATABASE_URL (input hidden): '
+        restore_terminal() { stty echo 2>/dev/null || true; }
+        trap restore_terminal EXIT
+        stty -echo
+        if ! IFS= read -r DATABASE_URL; then
+          echo 'No DATABASE_URL provided' >&2
+          exit 2
+        fi
+        stty echo
+        printf '\n'
+        if [ -z "$$DATABASE_URL" ]; then
+          echo 'DATABASE_URL is empty' >&2
+          exit 2
+        fi
+        export DATABASE_URL
+        exec psql "$$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+          -c 'BEGIN READ ONLY; SELECT COUNT(*) AS account_count FROM accounts; COMMIT;'

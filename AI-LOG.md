@@ -496,6 +496,14 @@
 - **Changed:** Recorded that the deployed schema has no business/admin role model, so role coverage is unverified.
 - **Rejected:** Treating four rows as proof of four usable role-specific accounts.
 
+## 2026-12-21: Criteria 2 planning modes and saved-plan editing (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Implement locally feasible Criteria 2 parts 3, 5, 6, and 7: visited-place map, trusted holidays, shared manual/AI validation behavior, and collaborative saved-plan editing.
+- **Kept:** Authenticated visit-map UI, backend-derived holiday prompt context, versioned `PUT /v1/groups/{group_id}/plans/{plan_id}` editing with membership checks, optimistic locking, serialization-conflict mapping, full V1–V5 revalidation, explicit frontend Save, 409 conflict dialog with explicit Use latest, and 422 violation display.
+- **Changed:** Saved-plan validation now reloads pinned/removed constraints from the source draft; lint caught and fixed two local identifier issues. Frontend API/path coverage and the PostgreSQL lifecycle fixture were extended. Frontend tests, full Go tests, typecheck, build, format, generated-code, vet, lint, and diff checks passed.
+- **Rejected:** No autosave, revision history, merge algorithm, new dependencies, protected contract/workflow edits, or fabricated production evidence. PostgreSQL integration/concurrency execution remains unverified locally because `DATABASE_TEST_URL` is unset; the existing large frontend chunk warning remains.
+
 ## 2026-12-19: PA5 blocker audit and version endpoint (PA#5)
 
 - **Tool:** Claude Code
@@ -519,6 +527,14 @@
 - **Kept:** admin-only `GET /v1/admin/problem-reports`, actor-scoped member listing unchanged, privacy-safe report serialization, persistent all-report query, and member-denial/admin-success tests.
 - **Changed:** added `ListAll` to the report store and protected the route with `RequireRole(accounts.RoleAdmin)`.
 - **Rejected:** report deletion, status workflow, raw telemetry exposure, and an admin frontend dashboard; production verification remains pending.
+
+## 2026-12-20: PA5 Criteria 2–3 local slices and verification (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Implement the approved local PA5 Criteria 2–3 plan while preserving manual planning, adding privacy-safe telemetry, exposing build identity, and wiring one grounded frontend activity slice.
+- **Kept:** Manual planning mode persistence and branching, `BUILD_COMMIT`/`/version` support, structured JSON agent lifecycle events with opaque run IDs and bounded metadata, and authenticated place activity UI/API wiring with tests.
+- **Changed:** Added JSON slog configuration, start/tool/model/repair/finish telemetry, safe tool-name aggregation, and place activity loading/action states; verified non-race Go tests, frontend tests/typecheck/build, lint, vet, formatting, diff whitespace, and privacy review.
+- **Rejected:** Draft-save/validator telemetry was not wired directly to `agenthttp`; a shared `internal/telemetry` package was used instead to avoid the import cycle. Reports/posts/companions UI was not fabricated; production deployment, runtime verification, dashboard/SLO/alerts, and manual-versus-agent metrics remain unverified. Windows race tests hit ThreadSanitizer allocation error 87.
 
 ## 2026-12-20: opt-in travel companions (PA#5)
 
