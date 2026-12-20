@@ -17,6 +17,7 @@ const (
 type DemoCredential struct {
 	ID       string `json:"id"`
 	Password string `json:"password"`
+	Role     Role   `json:"role"`
 }
 
 // DecodeDemoCredentials reads exactly four unique account credentials from JSON.
@@ -49,8 +50,12 @@ func validateDemoCredentials(credentials []DemoCredential) error {
 	}
 	seen := make(map[string]struct{}, len(credentials))
 	seenPasswords := make(map[string]struct{}, len(credentials))
-	for _, credential := range credentials {
-		if !validID(credential.ID) || !validPassword(credential.Password) {
+	for i := range credentials {
+		if credentials[i].Role == "" {
+			credentials[i].Role = RoleMember
+		}
+		credential := credentials[i]
+		if !validID(credential.ID) || !validPassword(credential.Password) || !validRole(credential.Role) {
 			return ErrInvalidInput
 		}
 		if _, exists := seen[credential.ID]; exists {
@@ -75,7 +80,13 @@ func ProvisionDemoAccounts(ctx context.Context, store *Store, credentials []Demo
 	}
 	created := 0
 	for _, credential := range credentials {
-		added, err := store.CreateIfMissing(ctx, credential.ID, credential.Password)
+		var added bool
+		var err error
+		if credential.Role == RoleMember {
+			added, err = store.CreateIfMissing(ctx, credential.ID, credential.Password)
+		} else {
+			added, err = store.CreateIfMissingWithRole(ctx, credential.ID, credential.Password, credential.Role)
+		}
 		if err != nil {
 			return created, err
 		}

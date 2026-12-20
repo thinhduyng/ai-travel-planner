@@ -107,6 +107,38 @@ func TestLoginAndSession(t *testing.T) {
 	}
 }
 
+func TestRequireRole(t *testing.T) {
+	store := sessions.New(time.Now)
+	h, err := New(verifier{}, store, "https://example.com", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	memberToken, err := store.IssueActor(sessions.Actor{ID: "member", Role: string(accounts.RoleMember)}, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminToken, err := store.IssueActor(sessions.Actor{ID: "admin", Role: string(accounts.RoleAdmin)}, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := h.RequireRole(accounts.RoleAdmin)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	request := func(token string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodGet, "https://example.com/", nil)
+		r.AddCookie(&http.Cookie{Name: "__Host-session", Value: token})
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	if got := request(memberToken).Code; got != http.StatusForbidden {
+		t.Fatalf("member status = %d, want 403", got)
+	}
+	if got := request(adminToken).Code; got != http.StatusNoContent {
+		t.Fatalf("admin status = %d, want 204", got)
+	}
+}
+
 func TestOriginValidationAndLoopbackHTTP(t *testing.T) {
 	store := sessions.New(time.Now)
 	for _, valid := range []string{

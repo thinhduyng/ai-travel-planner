@@ -2,6 +2,7 @@ package agenthttp
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/drafts"
@@ -101,6 +102,66 @@ type CandidateOutcome struct {
 type ScheduleOutcome struct {
 	Stops   []Stop
 	Warning string
+}
+
+// RunMeta contains privacy-safe aggregate execution metadata.
+type RunMeta struct {
+	LimitHit     string
+	ToolCalls    int
+	RepairRounds int
+	Elapsed      time.Duration
+	PromptTokens int
+	OutputTokens int
+}
+
+// ObservedRunner is an optional Runner extension that returns aggregate metadata.
+type ObservedRunner interface {
+	ProposeCandidatesObserved(context.Context, CandidateRun, Tools) (CandidateOutcome, RunMeta, error)
+	GenerateScheduleObserved(context.Context, ScheduleRun, Tools) (ScheduleOutcome, RunMeta, error)
+}
+
+// TelemetryEvent is a privacy-safe record for one agent HTTP operation.
+type TelemetryEvent struct {
+	RunID        string
+	Operation    string
+	Status       string
+	Duration     time.Duration
+	ToolCalls    int
+	RepairRounds int
+	LimitHit     string
+	PromptTokens int
+	OutputTokens int
+	ErrorClass   string
+}
+
+// TelemetrySink receives privacy-safe agent run records.
+type TelemetrySink interface {
+	Record(context.Context, TelemetryEvent)
+}
+
+// SlogTelemetrySink writes privacy-safe agent records to the structured logger.
+type SlogTelemetrySink struct {
+	Logger *slog.Logger
+}
+
+// Record emits only aggregate run metadata and a generated run ID.
+func (s SlogTelemetrySink) Record(ctx context.Context, event TelemetryEvent) {
+	logger := s.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	logger.InfoContext(ctx, "agent run completed",
+		"run_id", event.RunID,
+		"operation", event.Operation,
+		"status", event.Status,
+		"duration_ms", event.Duration.Milliseconds(),
+		"tool_calls", event.ToolCalls,
+		"repair_rounds", event.RepairRounds,
+		"limit_hit", event.LimitHit,
+		"prompt_tokens", event.PromptTokens,
+		"output_tokens", event.OutputTokens,
+		"error_class", event.ErrorClass,
+	)
 }
 
 // Runner generates candidate places and schedules using the injected tools.

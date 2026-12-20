@@ -21,14 +21,20 @@ type Verifier interface {
 	Verify(context.Context, string, string) (string, error)
 }
 
+// ActorVerifier authenticates credentials and returns a trusted actor and role.
+type ActorVerifier interface {
+	VerifyActor(context.Context, string, string) (accounts.Identity, error)
+}
+
 // Handler provides session authentication over HTTP.
 type Handler struct {
-	verifier Verifier
-	sessions *sessions.Store
-	origin   string
-	secure   bool
-	lifetime time.Duration
-	limiter  *loginLimiter
+	verifier      Verifier
+	actorVerifier ActorVerifier
+	sessions      *sessions.Store
+	origin        string
+	secure        bool
+	lifetime      time.Duration
+	limiter       *loginLimiter
 }
 type actorKey struct{}
 
@@ -45,13 +51,15 @@ func New(v Verifier, s *sessions.Store, origin string, lifetime time.Duration) (
 	if !isAllowedOrigin(u) {
 		return nil, errors.New("invalid auth configuration")
 	}
+	actorVerifier, _ := v.(ActorVerifier)
 	return &Handler{
-		verifier: v,
-		sessions: s,
-		origin:   origin,
-		secure:   u.Scheme == "https",
-		lifetime: lifetime,
-		limiter:  newLoginLimiter(defaultLoginLimit, defaultLoginWindow, time.Now, maxLoginLimiterEntries),
+		verifier:      v,
+		actorVerifier: actorVerifier,
+		sessions:      s,
+		origin:        origin,
+		secure:        u.Scheme == "https",
+		lifetime:      lifetime,
+		limiter:       newLoginLimiter(defaultLoginLimit, defaultLoginWindow, time.Now, maxLoginLimiterEntries),
 	}, nil
 }
 
@@ -79,8 +87,17 @@ func isAllowedOrigin(u *url.URL) bool {
 	}
 }
 
-// Actor returns the authenticated actor, or an empty string outside Require.
-func Actor(ctx context.Context) string { actor, _ := ctx.Value(actorKey{}).(string); return actor }
+// Actor returns the authenticated actor ID, or an empty string outside Require.
+func Actor(ctx context.Context) string {
+	actor, _ := ctx.Value(actorKey{}).(sessions.Actor)
+	return actor.ID
+}
+
+// Role returns the authenticated actor role, or an empty role outside Require.
+func Role(ctx context.Context) accounts.Role {
+	actor, _ := ctx.Value(actorKey{}).(sessions.Actor)
+	return accounts.Role(actor.Role)
+}
 func fail(w http.ResponseWriter, status int, code, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -145,16 +162,31 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusTooManyRequests, "too_many_requests", "Too many login attempts")
 		return
 	}
-	actor, err := h.verifier.Verify(r.Context(), input.ID, input.Password)
-	if err != nil {
-		if errors.Is(err, accounts.ErrInvalidCredentials) {
-			fail(w, 401, "unauthorized", "Invalid credentials")
-		} else {
-			fail(w, 500, "internal_error", "Internal error")
+	var actor sessions.Actor
+	if h.actorVerifier != nil {
+		identity, verifyErr := h.actorVerifier.VerifyActor(r.Context(), input.ID, input.Password)
+		if verifyErr != nil {
+			if errors.Is(verifyErr, accounts.ErrInvalidCredentials) {
+				fail(w, 401, "unauthorized", "Invalid credentials")
+			} else {
+				fail(w, 500, "internal_error", "Internal error")
+			}
+			return
 		}
-		return
+		actor = sessions.Actor{ID: identity.ID, Role: string(identity.Role)}
+	} else {
+		id, verifyErr := h.verifier.Verify(r.Context(), input.ID, input.Password)
+		if verifyErr != nil {
+			if errors.Is(verifyErr, accounts.ErrInvalidCredentials) {
+				fail(w, 401, "unauthorized", "Invalid credentials")
+			} else {
+				fail(w, 500, "internal_error", "Internal error")
+			}
+			return
+		}
+		actor = sessions.Actor{ID: id, Role: string(accounts.RoleMember)}
 	}
-	value, err := h.sessions.Issue(actor, h.lifetime)
+	value, err := h.sessions.IssueActor(actor, h.lifetime)
 	if err != nil {
 		fail(w, 500, "internal_error", "Internal error")
 		return
@@ -180,6 +212,23 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// RequireRole restricts an authenticated request to one of the supplied roles.
+func (h *Handler) RequireRole(roles ...accounts.Role) func(http.Handler) http.Handler {
+	allowed := make(map[accounts.Role]struct{}, len(roles))
+	for _, role := range roles {
+		allowed[role] = struct{}{}
+	}
+	return func(next http.Handler) http.Handler {
+		return h.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, ok := allowed[Role(r.Context())]; !ok {
+				fail(w, http.StatusForbidden, "forbidden", "Insufficient role")
+				return
+			}
+			next.ServeHTTP(w, r)
+		}))
+	}
+}
+
 // Require authenticates requests and protects unsafe methods against CSRF.
 func (h *Handler) Require(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -187,7 +236,7 @@ func (h *Handler) Require(next http.Handler) http.Handler {
 			fail(w, 403, "forbidden", "Forbidden")
 			return
 		}
-		actor, ok := h.sessions.Lookup(h.token(r))
+		actor, ok := h.sessions.LookupActor(h.token(r))
 		if !ok {
 			fail(w, 401, "unauthorized", "Authentication required")
 			return

@@ -183,6 +183,29 @@ func agentFixture(runner Runner) (*Handler, *agentGroups, *agentDrafts) {
 	return handler, groupStore, draftStore
 }
 
+func TestCreateCandidatesEmitsPrivacySafeTelemetry(t *testing.T) {
+	runner := &observedAgentRunner{agentRunner: &agentRunner{}}
+	runner.candidates = []string{"place-1", "place-2", "place-3", "place-4", "place-5", "place-6", "place-7", "place-8"}
+	handler, _, _ := agentFixture(runner)
+	sink := &telemetryEvents{}
+	handler.telemetry = sink
+
+	response := authenticatedAgentCall(t, handler.Candidates, http.MethodPost, "/v1/groups/group-1/agent/candidates", `{"trip":{"dates":["2030-07-01"],"daily_start":"08:00","daily_end":"21:00","start_place_id":"start"}}`)
+	if response.Code != http.StatusCreated {
+		t.Fatalf("candidate status = %d: %s", response.Code, response.Body.String())
+	}
+	if response.Header().Get("X-Run-ID") == "" {
+		t.Fatal("missing opaque run ID")
+	}
+	if len(sink.events) != 1 {
+		t.Fatalf("telemetry events = %d, want 1", len(sink.events))
+	}
+	event := sink.events[0]
+	if event.RunID == "" || event.RunID != response.Header().Get("X-Run-ID") || event.Operation != "candidates" || event.Status != "success" {
+		t.Fatalf("unexpected telemetry event: %#v", event)
+	}
+}
+
 func TestCreateCandidatesUsesOpaqueParticipantAliases(t *testing.T) {
 	runner := &agentRunner{}
 	handler, groupStore, draftStore := agentFixture(runner)
@@ -405,6 +428,29 @@ func TestCreateCandidatesRequiresGroupMembership(t *testing.T) {
 type detailedAgentRunner struct {
 	*agentRunner
 	warning string
+}
+
+type observedAgentRunner struct {
+	*agentRunner
+	meta RunMeta
+}
+
+func (r *observedAgentRunner) ProposeCandidatesObserved(ctx context.Context, run CandidateRun, tools Tools) (CandidateOutcome, RunMeta, error) {
+	ids, err := r.ProposeCandidates(ctx, run, tools)
+	return CandidateOutcome{Candidates: ids}, r.meta, err
+}
+
+func (r *observedAgentRunner) GenerateScheduleObserved(ctx context.Context, run ScheduleRun, tools Tools) (ScheduleOutcome, RunMeta, error) {
+	stops, err := r.GenerateSchedule(ctx, run, tools)
+	return ScheduleOutcome{Stops: stops}, r.meta, err
+}
+
+type telemetryEvents struct {
+	events []TelemetryEvent
+}
+
+func (s *telemetryEvents) Record(_ context.Context, event TelemetryEvent) {
+	s.events = append(s.events, event)
 }
 
 func (r *detailedAgentRunner) ProposeCandidatesDetailed(ctx context.Context, run CandidateRun, tools Tools) (CandidateOutcome, error) {

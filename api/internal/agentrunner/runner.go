@@ -109,6 +109,12 @@ func (r *Runner) ProposeCandidatesDetailed(ctx context.Context, run agenthttp.Ca
 	return outcome, err
 }
 
+// ProposeCandidatesObserved implements agenthttp.ObservedRunner.
+func (r *Runner) ProposeCandidatesObserved(ctx context.Context, run agenthttp.CandidateRun, tools agenthttp.Tools) (agenthttp.CandidateOutcome, agenthttp.RunMeta, error) {
+	outcome, meta, err := r.ProposeCandidatesWithMeta(ctx, run, tools)
+	return outcome, toRunMeta(meta), err
+}
+
 // ProposeCandidatesWithMeta generates 8-12 eligible candidates and returns run metadata.
 func (r *Runner) ProposeCandidatesWithMeta(ctx context.Context, run agenthttp.CandidateRun, tools agenthttp.Tools) (agenthttp.CandidateOutcome, Meta, error) {
 	if r == nil || r.model == nil || tools == nil {
@@ -216,6 +222,23 @@ func (r *Runner) GenerateSchedule(ctx context.Context, run agenthttp.ScheduleRun
 func (r *Runner) GenerateScheduleDetailed(ctx context.Context, run agenthttp.ScheduleRun, tools agenthttp.Tools) (agenthttp.ScheduleOutcome, error) {
 	outcome, _, err := r.GenerateScheduleWithMeta(ctx, run, tools)
 	return outcome, err
+}
+
+// GenerateScheduleObserved implements agenthttp.ObservedRunner.
+func (r *Runner) GenerateScheduleObserved(ctx context.Context, run agenthttp.ScheduleRun, tools agenthttp.Tools) (agenthttp.ScheduleOutcome, agenthttp.RunMeta, error) {
+	outcome, meta, err := r.GenerateScheduleWithMeta(ctx, run, tools)
+	return outcome, toRunMeta(meta), err
+}
+
+func toRunMeta(meta Meta) agenthttp.RunMeta {
+	return agenthttp.RunMeta{
+		LimitHit:     meta.LimitHit,
+		ToolCalls:    meta.ToolCalls,
+		RepairRounds: meta.RepairRounds,
+		Elapsed:      meta.Elapsed,
+		PromptTokens: meta.Usage.PromptTokens,
+		OutputTokens: meta.Usage.CandidatesTokens,
+	}
 }
 
 // GenerateScheduleWithMeta builds and repairs a schedule within hard limits, returning metadata.

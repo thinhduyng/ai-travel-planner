@@ -343,3 +343,187 @@
 - **Kept:** 16 own requests in `evals/own/requests.jsonl`; `make eval` running the real agent and the published `eval.mjs` on fresh output in `runs/ci/`; `api/internal/agentrunner/guardrails_test.go`; the agent fix in `407d0bb`.
 - **Changed:** Two new tests failed on the existing agent (broken JSON ended the run; a model that keeps obeying "ignore the caps" returned a plan over the cap), and the runner was fixed, not the tests. The first 12 requests all passed with the real model, so the gate could not go red on them; the assistant added zero-cap and zero-total cases (`u13`–`u16`) without touching the agent, and `u13` went red (50,000 VND on a budget of 0). Its first fix replaced the whole plan with a fallback that, on `u13`, produced no plan at all, and `agent-eval` then stopped the whole run on that one failure (caught by running the offline fake on the new requests); the fix was reworked to keep the model's places with the cheapest valid items, and `agent-eval` now goes on after a failed request. Its budget guard first skipped a group total of 0, unlike our validator; aligned. The eval recipe began with an `rm -f` of old output, which was not needed and was dropped. The draft report said "the member with the 60,000 cap", a number not from our data; replaced with the brief's wording.
 - **Rejected:** Editing `.github/workflows/ci.yml` from the assistant (a team member added the job); filtering interests that mention "budget" to pass the injection cases (it breaks the honest case `u05`); touching `eval.mjs`, the dev set, the data or a validator rule.
+
+## 2026-12-19: PA5 next-steps checklist (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Convert the PA5 rubric and Google Cloud Run deployment workflow into a concrete next-steps checklist.
+- **Kept:** The Cloud Run release sequence, rubric evidence requirements, product verification checklist, observability requirements, manual-versus-agent study, post-mortem structure, and submission steps in `docs/pa5/next_steps.md`.
+- **Changed:** Corrected the earlier Render-based plan to use Cloud Run and documented that the deploy workflow follows successful pushes to `main`, not `pa5` tags.
+- **Rejected:** Tagging or packaging before verifying that Cloud Run serves the exact final commit; deployment status and application gaps were not claimed as verified.
+
+## 2026-12-19: PA5 walkthrough video script (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Read the repository and write an accurate Markdown step-by-step script for the required PA5 walkthrough recording.
+- **Kept:** `docs/pa5/video-walkthrough.md` with the 12-minute run sheet, confirmed routes, agent confirmation/Save flow, manual-mode flow, recording checklist, and post-recording checks.
+- **Changed:** Limited the script to repository-confirmed UI flows and explicitly marked rubric features not found in the inspected routes/components as requiring verification before they are claimed in the video.
+- **Rejected:** Presenting unverified posts, travel companions, check-ins/reviews, problem reports, concurrent editing, or observability screens as implemented product behavior.
+
+## 2026-12-19: PA5 manual tasks guide (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Write a detailed Vietnamese Markdown guide covering all PA5 work that the team must perform manually.
+- **Kept:** `docs/pa5/manual-tasks-guide.md` with manual production verification, marking accounts, product flows, observability, SLO/alert checks, the ten-request comparison, video, post-mortem, submission documents, tagging, audit, and packaging checklists.
+- **Changed:** Separated actions requiring real team access, credentials, production evidence, or human review from work that can be automated or written by the assistant.
+- **Rejected:** Inventing production results, timing, costs, incidents, alerts, scores, or deployment status.
+
+## 2026-12-19: PA5 evidence templates (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Create ready-to-fill placeholders for PA5 evidence.
+- **Kept:** `evidence/pa5/` index and templates for deployment, product flows, observability, manual-versus-agent results, video, and redaction checks; `docs/pa5/templates/` templates for `PA5.md`, `manual-vs-agent.md`, post-mortem, and self-assessment.
+- **Changed:** Kept the existing PA3 `SELF_ASSESSMENT_REPORT.md` unchanged and placed the PA5 report as a template to avoid overwriting the earlier submission.
+- **Rejected:** Real production values, credentials, run IDs, timing, costs, alerts, incidents, scores, and deployment claims; all remain `<FILL_...>` placeholders until verified by the team.
+
+## 2026-12-19: PA5 incident post-mortem (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Finish the PA5 post-mortem using a real incident supported by repository evidence.
+- **Kept:** `docs/postmortem/2026-12-13-gemini-rpm-limit.md`, documenting the Gemini free-tier HTTP 429 during the first dev-set run, the retry/backoff and CLI-delay fix in `baa9f88`, and the successful rerun in `eacca82`.
+- **Changed:** Used committed `AI-LOG.md`, git history, `runs/dev/report.txt`, `runs/dev/report.json`, and the Gemini/CLI diff to build the timeline and root-cause analysis; left unavailable raw failure timestamps and production alert data explicitly marked as limitations or placeholders.
+- **Rejected:** Inventing the first 429 timestamp, production user impact, raw provider response, production alert history, or exact recovery duration.
+
+## 2026-12-19: PA5 manual-versus-agent working file (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Explain manual-versus-agent and create the missing filled-in placeholder file.
+- **Kept:** `docs/manual-vs-agent.md` with placeholders for ten requests, both modes, alternating order, system-event timing, raw event lines, validator violations, edit counts, ratios, median calculation, an agent-lost case, and grader reproduction.
+- **Changed:** Added the actual working document while retaining `docs/pa5/templates/manual-vs-agent.md.template` as the reusable template.
+- **Rejected:** Inventing request data, timings, run IDs, violations, edit counts, ratios, or median results.
+
+## 2026-12-19: verify Cloud Run deployment evidence (PA#5)
+
+- **Tool:** Copilot
+- **Asked for:** Read and fill the Cloud Run revision evidence with values verified from Google Cloud and GitHub Actions.
+- **Kept:** The deployed commit, revision, successful CI/deploy runs, health checks, and unchanged runtime environment entries.
+- **Changed:** Replaced placeholders in `evidence/pa5/deployment/cloud-run-revision.md` with verified deployment metadata and clarified the canonical service URL and OCI image digests.
+- **Rejected:** Claiming a version endpoint/footer check passed; it remains marked not implemented. No secret values were recorded.
+
+## 2026-12-19: inspect PA5 observability evidence (PA#5)
+
+- **Tool:** Copilot
+- **Asked for:** Fill the dashboard/SLO/alert and agent-run metadata evidence from Google Cloud.
+- **Kept:** The deployed revision and configured model; recorded only metadata and verified absence of agent-run records.
+- **Changed:** Replaced placeholders in both observability evidence files with explicit `NOT CONFIGURED`/`NOT RECORDED` findings from Cloud Monitoring and Cloud Logging.
+- **Rejected:** Inventing dashboard metrics, SLO results, alert history, or a production agent run; did not enable the disabled Observability API or trigger a new model run.
+
+## 2026-12-19: privacy-safe agent run telemetry (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Preserve agent runner metadata through the HTTP path and emit privacy-safe run records.
+- **Kept:** Existing limit and usage metadata through a compatible optional interface, opaque `X-Run-ID` response headers, and structured aggregate records for operation, status, duration, tool calls, repair rounds, limits, and token counts.
+- **Changed:** Added injectable telemetry tests and a default `slog` sink; legacy runners remain supported with zero metadata. Full `go test ./...` passed.
+- **Rejected:** Raw request data, prompts, model output, account identity, tool arguments, and credentials are not emitted; pre-run validation failures do not create records because no agent run starts.
+
+## 2026-12-19: want-to-go, check-in, and review slice (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Implement the first persistent PA5 product slice sequentially.
+- **Kept:** `placeactivity` domain/store/HTTP package with authenticated want-to-go, check-in, and review endpoints; PostgreSQL migration `006_place_activity`; actor ownership; 1–5 star validation; and the backend check-in prerequisite for reviews. `go test ./...` passed.
+- **Changed:** Wired the slice into server startup and demo-account provisioning; added route registration and focused tests for forbidden reviews, valid checked-in reviews, invalid stars, and authenticated route presence.
+- **Rejected:** Visit-map rendering, public catalog existence validation, review editing, and frontend screens remain separate work; no production deployment or user data was fabricated.
+
+## 2026-12-19: public holiday catalog (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Add a server-owned public-holiday surface for the PA5 product scope.
+- **Kept:** deterministic Vietnamese public holiday records, year validation, and public `GET /v1/holidays`; focused tests and full `go test ./...` passed.
+- **Changed:** added no external provider or user-supplied holiday data; the endpoint is read-only and does not affect trusted schedule validation yet.
+- **Rejected:** lunar-date expansion, provider synchronization, and production holiday verification remain unimplemented rather than fabricated.
+
+## 2026-12-19: checked-in visit-map projection (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Extend the place activity slice with visit-map data.
+- **Kept:** authenticated `GET /v1/me/visit-map`, projecting only the actor's check-ins onto public coordinates from the shared catalog; focused tests and full `go test ./...` passed.
+- **Changed:** passed the trusted catalog into the activity handler and skipped unknown catalog references rather than returning untrusted coordinates.
+- **Rejected:** frontend map rendering and check-in-time/location validation remain unimplemented; no private account data or user-supplied coordinates are exposed.
+
+## 2026-12-19: validate check-ins against trusted catalog (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Close the place-ID trust boundary in the new activity slice.
+- **Kept:** failing regression coverage for unknown check-in IDs, shared catalog validation for want-to-go and check-in creation, and a full `go test ./...` pass after the fix.
+- **Changed:** unknown IDs now return `400 invalid_request` when the production handler has the trusted catalog; isolated nil-catalog fakes remain compatible.
+- **Rejected:** client-provided coordinates and a second place-data source.
+
+## 2026-12-19: admin review moderation authorization (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Make the existing role guard affect a real backend operation.
+- **Kept:** admin-only `DELETE /v1/admin/reviews/{review_id}`, member `403` behavior, admin success behavior, and deletion delegated to the persistent store; focused and full Go tests passed.
+- **Changed:** wired `RequireRole(accounts.RoleAdmin)` into the place activity route and added the store operation.
+- **Rejected:** business promotional moderation, post feeds, comments, and admin dashboards remain separate product slices.
+
+## 2026-12-19: problem reports linked to agent runs (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Add authenticated problem reports linked to opaque agent run IDs.
+- **Kept:** member-only create/list endpoints, persistent `problem_reports` migration, strict allowed categories, 32-hex opaque run-ID validation, bounded details, actor-scoped listing, and full `go test ./...` verification.
+- **Changed:** wired migration `007_problem_reports`, store, and routes into server startup; no raw prompts, model output, credentials, or account IDs are returned.
+- **Rejected:** admin moderation UI and production run-ID existence lookup remain separate work; reports accept opaque references without exposing telemetry internals.
+
+## 2026-12-19: check PA5 account and agent access path (PA#5)
+
+- **Tool:** Copilot
+- **Asked for:** Check whether missing agent requests are caused by unavailable accounts or missing registration.
+- **Kept:** Verified the deployed commit's sign-in-only UI, authenticated agent routes, and operator-only demo-account provisioning.
+- **Changed:** Added the access-path finding to the PA5 observability evidence files.
+- **Rejected:** Claiming the production database has no accounts; its contents were not queried, and no credentials were exposed or created.
+
+## 2026-12-19: add one-off Docker database check (PA#5)
+
+- **Tool:** Copilot
+- **Asked for:** Create a Docker Compose file to query the remote database without installing `psql` on Windows.
+- **Kept:** An ephemeral PostgreSQL client container and a read-only account-count query.
+- **Changed:** Added `compose.db-check.yaml`, which prompts for the rotated database URL with terminal echo disabled and does not store it in the Compose file.
+- **Rejected:** Starting another database server, persisting a container/volume, or embedding a database URL.
+
+## 2026-12-19: record account count for PA5 access evidence (PA#5)
+
+- **Tool:** Copilot
+- **Asked for:** Interpret the read-only account-count result from the Docker Compose check.
+- **Kept:** The reported count of four account rows.
+- **Changed:** Updated observability evidence to distinguish account records from credentials or roles verified for login.
+- **Rejected:** Reading or recording account IDs/password hashes, or claiming the four accounts are usable test logins.
+
+## 2026-12-19: check PA5 account role coverage (PA#5)
+
+- **Tool:** Copilot
+- **Asked for:** Check whether the four account rows meet PA5's required test-account roles.
+- **Kept:** The user-reported count of four and the deployed account schema.
+- **Changed:** Recorded that the deployed schema has no business/admin role model, so role coverage is unverified.
+- **Rejected:** Treating four rows as proof of four usable role-specific accounts.
+
+## 2026-12-19: PA5 blocker audit and version endpoint (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Audit and address PA5 role, product-scope, telemetry, and release blockers.
+- **Kept:** Repository audit, blocker plan in `.ai/tasks/pa5-blockers/plan.md`, explicit identification of absent product flows, and a backend `GET /version` endpoint exposing only the configured build commit with a safe `unknown` default.
+- **Changed:** Added `server.Options.BuildCommit`, `BUILD_COMMIT` wiring, `/version`, and focused server tests. The endpoint is locally verified; production deployment and tag matching remain unverified.
+- **Rejected:** Adding role schema without a defined role-to-route policy, inventing product-owner cut decisions or production observability evidence, and integrating telemetry code that did not complete verification. Product flows, role authorization, and production run telemetry remain blockers.
+
+## 2026-12-20: post interactions and provisioning migration (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Continue the PA5 product slices with likes and comments on moderated posts.
+- **Kept:** actor-scoped like toggling, bounded comments, approved-post visibility checks, opaque actor IDs in JSON, PostgreSQL migration `009_post_interactions`, startup/provisioning wiring, regression tests, and full `go test ./...` verification.
+- **Changed:** added `POST /v1/posts/{post_id}/like`, `POST /v1/posts/{post_id}/comments`, and `GET /v1/posts/{post_id}/comments`; unknown or unapproved posts now return not found for interactions.
+- **Rejected:** public user identity, unbounded comment content, and frontend interaction screens; production deployment verification remains pending.
+
+## 2026-12-20: admin problem-report listing (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Continue PA5 moderation work with an admin view of submitted problem reports.
+- **Kept:** admin-only `GET /v1/admin/problem-reports`, actor-scoped member listing unchanged, privacy-safe report serialization, persistent all-report query, and member-denial/admin-success tests.
+- **Changed:** added `ListAll` to the report store and protected the route with `RequireRole(accounts.RoleAdmin)`.
+- **Rejected:** report deletion, status workflow, raw telemetry exposure, and an admin frontend dashboard; production verification remains pending.
+
+## 2026-12-20: opt-in travel companions (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Continue PA5 product slices with privacy-safe travel-companion discovery.
+- **Kept:** explicit opt-in state, authenticated companion listing, opaque generated aliases, server-computed shared-interest counts, migration `010_companions`, startup/provisioning wiring, and full `go test ./...` verification.
+- **Changed:** added `POST /v1/me/companion-opt-in` and `GET /v1/companions`; candidates are limited to opted-in peers and responses omit account IDs.
+- **Rejected:** model-based matching, contact details, block/report workflows, frontend screens, and production verification; those remain unimplemented rather than fabricated.
