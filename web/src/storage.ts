@@ -1,6 +1,7 @@
 // Local browser bookmarks for group IDs and saved plan IDs (backend intentionally has no list endpoints).
 // Never store credentials, tokens, or invite secrets here.
 
+import type { PlanningMode } from './planningMode';
 import type { TripRequest } from './types';
 
 const GROUPS_KEY = 'atp_recent_groups_v1';
@@ -70,11 +71,30 @@ export function rememberSavedPlan(groupId: string, planId: string, summary?: str
   }
 }
 
+const DRAFT_MODE_PREFIX = 'atp_draft_mode_v1_';
+
 export function saveDraftTrip(draftId: string, trip: TripRequest): void {
   try {
     sessionStorage.setItem(DRAFT_TRIP_PREFIX + draftId, JSON.stringify(trip));
   } catch {
     // ignore
+  }
+}
+
+export function saveDraftMode(draftId: string, mode: PlanningMode): void {
+  try {
+    sessionStorage.setItem(DRAFT_MODE_PREFIX + draftId, mode);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadDraftMode(draftId: string): PlanningMode | null {
+  try {
+    const mode = sessionStorage.getItem(DRAFT_MODE_PREFIX + draftId);
+    return mode === 'ai' || mode === 'manual' ? mode : null;
+  } catch {
+    return null;
   }
 }
 

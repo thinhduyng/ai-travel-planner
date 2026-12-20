@@ -26,7 +26,7 @@ import {
   useI18n,
 } from '../i18n';
 import { useRouter } from '../router';
-import { formatShortGroupId, saveDraftTrip } from '../storage';
+import { formatShortGroupId, saveDraftMode, saveDraftTrip } from '../storage';
 import type { Place, TripRequest } from '../types';
 
 export function TripSetupScreen({ groupId }: { groupId: string }) {
@@ -137,7 +137,8 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
         mode === 'ai'
           ? await generateAgentCandidates(groupId, trip)
           : await createManualDraft(groupId, manualIds);
-      saveDraftTrip(draft.id, trip);
+      saveDraftMode(draft.id, mode);
+      if (mode === 'ai') saveDraftTrip(draft.id, trip);
       navigate(`/drafts/${encodeURIComponent(draft.id)}`);
     } catch (err) {
       if (err instanceof ApiError) {
