@@ -25,6 +25,7 @@ import {
 } from '../components/Icons';
 import { AppShell, ErrorNotice, SheetDialog } from '../components/Layout';
 import { SignInForm } from '../components/SignInForm';
+import { parseGroupInput } from '../groupInput';
 import { useApp } from '../context';
 import { useI18n } from '../i18n';
 import { Link, useRouter } from '../router';
@@ -330,11 +331,18 @@ export function GroupScreen({ groupId }: { groupId?: string }) {
 
   const handleOpenById = async (e: FormEvent) => {
     e.preventDefault();
-    const targetId = openGroupIdInput.trim();
-    if (!targetId) return;
+    const parsed = parseGroupInput(openGroupIdInput);
+    if (parsed.kind === 'invalid') {
+      setHubError(t.errNotFound);
+      return;
+    }
+    if (parsed.kind === 'invite') {
+      navigate(`/join#${parsed.token}`);
+      return;
+    }
     setHubError(null);
     try {
-      const g = await getGroup(targetId);
+      const g = await getGroup(parsed.groupId);
       setRecentGroups(rememberGroup(g.id));
       setOpenGroupIdInput('');
       setSwitcherOpen(false);

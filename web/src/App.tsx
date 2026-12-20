@@ -37,7 +37,7 @@ function AppRoutes() {
     case 'trip_setup':
       return <TripSetupScreen groupId={matched.groupId} />;
     case 'draft':
-      return <DraftScreen draftId={matched.draftId} />;
+      return <DraftScreen draftId={matched.draftId} groupId={matched.groupId} />;
     case 'saved_plan':
       return <SavedPlanScreen groupId={matched.groupId} planId={matched.planId} />;
     case 'not_found':
