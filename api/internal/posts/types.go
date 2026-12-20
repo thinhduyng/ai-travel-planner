@@ -16,11 +16,14 @@ const (
 )
 
 type Post struct {
-	ID      string `json:"id"`
-	ActorID string `json:"-"`
-	Kind    Kind   `json:"kind"`
-	Text    string `json:"text"`
-	Status  string `json:"status"`
+	ID           string `json:"id"`
+	ActorID      string `json:"-"`
+	Kind         Kind   `json:"kind"`
+	Text         string `json:"text"`
+	Status       string `json:"status"`
+	LikeCount    int    `json:"like_count"`
+	CommentCount int    `json:"comment_count"`
+	LikedByMe    bool   `json:"liked_by_me"`
 }
 
 type Comment struct {
@@ -33,7 +36,8 @@ type Comment struct {
 type Store interface {
 	Create(context.Context, string, Kind, string) (Post, error)
 	Approve(context.Context, string) error
-	Feed(context.Context) ([]Post, error)
+	Feed(context.Context, string) ([]Post, error)
+	ListPending(context.Context) ([]Post, error)
 	ToggleLike(context.Context, string, string) error
 	CreateComment(context.Context, string, string, string) (Comment, error)
 	Comments(context.Context, string) ([]Comment, error)
