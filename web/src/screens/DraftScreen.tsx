@@ -81,7 +81,7 @@ interface StopEditorState {
   selections: Selection[];
 }
 
-export function DraftScreen({ draftId }: { draftId: string }) {
+export function DraftScreen({ draftId, groupId: _groupId }: { draftId: string; groupId?: string }) {
   const {
     me,
     authLoading,

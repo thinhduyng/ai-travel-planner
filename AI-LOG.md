@@ -519,3 +519,19 @@
 - **Kept:** explicit opt-in state, authenticated companion listing, opaque generated aliases, server-computed shared-interest counts, migration `010_companions`, startup/provisioning wiring, and full `go test ./...` verification.
 - **Changed:** added `POST /v1/me/companion-opt-in` and `GET /v1/companions`; candidates are limited to opted-in peers and responses omit account IDs.
 - **Rejected:** model-based matching, contact details, block/report workflows, frontend screens, and production verification; those remain unimplemented rather than fabricated.
+
+## 2026-12-20: fix invite URL pasted as group ID (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Investigate the 404 when opening a group using an invite code and fix it on the hotfix branch with local verification.
+- **Kept:** the root-cause finding that a full `/join#token` URL was sent as `GET /v1/groups/{group_id}`; added strict frontend parsing for group IDs and invite tokens, routing invite input to the existing join flow.
+- **Changed:** added a small parser and regression tests; verified frontend typecheck, production build, parser tests, and whitespace checks locally.
+- **Rejected:** backend route changes and accepting arbitrary malformed input; the backend already correctly returned 404 for a nonexistent group ID.
+
+## 2026-12-20: fix group-scoped draft route (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Fix the group draft URL showing the not-found page instead of opening the draft.
+- **Kept:** the root cause that the UI generated `/groups/{group_id}/drafts/{draft_id}` while the router only matched `/drafts/{draft_id}`; added the group-scoped route and preserved the legacy route.
+- **Changed:** extracted route matching into a testable module, passed the optional group context through `AppRoutes`, and added route regression tests.
+- **Rejected:** backend/API changes and draft-loading changes; the request never reached `DraftScreen` before this fix.
