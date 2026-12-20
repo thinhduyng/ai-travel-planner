@@ -180,6 +180,74 @@ export function joinInvite(token: string): Promise<JoinResponse> {
   });
 }
 
+// Place activity
+export interface WantToGo {
+  id: string;
+  place_id: string;
+}
+
+export interface CheckIn {
+  id: string;
+  place_id: string;
+}
+
+export interface VisitMapPoint {
+  place_id: string;
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+export interface PlaceReview {
+  id: string;
+  place_id: string;
+  stars: number;
+  text: string;
+}
+
+export const placeActivityPaths = {
+  wantToGo: (placeId: string) => `/v1/me/want-to-go/${encodeURIComponent(placeId)}`,
+  checkIn: (placeId: string) => `/v1/me/check-ins/${encodeURIComponent(placeId)}`,
+  reviews: (placeId: string) => `/v1/places/${encodeURIComponent(placeId)}/reviews`,
+};
+
+export function listWantToGo(): Promise<{ want_to_go: WantToGo[] }> {
+  return request<{ want_to_go: WantToGo[] }>('/v1/me/want-to-go');
+}
+
+export function addWantToGo(placeId: string): Promise<WantToGo> {
+  return request<WantToGo>(placeActivityPaths.wantToGo(placeId), { method: 'POST' });
+}
+
+export function addCheckIn(placeId: string): Promise<CheckIn> {
+  return request<CheckIn>(placeActivityPaths.checkIn(placeId), { method: 'POST' });
+}
+
+export function listCheckIns(): Promise<{ check_ins: CheckIn[] }> {
+  return request<{ check_ins: CheckIn[] }>('/v1/me/check-ins');
+}
+
+export function listVisitMap(): Promise<{ points: VisitMapPoint[] }> {
+  return request<{ points: VisitMapPoint[] }>('/v1/me/visit-map');
+}
+
+export function visitMapMarkers(response: { points: VisitMapPoint[] }): Array<{ id: string; lat: number; lon: number; title: string }> {
+  return response.points
+    .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lon) && point.lat !== 0 && point.lon !== 0)
+    .map((point) => ({ id: point.place_id, lat: point.lat, lon: point.lon, title: point.name }));
+}
+
+export function listPlaceReviews(placeId: string): Promise<{ reviews: PlaceReview[] }> {
+  return request<{ reviews: PlaceReview[] }>(placeActivityPaths.reviews(placeId));
+}
+
+export function addPlaceReview(placeId: string, stars: number, text: string): Promise<PlaceReview> {
+  return request<PlaceReview>(placeActivityPaths.reviews(placeId), {
+    method: 'POST',
+    body: JSON.stringify({ stars, text }),
+  });
+}
+
 // Agent & Draft lifecycle
 export function generateAgentCandidates(groupId: string, trip: TripRequest): Promise<Draft> {
   return request<Draft>(`/v1/groups/${encodeURIComponent(groupId)}/agent/candidates`, {
@@ -252,8 +320,22 @@ export function listGroupPlans(groupId: string): Promise<{ plans: Plan[] }> {
   return request<{ plans: Plan[] }>(`/v1/groups/${encodeURIComponent(groupId)}/plans`);
 }
 
+export function savedPlanPath(groupId: string, planId: string): string {
+  return `/v1/groups/${encodeURIComponent(groupId)}/plans/${encodeURIComponent(planId)}`;
+}
+
 export function getSavedPlan(groupId: string, planId: string): Promise<Plan> {
-  return request<Plan>(
-    `/v1/groups/${encodeURIComponent(groupId)}/plans/${encodeURIComponent(planId)}`,
-  );
+  return request<Plan>(savedPlanPath(groupId, planId));
+}
+
+export function updateSavedPlan(
+  groupId: string,
+  planId: string,
+  version: number,
+  stops: Stop[],
+): Promise<Plan> {
+  return request<Plan>(savedPlanPath(groupId, planId), {
+    method: 'PUT',
+    body: JSON.stringify({ version, stops }),
+  });
 }

@@ -391,4 +391,28 @@ func TestPromptsContainNoPIIAndHonorPins(t *testing.T) {
 	if len(outcome.Stops) != 1 || outcome.Stops[0].PlaceID != "p02" {
 		t.Fatalf("pinned place not honored: %+v", outcome.Stops)
 	}
+	if len(model.lastSched.Holidays) != 0 {
+		t.Fatalf("non-holiday schedule unexpectedly included holidays: %+v", model.lastSched.Holidays)
+	}
+}
+
+func TestSchedulePromptIncludesTrustedHoliday(t *testing.T) {
+	tools := sampleTools()
+	model := &fakeModel{
+		proposeFn: func(_ context.Context, _ SchedulePrompt) (ScheduleOutput, Usage, error) {
+			return ScheduleOutput{Stops: []ProposedStop{{
+				Date: "2026-01-01", PlaceID: "p01", Start: "09:00", End: "10:00",
+				Selections: []ProposedSelection{{ParticipantAlias: "traveler-a", ItemID: "p01-1", Quantity: 1}},
+			}}}, Usage{}, nil
+		},
+	}
+	run := sampleRun()
+	run.Trip.Dates = []string{"2026-01-01"}
+	_, _, err := New(model).GenerateScheduleWithMeta(context.Background(), run, tools)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(model.lastSched.Holidays) != 1 || model.lastSched.Holidays[0].Date != "2026-01-01" {
+		t.Fatalf("trusted holiday missing from schedule prompt: %+v", model.lastSched.Holidays)
+	}
 }

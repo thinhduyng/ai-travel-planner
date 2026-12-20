@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/holidays"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/weather"
@@ -163,6 +164,7 @@ func (r *Runner) ProposeCandidatesWithMeta(ctx context.Context, run agenthttp.Ca
 		GroupCapVND:  run.Group.CapVND,
 		Participants: participants,
 		Places:       summarizePlaces(shortlist),
+		Holidays:     holidays.ForDates(run.Trip.Dates),
 	}
 	out, usage, err := r.model.ScoreCandidates(dctx, prompt)
 	meta.Usage.Add(usage)
@@ -234,11 +236,20 @@ func toRunMeta(meta Meta) agenthttp.RunMeta {
 	return agenthttp.RunMeta{
 		LimitHit:     meta.LimitHit,
 		ToolCalls:    meta.ToolCalls,
+		ToolNames:    toolNames(meta.ToolLog),
 		RepairRounds: meta.RepairRounds,
 		Elapsed:      meta.Elapsed,
 		PromptTokens: meta.Usage.PromptTokens,
 		OutputTokens: meta.Usage.CandidatesTokens,
 	}
+}
+
+func toolNames(log []ToolCallRecord) []string {
+	out := make([]string, 0, len(log))
+	for _, call := range log {
+		out = append(out, call.Tool)
+	}
+	return out
 }
 
 // GenerateScheduleWithMeta builds and repairs a schedule within hard limits, returning metadata.
@@ -443,6 +454,7 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 		Menus:                menus,
 		Travel:               travelEdges,
 		Weather:              rainSummaries,
+		Holidays:             holidays.ForDates(run.Trip.Dates),
 	}
 
 	aliases := make([]string, len(participants))
