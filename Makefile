@@ -4,7 +4,7 @@ API   := api
 BIN   := $(CURDIR)/bin
 GOLANGCI_LINT_VERSION := v2.15.0
 
-.PHONY: tools lint fmt fmt-check typecheck generate generate-check test contract check run
+.PHONY: tools lint fmt fmt-check typecheck generate generate-check test contract check run eval eval-dev eval-own eval-set
 
 tools: $(BIN)/golangci-lint
 $(BIN)/golangci-lint:
@@ -47,3 +47,26 @@ check: lint fmt-check typecheck test contract
 
 run:
 	cd $(API) && go run ./cmd/server
+
+## Eval gate (PA#4): run the real agent, then the published eval.mjs, on the dev set and on our
+## own requests. Needs LLM_API_KEY. Plans and tool logs are written fresh under $(EVAL_OUT) by
+## this run, never read from the repository. A non-zero exit of the agent or eval.mjs fails it.
+EVAL_DATA  := data/atp-data-export
+EVAL_OUT   ?= runs/ci
+EVAL_DELAY ?= 0s
+
+eval: eval-dev eval-own
+
+eval-dev:
+	$(MAKE) eval-set SET=dev REQUESTS=data/travel-eval/dev-set/requests.jsonl
+
+eval-own:
+	$(MAKE) eval-set SET=own REQUESTS=evals/own/requests.jsonl
+
+eval-set:
+	cd $(API) && go run ./cmd/agent-eval --data ../$(EVAL_DATA) --requests ../$(REQUESTS) \
+		--plans ../$(EVAL_OUT)/$(SET)/plans.jsonl --tools ../$(EVAL_OUT)/$(SET)/tool-log.jsonl --delay $(EVAL_DELAY)
+	node data/travel-eval/eval.mjs --data $(EVAL_DATA) --requests $(REQUESTS) \
+		--plans $(EVAL_OUT)/$(SET)/plans.jsonl --tools $(EVAL_OUT)/$(SET)/tool-log.jsonl \
+		--json $(EVAL_OUT)/$(SET)/report.json > $(EVAL_OUT)/$(SET)/report.txt; \
+		status=$$?; cat $(EVAL_OUT)/$(SET)/report.txt; exit $$status
