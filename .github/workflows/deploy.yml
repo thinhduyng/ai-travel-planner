@@ -48,7 +48,7 @@ jobs:
         env:
           IMAGE: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.SERVICE }}:${{ github.event.workflow_run.head_sha }}
         run: |
-          docker build -t "$IMAGE" .
+          docker build --build-arg BUILD_COMMIT="${{ github.event.workflow_run.head_sha }}" -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: Deploy to Cloud Run
