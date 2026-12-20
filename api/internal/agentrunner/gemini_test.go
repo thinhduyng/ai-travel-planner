@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
 )
@@ -119,5 +121,41 @@ func TestGeminiFromEnvReturnsNilWhenUnset(t *testing.T) {
 	c, err := GeminiFromEnv()
 	if err != nil || c != nil {
 		t.Fatalf("expected (nil, nil) when key unset, got (%v, %v)", c, err)
+	}
+}
+
+func TestGeminiClientRetries429WithBackoff(t *testing.T) {
+	var attempts atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if attempts.Add(1) <= 2 {
+			http.Error(w, "rate limited", http.StatusTooManyRequests)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{\"candidates\":[{\"place_id\":\"p01\",\"score\":9,\"reason\":\"ok\"}]}"}]}}],"usageMetadata":{"promptTokenCount":50,"candidatesTokenCount":10}}`))
+	}))
+	defer srv.Close()
+
+	var backoffCalls []int
+	client, err := NewGeminiClient(GeminiConfig{
+		APIKey:     "test-key",
+		Model:      DefaultGeminiModel,
+		BaseURL:    srv.URL,
+		Client:     srv.Client(),
+		MaxRetries: 3,
+		Backoff: func(attempt int) time.Duration {
+			backoffCalls = append(backoffCalls, attempt)
+			return time.Millisecond
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := client.ScoreCandidates(context.Background(), CandidatePrompt{})
+	if err != nil {
+		t.Fatalf("expected retry to succeed, got %v", err)
+	}
+	if attempts.Load() != 3 || len(backoffCalls) != 2 || len(out.Candidates) != 1 {
+		t.Fatalf("attempts=%d backoffCalls=%v candidates=%+v", attempts.Load(), backoffCalls, out.Candidates)
 	}
 }
