@@ -268,3 +268,46 @@ func TestGeminiFromEnvFallbackKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestGeminiClientRotatesAwayFrom403Key(t *testing.T) {
+	var seenKeys []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		k := r.Header.Get("x-goog-api-key")
+		seenKeys = append(seenKeys, k)
+		if k == "key-broken" {
+			http.Error(w, `{"error":{"status":"PERMISSION_DENIED"}}`, http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{\"candidates\":[{\"place_id\":\"p01\",\"score\":9,\"reason\":\"ok\"}]}"}]}}],"usageMetadata":{"promptTokenCount":50,"candidatesTokenCount":10}}`))
+	}))
+	defer srv.Close()
+
+	client, err := NewGeminiClient(GeminiConfig{
+		APIKey:          "key-broken",
+		FallbackAPIKeys: []string{"key-good"},
+		Model:           DefaultGeminiModel,
+		BaseURL:         srv.URL,
+		Client:          srv.Client(),
+		MaxRetries:      3,
+		Backoff:         func(int) time.Duration { return time.Millisecond },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := client.ScoreCandidates(context.Background(), CandidatePrompt{}); err != nil {
+		t.Fatalf("expected rotation away from 403 key to succeed, got %v", err)
+	}
+	if _, _, err := client.ScoreCandidates(context.Background(), CandidatePrompt{}); err != nil {
+		t.Fatalf("second request failed: %v", err)
+	}
+	want := []string{"key-broken", "key-good", "key-good"}
+	if len(seenKeys) != len(want) {
+		t.Fatalf("seenKeys = %v, want %v", seenKeys, want)
+	}
+	for i := range want {
+		if seenKeys[i] != want[i] {
+			t.Fatalf("seenKeys[%d] = %q, want %q", i, seenKeys[i], want[i])
+		}
+	}
+}

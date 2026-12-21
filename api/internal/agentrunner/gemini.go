@@ -283,6 +283,15 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 		if statusCode == http.StatusOK {
 			break
 		}
+		if (statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden) && len(g.apiKeys) > 1 {
+			g.advanceKey(keyIdx)
+			if switchedKeys < len(g.apiKeys)-1 && attempt < g.maxRetries {
+				switchedKeys++
+				skipBackoff = true
+				retryWait = 0
+				continue
+			}
+		}
 		if (statusCode == http.StatusTooManyRequests || statusCode == http.StatusServiceUnavailable) && attempt < g.maxRetries {
 			if len(g.apiKeys) > 1 && switchedKeys < len(g.apiKeys)-1 {
 				g.advanceKey(keyIdx)
