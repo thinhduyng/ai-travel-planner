@@ -195,3 +195,76 @@ func TestGeminiFromEnvMaxRetries(t *testing.T) {
 		t.Fatal("expected error for out-of-range LLM_MAX_RETRIES")
 	}
 }
+
+func TestGeminiClientFailsOverToFallbackKeyOn429(t *testing.T) {
+	var seenKeys []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		k := r.Header.Get("x-goog-api-key")
+		seenKeys = append(seenKeys, k)
+		if k == "key-primary" {
+			http.Error(w, `{"error":{"status":"RESOURCE_EXHAUSTED"}}`, http.StatusTooManyRequests)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{\"candidates\":[{\"place_id\":\"p01\",\"score\":9,\"reason\":\"ok\"}]}"}]}}],"usageMetadata":{"promptTokenCount":50,"candidatesTokenCount":10}}`))
+	}))
+	defer srv.Close()
+
+	backoffCalled := 0
+	client, err := NewGeminiClient(GeminiConfig{
+		APIKey:          "key-primary",
+		FallbackAPIKeys: []string{"key-fallback"},
+		Model:           DefaultGeminiModel,
+		BaseURL:         srv.URL,
+		Client:          srv.Client(),
+		MaxRetries:      3,
+		Backoff: func(int) time.Duration {
+			backoffCalled++
+			return time.Millisecond
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// First request hits 429 on key-primary and fails over immediately without sleeping.
+	if _, _, err := client.ScoreCandidates(context.Background(), CandidatePrompt{}); err != nil {
+		t.Fatalf("expected failover to succeed, got %v", err)
+	}
+	if backoffCalled != 0 {
+		t.Fatalf("expected 0 backoff sleeps on immediate key failover, got %d", backoffCalled)
+	}
+	// Second request stays on key-fallback without re-hitting key-primary.
+	if _, _, err := client.ScoreCandidates(context.Background(), CandidatePrompt{}); err != nil {
+		t.Fatalf("second request failed: %v", err)
+	}
+	want := []string{"key-primary", "key-fallback", "key-fallback"}
+	if len(seenKeys) != len(want) {
+		t.Fatalf("seenKeys = %v, want %v", seenKeys, want)
+	}
+	for i := range want {
+		if seenKeys[i] != want[i] {
+			t.Fatalf("seenKeys[%d] = %q, want %q (all=%v)", i, seenKeys[i], want[i], seenKeys)
+		}
+	}
+}
+
+func TestGeminiFromEnvFallbackKeys(t *testing.T) {
+	t.Setenv("LLM_API_KEY", "k1")
+	t.Setenv("LLM_API_KEY_FALLBACK", "k2, k1")
+	t.Setenv("LLM_API_KEYS", "k3,k2")
+	t.Setenv("LLM_PROVIDER", "gemini")
+	c, err := GeminiFromEnv()
+	if err != nil {
+		t.Fatalf("GeminiFromEnv: %v", err)
+	}
+	want := []string{"k1", "k2", "k3"}
+	if len(c.apiKeys) != len(want) {
+		t.Fatalf("apiKeys = %v, want %v", c.apiKeys, want)
+	}
+	for i := range want {
+		if c.apiKeys[i] != want[i] {
+			t.Fatalf("apiKeys[%d] = %q, want %q", i, c.apiKeys[i], want[i])
+		}
+	}
+}
