@@ -57,21 +57,46 @@ run:
 ## Eval gate (PA#4): run the real agent, then the published eval.mjs, on the dev set and on our
 ## own requests. Needs LLM_API_KEY. Plans and tool logs are written fresh under $(EVAL_OUT) by
 ## this run, never read from the repository. A non-zero exit of the agent or eval.mjs fails it.
-EVAL_DATA  := data/atp-data-export
-EVAL_OUT   ?= runs/ci
-EVAL_DELAY ?= 0s
+EVAL_DATA      := data/atp-data-export
+EVAL_OUT       ?= runs/ci
+EVAL_DELAY     ?= 0s
+EVAL_SET_DELAY ?= 0
 
-eval: eval-dev eval-own
+eval: eval-dev
+	@if [ "$(EVAL_SET_DELAY)" -gt 0 ] 2>/dev/null; then \
+		echo "cooling down $(EVAL_SET_DELAY)s before own eval set..."; \
+		sleep "$(EVAL_SET_DELAY)"; \
+	fi
+	$(MAKE) eval-own
 
-## CI entry point. On a pull request (EVAL_BASE = the base commit) the full eval runs only if
-## the PR changes something the agent uses; a docs-only PR is skipped. With no EVAL_BASE
-## (push to main, the tagged commit) the full eval always runs.
-EVAL_PATHS := api data evals Makefile .github/workflows/ci.yml
+## CI entry point. When EVAL_BASE is a valid commit (pull requests and non-tag pushes to main),
+## the full eval runs only if something the agent depends on changed; web-only or docs-only
+## changes are skipped. With no EVAL_BASE (tags such as pa4/pa5, workflow_dispatch) the full
+## eval always runs.
+EVAL_PATHS := \
+	api/go.mod api/go.sum \
+	api/cmd/agent-eval \
+	api/internal/accounts \
+	api/internal/agenthttp \
+	api/internal/agentrunner \
+	api/internal/authhttp \
+	api/internal/drafts \
+	api/internal/groups \
+	api/internal/holidays \
+	api/internal/places \
+	api/internal/planvalidation \
+	api/internal/profiles \
+	api/internal/sessions \
+	api/internal/spending \
+	api/internal/telemetry \
+	api/internal/weather \
+	data evals Makefile .github/workflows/ci.yml
 EVAL_BASE  ?=
 
 eval-ci:
-	@if [ -n "$(EVAL_BASE)" ] && git diff --quiet "$(EVAL_BASE)" HEAD -- $(EVAL_PATHS); then \
-		echo "eval skipped: no change under $(EVAL_PATHS) since $(EVAL_BASE)"; \
+	@if [ -n "$(EVAL_BASE)" ] && git rev-parse --verify "$(EVAL_BASE)^{commit}" >/dev/null 2>&1 \
+		&& git diff --quiet "$(EVAL_BASE)" HEAD -- $(EVAL_PATHS); then \
+		echo "eval skipped: no change under EVAL_PATHS since $(EVAL_BASE)"; \
 	else \
 		$(MAKE) eval; \
 	fi

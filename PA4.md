@@ -14,8 +14,8 @@ Team: 23127122 Nguyễn Duy Thịnh · 23127357 Lê Anh Duy · 23127487 Thôi Đ
 - **Job:** `eval` in `.github/workflows/ci.yml`, running `make eval-ci` (see *When it runs*): the real agent runs on the 12 dev requests and our 16 requests, writes `runs/ci/{dev,own}/plans.jsonl` and `tool-log.jsonl` inside the job, then the published `data/travel-eval/eval.mjs` scores each set. Any non-zero exit fails the job; there is no `continue-on-error` and no `|| true`. The committed `runs/dev/` files are never read by the gate.
 - **Required check on `main`:** branch protection on `main` requires `lint, format, typecheck, generate, test, contract, secrets, eval` (`gh api repos/thinhduyng/ai-travel-planner/branches/main/protection/required_status_checks`), with admins included.
 - **Key:** `LLM_API_KEY` repository secret, never in a file.
-- **When it runs:** the full set, all 28 requests (12 dev + 16 own), no subset. On a pull request it runs when the PR is ready for review (draft PRs skip it; a draft cannot be merged) and only if the PR changes something the agent uses (`api/`, `data/`, `evals/`, `Makefile`, `ci.yml`); a docs-only PR skips it (`make eval-ci`, `EVAL_BASE` = the PR's base commit). On every push to `main`, so on the tagged commit, it always runs. A new push cancels the run in progress. Reason: one run is about 270,000 tokens, and the free tier allowed about eight runs a day before answering 429 (section 4); a skipped job still counts as passing for the required check, so a docs-only PR is not blocked.
-- **CI run for the `pa4` tag:** the `main` push run of the commit tagged `pa4`.
+- **When it runs:** the full set, all 28 requests (12 dev + 16 own), no subset. On a pull request (when ready for review; draft PRs skip it and cannot be merged) and on non-tag pushes to `main`, `make eval-ci` runs the full set whenever anything the agent depends on changes (`EVAL_PATHS` in `Makefile`: the Go packages imported by `cmd/agent-eval`, `data/`, `evals/`, `Makefile`, `.github/workflows/ci.yml`); pure `web/` or docs changes skip it so free-tier quota is not burned on unrelated merges. On `pa4`/`pa5` tag pushes and `workflow_dispatch`, `EVAL_BASE` is empty so the full 28-request set always runs. Live `eval` jobs are serialized via a shared `ci-eval-llm` concurrency group (`cancel-in-progress: false`) so concurrent runs do not compete for the same RPM/TPM quota.
+- **CI run for the `pa4` tag:** the dedicated tag push CI run on `refs/tags/pa4` (which always runs the full 28-request eval unconditionally).
 - `eval.mjs`, `dev-set/` and `data/atp-data-export/` are the published files, unchanged since commit `554ff92`: `git log --oneline -- data/travel-eval data/atp-data-export`.
 
 ### Our own requests
@@ -77,7 +77,7 @@ Commit `407d0bb`, the `eval` job run three times on GitHub (attempts 1–3 of [r
 
 - Run 1: 260,264 input + 19,876 output tokens.
 - At Gemini 3.5 Flash-Lite list rates ($0.25 / 1M input, $1.50 / 1M output): 260,264 × 0.25 / 1M + 19,876 × 1.50 / 1M = $0.0651 + $0.0298 = **$0.095 per CI run** (about 2,400 VND), or about $0.0034 per plan.
-- The CI key is on the AI Studio free tier, so the runs above cost $0; the list price is what a paid key would cost. On the free tier the job waits 4 s between requests (`EVAL_DELAY`) to stay under the per-minute limit. Prompts on the free tier may be used by Google; ours hold only places, interests and opaque member ids.
+- The CI key is on the AI Studio free tier, so the runs above cost $0; the list price is what a paid key would cost. On the free tier the CI job waits 6 s between requests (`EVAL_DELAY`) and 15 s between the dev and own sets (`EVAL_SET_DELAY`) to stay under the per-minute limit. Prompts on the free tier may be used by Google; ours hold only places, interests and opaque member ids.
 
 ## 5. The fixed rules under attack
 

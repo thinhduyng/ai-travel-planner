@@ -186,3 +186,39 @@ func TestGeminiClientRetries429WithBackoff(t *testing.T) {
 		t.Fatalf("attempts=%d backoffCalls=%v candidates=%+v", attempts.Load(), backoffCalls, out.Candidates)
 	}
 }
+
+func TestParseRetryAfterAndSanitizedStatus(t *testing.T) {
+	if got := parseRetryAfter("5", 20*time.Second); got != 5*time.Second {
+		t.Fatalf("parseRetryAfter(5) = %v, want 5s", got)
+	}
+	if got := parseRetryAfter("120", 20*time.Second); got != 20*time.Second {
+		t.Fatalf("parseRetryAfter(120) = %v, want clamped 20s", got)
+	}
+	if got := parseRetryAfter("invalid", 20*time.Second); got != 0 {
+		t.Fatalf("parseRetryAfter(invalid) = %v, want 0", got)
+	}
+	if got := sanitizeGeminiErrorStatus([]byte(`{"error":{"status":"RESOURCE_EXHAUSTED","message":"secret-key"}}`)); got != "RESOURCE_EXHAUSTED" {
+		t.Fatalf("sanitizeGeminiErrorStatus = %q, want RESOURCE_EXHAUSTED", got)
+	}
+	if got := sanitizeGeminiErrorStatus([]byte(`{"error":{"status":"bad key leak"}}`)); got != "" {
+		t.Fatalf("sanitizeGeminiErrorStatus should reject non-enum status, got %q", got)
+	}
+}
+
+func TestGeminiFromEnvMaxRetries(t *testing.T) {
+	t.Setenv("LLM_API_KEY", "test-key")
+	t.Setenv("LLM_PROVIDER", "gemini")
+	t.Setenv("LLM_MAX_RETRIES", "4")
+	c, err := GeminiFromEnv()
+	if err != nil {
+		t.Fatalf("GeminiFromEnv: %v", err)
+	}
+	if c.maxRetries != 4 {
+		t.Fatalf("maxRetries = %d, want 4", c.maxRetries)
+	}
+
+	t.Setenv("LLM_MAX_RETRIES", "99")
+	if _, err := GeminiFromEnv(); err == nil {
+		t.Fatal("expected error for out-of-range LLM_MAX_RETRIES")
+	}
+}
