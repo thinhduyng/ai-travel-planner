@@ -34,11 +34,11 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export type NavTab = 'home' | 'explore' | 'groups' | 'account' | 'none';
+export type NavTab = 'home' | 'explore' | 'groups' | 'feed' | 'companions' | 'reports' | 'account' | 'none';
 
 export function DesktopHeader({ activeTab }: { activeTab: NavTab }) {
   const { me } = useApp();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   return (
     <header className="desktop-header">
@@ -58,6 +58,27 @@ export function DesktopHeader({ activeTab }: { activeTab: NavTab }) {
             aria-current={activeTab === 'groups' ? 'page' : undefined}
           >
             {t.navGroups}
+          </Link>
+          <Link
+            to="/feed"
+            className="desktop-nav-link"
+            aria-current={activeTab === 'feed' ? 'page' : undefined}
+          >
+            {locale === 'vi' ? 'Bài viết' : 'Feed'}
+          </Link>
+          <Link
+            to="/companions"
+            className="desktop-nav-link"
+            aria-current={activeTab === 'companions' ? 'page' : undefined}
+          >
+            {locale === 'vi' ? 'Bạn đồng hành' : 'Companions'}
+          </Link>
+          <Link
+            to="/reports"
+            className="desktop-nav-link"
+            aria-current={activeTab === 'reports' ? 'page' : undefined}
+          >
+            {locale === 'vi' ? 'Báo lỗi' : 'Reports'}
           </Link>
         </nav>
         {me ? (
@@ -124,7 +145,7 @@ export function DesktopFooter() {
   );
 }
 
-export function BottomTabBar({ activeTab }: { activeTab: 'home' | 'explore' | 'groups' | 'account' }) {
+export function BottomTabBar({ activeTab }: { activeTab: NavTab }) {
   const { t } = useI18n();
   return (
     <nav aria-label={t.navLabel} className="bottom-tabs">

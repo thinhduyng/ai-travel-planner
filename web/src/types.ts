@@ -39,6 +39,7 @@ export interface Draft {
   stops: Stop[] | null;
   result: ValidationResult;
   warning?: string;
+  run_id?: string;
 }
 
 export interface Plan {
@@ -48,6 +49,7 @@ export interface Plan {
   version: number;
   stops: Stop[];
   result: ValidationResult;
+  run_id?: string;
 }
 
 export interface GroupMember {
@@ -71,8 +73,11 @@ export interface JoinResponse {
   group_id: string;
 }
 
+export type AccountRole = 'member' | 'business' | 'admin';
+
 export interface Profile {
   id: string;
+  role?: AccountRole;
   interests: string[];
 }
 
@@ -115,7 +120,68 @@ export interface Place {
   opening_hours: Record<string, [string, string][]>;
   opening_hours_note: string | null;
   interests: string[];
+  photos?: string[];
   sources: PlaceSource[];
+}
+
+export type ProblemReportCategory =
+  | 'closed'
+  | 'wrong_price'
+  | 'too_far'
+  | 'not_a_good_fit'
+  | 'agent_error'
+  | 'invalid_schedule'
+  | 'wrong_place'
+  | 'other';
+
+export interface ProblemReport {
+  id: string;
+  run_id: string;
+  place_id?: string;
+  category: ProblemReportCategory;
+  details: string;
+}
+
+export type PostKind = 'moment' | 'promotion';
+
+export interface Post {
+  id: string;
+  kind: PostKind;
+  text: string;
+  status: string;
+  like_count?: number;
+  comment_count?: number;
+  liked_by_me?: boolean;
+}
+
+export interface PostComment {
+  id: string;
+  post_id: string;
+  text: string;
+}
+
+export interface CompanionCandidate {
+  alias: string;
+  shared_interests: number;
+  match_score: number;
+  match_reason?: string;
+}
+
+export interface CompanionReport {
+  id: string;
+  target_alias: string;
+  reason: string;
+}
+
+export interface PlanningSessionPayload {
+  event: 'request_opened' | 'plan_saved';
+  session_id: string;
+  run_id?: string;
+  mode: 'agent' | 'manual';
+  request_id?: string;
+  duration_ms?: number;
+  edits_before_save?: number;
+  violations_blocked?: number;
 }
 
 export interface MenuItem {

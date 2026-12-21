@@ -1,6 +1,9 @@
 export type MatchedRoute =
   | { name: 'home' }
   | { name: 'explore' }
+  | { name: 'feed' }
+  | { name: 'companions' }
+  | { name: 'reports' }
   | { name: 'place_detail'; placeId: string }
   | { name: 'account' }
   | { name: 'signin' }
@@ -16,6 +19,9 @@ export function matchRoute(pathname: string): MatchedRoute {
   const clean = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   if (clean === '/' || clean === '') return { name: 'home' };
   if (clean === '/explore') return { name: 'explore' };
+  if (clean === '/feed') return { name: 'feed' };
+  if (clean === '/companions') return { name: 'companions' };
+  if (clean === '/reports') return { name: 'reports' };
   if (clean === '/account') return { name: 'account' };
   if (clean === '/signin') return { name: 'signin' };
   if (clean === '/join') return { name: 'join' };
