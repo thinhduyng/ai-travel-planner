@@ -1,0 +1,54 @@
+# Incident Post-mortem: `<FILL_SLUG>`
+
+> Incident date: `<FILL_YYYY-MM-DD>`
+> If this was an intentionally injected rehearsal, say so in this first paragraph.
+
+## 1. Summary
+
+`<FILL_TWO_OR_THREE_SENTENCES>`
+
+## 2. Impact
+
+- Affected users/roles: `<FILL>`
+- Number affected: `<FILL>`
+- Duration: `<FILL_START_TO_RESOLUTION_WITH_TIMEZONE>`
+- Wrong schedule shown to a group: `<FILL_YES_NO_AND_EVIDENCE>`
+- Data loss or exposure: `<FILL_NONE_OR_DETAILS>`
+
+## 3. Timeline
+
+| Time with timezone | Event | Evidence |
+|---|---|---|
+| `<FILL_DATETIME>` | `<FILL_FIRST_SIGN>` | `<FILL_LOG_ALERT_COMMIT_URL>` |
+| `<FILL_DATETIME>` | `<FILL_DETECTION>` | `<FILL_EVIDENCE>` |
+| `<FILL_DATETIME>` | `<FILL_FIX>` | `<FILL_COMMIT_PR_URL>` |
+| `<FILL_DATETIME>` | `<FILL_RESOLUTION>` | `<FILL_CI_TEST_LOG_URL>` |
+
+## 4. Detection
+
+- Detection method: `<FILL>`
+- Delay from start to detection: `<FILL>`
+- Would the current SLO/alert catch it today: `<FILL_YES_NO_AND_REASON>`
+- Evidence: `<FILL>`
+
+## 5. Root cause
+
+`<FILL_TECHNICAL_MECHANISM_AND_EVIDENCE>`
+
+Why 1: `<FILL>`
+Why 2: `<FILL>`
+Why 3/root mechanism: `<FILL>`
+
+## 6. Fix
+
+- Fix commit/PR: `<FILL_URL_OR_SHA>`
+- Code/config changed: `<FILL>`
+- Verification command/run: `<FILL>`
+- Verification result: `<FILL>`
+
+## 7. Follow-up
+
+| Action | Owner | Status | Evidence |
+|---|---|---|---|
+| `<FILL_ACTION>` | `<FILL_OWNER>` | `<FILL_DONE_OR_OPEN>` | `<FILL_LINK>` |
+| `<FILL_ACTION_THAT_CHANGES_DETECTION>` | `<FILL_OWNER>` | `<FILL_DONE_OR_OPEN>` | `<FILL_ALERT_METRIC_TEST_LINK>` |

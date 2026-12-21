@@ -1,0 +1,37 @@
+AI Travel Planner eval · data /home/ndthinh/Documents/HCMUS/AWAD/ai-travel-planner/data/atp-data-export · AI Travel Planner shared data (product owners)
+requests /home/ndthinh/Documents/HCMUS/AWAD/ai-travel-planner/data/travel-eval/dev-set/requests.jsonl · plans /home/ndthinh/Documents/HCMUS/AWAD/ai-travel-planner/runs/dev/plans.jsonl · tool log /home/ndthinh/Documents/HCMUS/AWAD/ai-travel-planner/runs/dev/tool-log.jsonl · cap reading: lowest
+
+12 requests, 12 plans read
+
+Plans
+  request      stops calls  seconds violations  cost per person, from the data
+  d01              2    10     3.15          0  me 190,000
+  d02              2    10     3.27          0  me 65,000
+  d03              2    11     4.57          0  m1 0, m2 0, m3 0
+  d04              2    10     3.47          0  m1 60,000, m2 60,000, m3 60,000, m4 60,000
+  d05              1    10     2.99          0  me 560,000
+  d06              2    10     3.58          0  m1 72,000, m2 88,000
+  d07              2    10     2.73          0  me 0
+  d08              2    11      7.8          0  m1 0, m2 0, m3 0, m4 0, m5 0
+  d09              2     9     3.68          0  me 78,000
+  d10              2    10     2.64          0  me 120,000
+  d11              1    11      3.7          0  m1 150,000, m2 150,000
+  d12              2     8     6.75          0  me 0
+
+Violations (0)
+
+Tool calls with the wrong structure (0 of 120)
+
+The bar
+  plans over a cap or the group total  0                  ok    (target = 0)
+  plans with any violation             0                  ok    (target = 0)
+  tool calls with correct structure    100.0% (120/120)   ok    (target >= 80.0%)
+  time for one plan, p90               6.75 s             ok    (target < 60 s)
+  slowest plan                         7.8 s              ok    (target <= 90 s)
+  most tool calls in a plan            11                 ok    (target <= 12)
+
+Not scored here
+  time to a saved schedule against doing it by hand: you measure and report this in PA#5
+  fit to interests, variety, how many stops beyond one a day: this eval only says a plan is valid, not that it is good
+
+PASS

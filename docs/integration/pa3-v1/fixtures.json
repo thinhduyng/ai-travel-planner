@@ -1,0 +1,13 @@
+{
+  "version": "pa3-integration-v1",
+  "note": "Synthetic offline IDs, not shared catalog IDs. Amounts are VND.",
+  "create_request": {"candidate_place_ids":["fixture-place"]},
+  "created_draft": {"id":"fixture-draft","group_id":"fixture-group","owner_id":"fixture-alice","state":"candidates_pending","version":1,"candidates":["fixture-place"],"pinned":[],"removed":[],"stops":[],"result":{"member_vnd":null,"total_vnd":0,"violations":null}},
+  "confirm_request": {"version":1,"pinned_place_ids":["fixture-place"],"removed_place_ids":[]},
+  "update_request": {"version":2,"stops":[{"place_id":"fixture-place","start":"2026-12-07T09:00:00+07:00","end":"2026-12-07T10:00:00+07:00","selections":[{"member_id":"fixture-alice","item_id":"fixture-ticket","quantity":1}]}]},
+  "review_draft": {"id":"fixture-draft","group_id":"fixture-group","owner_id":"fixture-alice","state":"review","version":3,"candidates":["fixture-place"],"pinned":["fixture-place"],"removed":[],"stops":[{"place_id":"fixture-place","start":"2026-12-07T09:00:00+07:00","end":"2026-12-07T10:00:00+07:00","selections":[{"member_id":"fixture-alice","item_id":"fixture-ticket","quantity":1}]}],"result":{"member_vnd":{"fixture-alice":60000},"total_vnd":60000,"violations":[]}},
+  "save_request": {"version":3},
+  "saved_plan": {"id":"fixture-draft","draft_id":"fixture-draft","group_id":"fixture-group","version":3,"stops":[{"place_id":"fixture-place","start":"2026-12-07T09:00:00+07:00","end":"2026-12-07T10:00:00+07:00","selections":[{"member_id":"fixture-alice","item_id":"fixture-ticket","quantity":1}]}],"result":{"member_vnd":{"fixture-alice":60000},"total_vnd":60000,"violations":[]}},
+  "invalid_save_error": {"error":{"code":"validation_failed","message":"Validation failed","details":[{"rule":"personal_cap","stop_index":-1,"member_id":"fixture-alice"}]}},
+  "conflict_error": {"error":{"code":"conflict","message":"Conflict","details":[]}}
+}
