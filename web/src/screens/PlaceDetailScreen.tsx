@@ -252,6 +252,41 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     </section>
   );
 
+  const renderPhotos = () => {
+    const photos = place?.photos ?? [];
+    if (!place || photos.length === 0) return null;
+    return (
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: photos.length > 1 ? 'repeat(auto-fit, minmax(220px, 1fr))' : '1fr',
+          gap: 12,
+          marginTop: 18,
+        }}
+      >
+        {photos.map((url, index) => (
+          <img
+            key={`${place.id}-photo-${index}`}
+            src={url}
+            alt={`${title} (${index + 1})`}
+            loading="lazy"
+            style={{
+              width: '100%',
+              height: photos.length > 1 ? 210 : 260,
+              objectFit: 'cover',
+              borderRadius: 16,
+              border: '1px solid var(--line)',
+              display: 'block',
+            }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+        ))}
+      </div>
+    );
+  };
+
   const renderSources = () => {
     if (!place) return null;
     return (
@@ -373,6 +408,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
                   {place.description}
                 </p>
               )}
+              {renderPhotos()}
 
               <div style={{ marginTop: 14, borderTop: '1px solid var(--line)' }}>
                 <div className="list-row" style={{ gap: 12, padding: '13px 0' }}>
@@ -445,6 +481,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
                     {place.description}
                   </p>
                 )}
+                {renderPhotos()}
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 28px', marginTop: 18, fontSize: 15 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
