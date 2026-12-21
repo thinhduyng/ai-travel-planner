@@ -54,6 +54,7 @@ import {
   recordPlanningEdit,
   recordPlanningViolations,
 } from '../planningSession';
+import { candidateConfirmationAction } from '../planningMode';
 import {
   formatCurrency,
   formatShortGroupId,
@@ -310,11 +311,13 @@ export function DraftScreen({ draftId, groupId: _groupId }: { draftId: string; g
     try {
       const confirmed = await confirmCandidates(draft.id, draft.version, pinned, removed);
       setDraft(confirmed);
-      if (planningMode === 'manual') {
+      const hasValidTrip = Boolean(trip && trip.start_place_id && trip.dates.length > 0);
+      const nextAction = candidateConfirmationAction(planningMode, hasValidTrip);
+      if (nextAction === 'edit') {
         setManualReviewMode(true);
         return;
       }
-      if (planningMode === 'ai' && trip && trip.start_place_id && trip.dates.length > 0) {
+      if (nextAction === 'schedule' && trip) {
         setConfirmingCandidates(false);
         await runAgentScheduling(confirmed, trip);
         return;
