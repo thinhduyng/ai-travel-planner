@@ -564,6 +564,14 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 			fallback := buildFallbackStops(run.Trip, aliases, inspected, rawMenus, travelMap, rainSummaries, run.Pinned, lowestCap, run.Group.CapVND)
 			return finishOutcome(fallback, bestCost, bestTotal, aliases, budget, meta)
 		}
+		if isTransientModelError(propErr) {
+			// A provider rate limit or temporary outage can happen after all trusted
+			// inputs have been collected. Keep the request usable with the
+			// deterministic fallback instead of recording a missing
+			// plan in the eval output.
+			fallback := buildFallbackStops(run.Trip, aliases, inspected, rawMenus, travelMap, rainSummaries, run.Pinned, lowestCap, run.Group.CapVND)
+			return finishOutcome(fallback, bestCost, bestTotal, aliases, budget, meta)
+		}
 		if !errors.Is(propErr, ErrInvalidModelOutput) {
 			return EvalOutcome{Meta: buildMeta(budget, meta)}, propErr
 		}
@@ -800,6 +808,17 @@ func buildMeta(budget *Budget, meta Meta) Meta {
 
 func isLimitErr(err error) bool {
 	return errors.Is(err, ErrTimeLimit) || errors.Is(err, ErrToolLimit) || errors.Is(err, ErrRepairLimit)
+}
+
+func isTransientModelError(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "status 429") ||
+		strings.Contains(message, "status 503") ||
+		strings.Contains(message, "resource_exhausted") ||
+		strings.Contains(message, "service_unavailable")
 }
 
 func limitErrFor(hit string) error {

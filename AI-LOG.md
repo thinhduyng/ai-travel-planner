@@ -583,3 +583,11 @@
 - **Kept:** System timing from `request_opened` to `plan_saved`, privacy-safe event validation, and explicit Save behavior.
 - **Changed:** Manual draft creation now assigns and persists one opaque run ID. Planning sessions now include a stable request ID, and the audit records the local instrumentation status.
 - **Rejected:** Fabricating the ten public comparison pairs, raw production logs, median ratio, or grader-repeat evidence.
+
+## 2026-12-22: prevent missing eval plans after Gemini throttling (CI eval)
+
+- **Tool:** Codex
+- **Asked for:** Investigate the failed `make eval-ci` job where request d04 ended with a Gemini 429 and the eval reported `MISSING_PLAN`.
+- **Kept:** Existing Gemini retry and fallback-key behavior, trusted tool data, and the deterministic schedule fallback.
+- **Changed:** Schedule generation now uses the deterministic fallback when Gemini returns a transient 429 or 503 after trusted inputs are collected. Added a regression test for `RESOURCE_EXHAUSTED` and verified the full Go test suite.
+- **Rejected:** Retrying unrelated model errors or changing eval thresholds, because those would hide non-transient failures.

@@ -287,6 +287,30 @@ func TestLimitDuration90s(t *testing.T) {
 	}
 }
 
+func TestTransientModelErrorUsesDeterministicFallback(t *testing.T) {
+	tools := sampleTools()
+	model := &fakeModel{
+		proposeFn: func(context.Context, SchedulePrompt) (ScheduleOutput, Usage, error) {
+			return ScheduleOutput{}, Usage{}, errors.New("model request failed with status 429 (RESOURCE_EXHAUSTED)")
+		},
+	}
+
+	run := sampleRun()
+	outcome, err := New(model).PlanRequest(context.Background(), agenthttp.CandidateRun{
+		Trip:  run.Trip,
+		Group: run.Group,
+	}, tools)
+	if err != nil {
+		t.Fatalf("transient provider error should use fallback, got %v", err)
+	}
+	if len(outcome.Stops) == 0 {
+		t.Fatal("expected deterministic fallback stops")
+	}
+	if model.proposeCalls != 1 || model.repairCalls != 0 {
+		t.Fatalf("unexpected model calls: propose=%d repair=%d", model.proposeCalls, model.repairCalls)
+	}
+}
+
 func TestModelOutputSchemaRejectedBeforeValidator(t *testing.T) {
 	tools := sampleTools()
 	validatorCalled := false
