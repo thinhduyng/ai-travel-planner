@@ -559,3 +559,19 @@
 - **Kept:** the root cause that the UI generated `/groups/{group_id}/drafts/{draft_id}` while the router only matched `/drafts/{draft_id}`; added the group-scoped route and preserved the legacy route.
 - **Changed:** extracted route matching into a testable module, passed the optional group context through `AppRoutes`, and added route regression tests.
 - **Rejected:** backend/API changes and draft-loading changes; the request never reached `DraftScreen` before this fix.
+
+## 2026-12-21: refresh Criterion 2 audit status (PA#5)
+
+- **Tool:** token-orchestrator
+- **Asked for:** Update `pa5-audit-report.html` to show which Criterion 2 parts are implemented and list the remaining completion tasks.
+- **Kept:** Current `main` source evidence for the ten product parts, including the Phase 2 frontend screens and local collaborative editing behavior.
+- **Changed:** Replaced stale Criterion 2 claims that frontend UI was absent with per-part local status, deployment evidence requirements, the manual-mode trip-context gap, and the companion-score decision.
+- **Rejected:** Claiming Criterion 2 is fully marked complete before public smoke tests and deployment evidence exist.
+
+## 2026-12-21: complete Criterion 2 manual mode and companion scoring (PA#5)
+
+- **Tool:** token-orchestrator
+- **Asked for:** Implement manual-draft trip context, a manual-mode regression test, and the companion-score requirement on a feature branch.
+- **Kept:** Existing draft-before-save flow, backend validation, opaque companion aliases, and deterministic scoring as an availability fallback.
+- **Changed:** Manual drafts now retain selected dates, hours, and starting place. Candidate confirmation uses the tested planning-mode decision, and Gemini scoring receives only two interest arrays when configured. Updated PA5 status and Criterion 2 audit tasks.
+- **Rejected:** Claiming public deployment completion or a Product Owner cut without deployment evidence or a cited decision.

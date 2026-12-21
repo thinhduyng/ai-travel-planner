@@ -51,6 +51,10 @@ gcloud run services update-traffic ai-travel-planner \
 
 ## Product scope and status
 
+## Product-owner cuts
+
+No Product Owner decision cutting the AI companion score is recorded in this repository. The companion score remains an in-scope requirement. The deployment uses the Gemini-backed scorer when `LLM_API_KEY` is configured and keeps the deterministic interest-overlap score as an availability fallback.
+
 Implemented and tested in the current source:
 
 - local PA5 Criteria 2–3 slices: manual planning-mode preservation, place activity UI wiring, deployment build identity support, and structured privacy-safe agent lifecycle telemetry;
@@ -61,12 +65,12 @@ Implemented and tested in the current source:
 - opaque run-linked problem reports and admin report listing;
 - moment and business promotion posts with admin approval;
 - post likes/comments;
-- explicit opt-in companion discovery with opaque aliases.
+- explicit opt-in companion discovery with opaque aliases, Gemini-backed interest scoring, and deterministic fallback;
+- manual planning mode preserving the selected trip dates, hours, and starting place before the draft opens.
 
 Not implemented or not verified:
 
-- frontend screens for the remaining PA5 backend slices (reports, posts, companions, and related workflows);
-- block/report companion workflows and model-based matching;
+- public deployment verification of the ten Criterion 2 flows;
 - persistent/query API for agent telemetry beyond structured logs;
 - production verification of draft-save/validator telemetry; local `draft_validation` and `draft_saved` events now use the shared telemetry package;
 - production dashboard, SLO, alert firing, and ten-request manual-versus-agent measurement;
