@@ -136,6 +136,9 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 	if err = json.Unmarshal(w.Body.Bytes(), &d); err != nil {
 		t.Fatal(err)
 	}
+	if len(d.RunID) != 32 || w.Header().Get("X-Run-ID") != d.RunID {
+		t.Fatalf("draft run ID = %q, header = %q, want one opaque 32-character ID", d.RunID, w.Header().Get("X-Run-ID"))
+	}
 	path := "/v1/drafts/" + d.ID
 	planPath := "/v1/groups/g/plans/" + d.ID
 	check(request("GET", path, "", bob), 403)

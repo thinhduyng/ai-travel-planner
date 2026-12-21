@@ -90,7 +90,14 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		handleError(w, r, err, nil)
 		return
 	}
-	d, err := h.store.Create(r.Context(), hex.EncodeToString(b[:]), r.PathValue("group_id"), authhttp.Actor(r.Context()), in.Candidates)
+	runID, err := telemetry.NewRunID()
+	if err != nil {
+		handleError(w, r, err, nil)
+		return
+	}
+	w.Header().Set("X-Run-ID", runID)
+	ctx := telemetry.WithRunID(r.Context(), runID)
+	d, err := h.store.Create(ctx, hex.EncodeToString(b[:]), r.PathValue("group_id"), authhttp.Actor(r.Context()), in.Candidates)
 	if err != nil {
 		handleError(w, r, err, nil)
 		return

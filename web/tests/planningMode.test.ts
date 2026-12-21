@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { candidateConfirmationAction } from '../src/planningMode.ts';
 
-test('manual mode enters the editor after candidate confirmation', () => {
+test('manual mode enters the editor and never selects the AI scheduler', () => {
   assert.equal(candidateConfirmationAction('manual', true), 'edit');
+  assert.notEqual(candidateConfirmationAction('manual', true), 'schedule');
 });
 
 test('AI mode schedules after candidate confirmation with a valid trip', () => {

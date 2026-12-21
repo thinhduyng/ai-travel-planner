@@ -161,6 +161,36 @@ func (g *GeminiClient) advanceKey(usedIdx uint64) {
 // ModelName returns the configured Gemini model identifier.
 func (g *GeminiClient) ModelName() string { return g.model }
 
+// Score computes a compatibility score from two interest lists. The payload
+// contains no account identifiers or contact information.
+func (g *GeminiClient) Score(ctx context.Context, mine, theirs []string) (int, string, error) {
+	var out struct {
+		Score  int    `json:"score"`
+		Reason string `json:"reason"`
+	}
+	_, err := g.callJSON(
+		ctx,
+		"You score travel compatibility from two lists of interests. Return a strict JSON object with score from 0 to 100 and a short reason. Use only the interests provided.",
+		map[string]any{"first_interests": mine, "second_interests": theirs},
+		map[string]any{
+			"type": "OBJECT",
+			"properties": map[string]any{
+				"score":  map[string]any{"type": "INTEGER"},
+				"reason": map[string]any{"type": "STRING"},
+			},
+			"required": []string{"score", "reason"},
+		},
+		&out,
+	)
+	if err != nil {
+		return 0, "", err
+	}
+	if out.Score < 0 || out.Score > 100 || strings.TrimSpace(out.Reason) == "" {
+		return 0, "", errors.New("invalid companion score")
+	}
+	return out.Score, strings.TrimSpace(out.Reason), nil
+}
+
 // ScoreCandidates asks Gemini to score eligible catalog places against participant interests.
 func (g *GeminiClient) ScoreCandidates(ctx context.Context, prompt CandidatePrompt) (CandidateOutput, Usage, error) {
 	system := "You are a Ho Chi Minh City travel planner. Score the provided catalog places from 0 to 10 against participant interests and trip hours. Use ONLY place_id values from the input. Return 8 to 12 distinct places as strict JSON."

@@ -75,7 +75,6 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 	opts.PlaceActivity = placeactivity.NewHandler(placeactivity.NewStore(db), catalog)
 	opts.ProblemReports = problemreports.NewHandler(problemreports.NewStore(db))
 	opts.Posts = posts.NewHandler(posts.NewStore(db))
-	opts.Companions = companions.NewHandler(companions.NewStore(db))
 	var runner agenthttp.Runner
 	geminiClient, err := agentrunner.GeminiFromEnv()
 	if err != nil {
@@ -84,6 +83,9 @@ func backend(ctx context.Context, dsn, origin string, catalog *places.Catalog, m
 	}
 	if geminiClient != nil {
 		runner = agentrunner.New(geminiClient)
+		opts.Companions = companions.NewHandler(companions.NewStore(db, geminiClient))
+	} else {
+		opts.Companions = companions.NewHandler(companions.NewStore(db))
 	}
 	opts.Agent = agenthttp.NewHandler(
 		groupStore, draftStore, profileStore, catalog, matrix, validator, validator.Weather,

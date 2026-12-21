@@ -4,6 +4,7 @@ export interface StoredPlanningSession {
   sessionId: string;
   startedAt: number;
   mode: 'agent' | 'manual';
+  requestId: string;
   editsBeforeSave: number;
   violationsBlocked: number;
 }
@@ -49,11 +50,13 @@ export function startPlanningSession(
   draftId: string,
   mode: 'agent' | 'manual',
   runId?: string,
+  requestId = draftId,
 ): StoredPlanningSession {
   const session: StoredPlanningSession = {
     sessionId: randomSessionId(),
     startedAt: Date.now(),
     mode,
+    requestId,
     editsBeforeSave: 0,
     violationsBlocked: 0,
   };
@@ -63,6 +66,7 @@ export function startPlanningSession(
     session_id: session.sessionId,
     run_id: runId || undefined,
     mode,
+    request_id: session.requestId,
   }).catch(() => {});
   return session;
 }
@@ -89,12 +93,14 @@ export function finishPlanningSession(
   draftId: string,
   fallbackMode: 'agent' | 'manual',
   runId?: string,
+  requestId = draftId,
 ): void {
   const existing = loadSession(draftId);
   const session: StoredPlanningSession = existing ?? {
     sessionId: randomSessionId(),
     startedAt: Date.now(),
     mode: fallbackMode,
+    requestId,
     editsBeforeSave: 0,
     violationsBlocked: 0,
   };
@@ -109,6 +115,7 @@ export function finishPlanningSession(
     session_id: session.sessionId,
     run_id: runId || undefined,
     mode: session.mode,
+    request_id: session.requestId || requestId,
     duration_ms: durationMs,
     edits_before_save: session.editsBeforeSave,
     violations_blocked: session.violationsBlocked,

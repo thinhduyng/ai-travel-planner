@@ -139,7 +139,7 @@ export function TripSetupScreen({ groupId }: { groupId: string }) {
           ? await generateAgentCandidates(groupId, trip)
           : await createManualDraft(groupId, manualIds);
       saveDraftMode(draft.id, mode);
-      if (mode === 'ai') saveDraftTrip(draft.id, trip);
+      saveDraftTrip(draft.id, trip);
       startPlanningSession(draft.id, mode === 'ai' ? 'agent' : 'manual', draft.run_id);
       navigate(`/drafts/${encodeURIComponent(draft.id)}`);
     } catch (err) {
