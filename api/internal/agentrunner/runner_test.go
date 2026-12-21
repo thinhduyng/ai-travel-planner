@@ -311,6 +311,26 @@ func TestTransientModelErrorUsesDeterministicFallback(t *testing.T) {
 	}
 }
 
+func TestCheckTripRulesChecksTravelBetweenStops(t *testing.T) {
+	day := time.Date(2026, 12, 20, 0, 0, 0, 0, vietnamLoc)
+	stops := []agenthttp.Stop{
+		{PlaceID: "p005", Start: day.Add(10*time.Hour + 10*time.Minute), End: day.Add(11*time.Hour + 20*time.Minute)},
+		{PlaceID: "p081", Start: day.Add(11*time.Hour + 33*time.Minute), End: day.Add(12*time.Hour + 33*time.Minute)},
+	}
+	violations := checkTripRules(stops, agenthttp.TripRequest{
+		Dates:        []string{"2026-12-20"},
+		DailyStart:   "10:00",
+		DailyEnd:     "19:00",
+		StartPlaceID: "p079",
+	}, map[[2]string]int{
+		{"p079", "p005"}: 10,
+		{"p005", "p081"}: 14,
+	})
+	if len(violations) != 1 || !strings.Contains(violations[0], "travel_time") {
+		t.Fatalf("violations = %v, want one inter-stop travel violation", violations)
+	}
+}
+
 func TestModelOutputSchemaRejectedBeforeValidator(t *testing.T) {
 	tools := sampleTools()
 	validatorCalled := false

@@ -591,3 +591,11 @@
 - **Kept:** Existing Gemini retry and fallback-key behavior, trusted tool data, and the deterministic schedule fallback.
 - **Changed:** Schedule generation now uses the deterministic fallback when Gemini returns a transient 429 or 503 after trusted inputs are collected. Added a regression test for `RESOURCE_EXHAUSTED` and verified the full Go test suite.
 - **Rejected:** Retrying unrelated model errors or changing eval thresholds, because those would hide non-transient failures.
+
+## 2026-12-22: validate travel between consecutive stops (CI eval)
+
+- **Tool:** Codex
+- **Asked for:** Investigate the CI eval failure where d08 had a 13-minute gap for a 14-minute directed travel leg.
+- **Kept:** The existing directed travel data and the published eval contract.
+- **Changed:** Runner-side trip-rule checks now validate travel time between consecutive stops, with a regression test matching the d08 failure. The full Go test suite passes.
+- **Rejected:** Changing the eval threshold or treating the travel violation as advisory, because it is a plan-validity rule.

@@ -1205,6 +1205,24 @@ func checkTripRules(stops []agenthttp.Stop, trip agenthttp.TripRequest, travel m
 				}
 			}
 		}
+		for i := 1; i < len(indices); i++ {
+			prevIdx := indices[i-1]
+			currentIdx := indices[i]
+			prev := stops[prevIdx]
+			current := stops[currentIdx]
+			if prev.PlaceID == current.PlaceID {
+				continue
+			}
+			mins, ok := travel[[2]string{prev.PlaceID, current.PlaceID}]
+			if !ok {
+				violations = append(violations, fmt.Sprintf("travel_time: stop %d (%s) has unknown travel time from stop %d (%s)", currentIdx, current.PlaceID, prevIdx, prev.PlaceID))
+				continue
+			}
+			gap := int(current.Start.Sub(prev.End).Minutes())
+			if gap < mins {
+				violations = append(violations, fmt.Sprintf("travel_time: stop %d (%s) starts %dm after stop %d (%s) but travel takes %dm", currentIdx, current.PlaceID, gap, prevIdx, prev.PlaceID, mins))
+			}
+		}
 	}
 	return violations
 }
