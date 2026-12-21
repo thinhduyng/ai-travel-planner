@@ -305,10 +305,13 @@ export function SavedPlanScreen({
         else if (p && p.ticket_price_vnd === 0) metaParts.push(t.freeLabel);
         if (p?.indoor_outdoor === 'outdoor') metaParts.push(t.outdoorSpace);
 
+        const reportHref = `/reports?place_id=${encodeURIComponent(stop.place_id)}${
+          plan?.run_id ? `&run_id=${encodeURIComponent(plan.run_id)}` : ''
+        }`;
+
         return (
-          <Link
+          <div
             key={`${stop.place_id}-${idx}`}
-            to={`/places/${encodeURIComponent(stop.place_id)}`}
             className="list-row"
             style={{ alignItems: 'flex-start', gap: 12 }}
           >
@@ -319,13 +322,22 @@ export function SavedPlanScreen({
                 {extractHHMM(stop.end)}
               </span>
             </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
+            <Link
+              to={`/places/${encodeURIComponent(stop.place_id)}`}
+              style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}
+            >
               <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{name}</span>
               <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
                 {metaParts.filter(Boolean).join(' · ')}
               </span>
-            </span>
-          </Link>
+            </Link>
+            <Link
+              to={reportHref}
+              style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap', marginTop: 2 }}
+            >
+              {locale === 'vi' ? 'Báo lỗi' : 'Report'}
+            </Link>
+          </div>
         );
       })}
     </section>
