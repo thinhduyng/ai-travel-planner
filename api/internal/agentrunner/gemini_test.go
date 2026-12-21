@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -78,6 +79,32 @@ func TestGeminiClientScoreAndScheduleOffline(t *testing.T) {
 	}
 	if usage.PromptTokens != 210 || usage.CandidatesTokens != 45 {
 		t.Fatalf("unexpected usage: %+v", usage)
+	}
+}
+
+func TestGeminiClientCompanionScoreUsesOnlyInterests(t *testing.T) {
+	const fakeKey = "companion-test-key"
+	var requestBody []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestBody, _ = io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{\"score\":87,\"reason\":\"Both enjoy museums and coffee\"}"}]}}]}`))
+	}))
+	defer srv.Close()
+
+	client, err := NewGeminiClient(GeminiConfig{APIKey: fakeKey, BaseURL: srv.URL, Client: srv.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	score, reason, err := client.Score(context.Background(), []string{"museum", "coffee"}, []string{"coffee", "parks"})
+	if err != nil {
+		t.Fatalf("Score: %v", err)
+	}
+	if score != 87 || reason == "" {
+		t.Fatalf("score=%d reason=%q", score, reason)
+	}
+	if strings.Contains(string(requestBody), "account_id") || strings.Contains(string(requestBody), "email") || strings.Contains(string(requestBody), "companion-") {
+		t.Fatalf("companion scorer payload contains identity data: %s", requestBody)
 	}
 }
 

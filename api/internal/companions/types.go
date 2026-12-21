@@ -24,6 +24,12 @@ type Report struct {
 	Reason      string `json:"reason"`
 }
 
+// MatchScorer computes a compatibility score from interests only. It must not
+// receive account IDs, aliases, names, emails, or any other identity data.
+type MatchScorer interface {
+	Score(context.Context, []string, []string) (int, string, error)
+}
+
 // Store persists companion preferences, blocks, reports, and suggestions.
 type Store interface {
 	GetOptIn(context.Context, string) (bool, error)

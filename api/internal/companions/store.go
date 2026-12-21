@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -18,10 +19,19 @@ type DB interface {
 }
 
 // StoreDB persists companion data in PostgreSQL.
-type StoreDB struct{ db DB }
+type StoreDB struct {
+	db     DB
+	scorer MatchScorer
+}
 
 // NewStore creates a PostgreSQL companion store.
-func NewStore(db DB) *StoreDB { return &StoreDB{db: db} }
+func NewStore(db DB, scorers ...MatchScorer) *StoreDB {
+	var scorer MatchScorer
+	if len(scorers) > 0 {
+		scorer = scorers[0]
+	}
+	return &StoreDB{db: db, scorer: scorer}
+}
 
 func companionAlias() (string, error) {
 	var raw [8]byte
@@ -100,7 +110,9 @@ func (s *StoreDB) List(ctx context.Context, actor string) ([]Candidate, error) {
 			  ON lower(mine.value) = lower(theirs.value)
 		), 0)::int AS shared_interests,
 		       jsonb_array_length(COALESCE(me.interests, '[]'::jsonb))::int AS my_count,
-		       jsonb_array_length(COALESCE(peer_profile.interests, '[]'::jsonb))::int AS peer_count
+		       jsonb_array_length(COALESCE(peer_profile.interests, '[]'::jsonb))::int AS peer_count,
+		       COALESCE(me.interests, '[]'::jsonb)::text AS my_interests,
+		       COALESCE(peer_profile.interests, '[]'::jsonb)::text AS peer_interests
 		FROM companion_preferences peer
 		LEFT JOIN account_profiles peer_profile ON peer_profile.account_id = peer.account_id
 		JOIN companion_preferences requester ON requester.account_id = $1 AND requester.opted_in
@@ -123,11 +135,27 @@ func (s *StoreDB) List(ctx context.Context, actor string) ([]Candidate, error) {
 			candidate Candidate
 			myCount   int
 			peerCount int
+			myRaw     string
+			peerRaw   string
 		)
-		if err := rows.Scan(&candidate.Alias, &candidate.SharedInterests, &myCount, &peerCount); err != nil {
+		if err := rows.Scan(&candidate.Alias, &candidate.SharedInterests, &myCount, &peerCount, &myRaw, &peerRaw); err != nil {
 			return nil, err
 		}
 		candidate.MatchScore, candidate.MatchReason = computeMatchScore(candidate.SharedInterests, myCount, peerCount)
+		if s.scorer != nil {
+			var mine, theirs []string
+			if err := json.Unmarshal([]byte(myRaw), &mine); err != nil {
+				return nil, errors.New("invalid stored companion interests")
+			}
+			if err := json.Unmarshal([]byte(peerRaw), &theirs); err != nil {
+				return nil, errors.New("invalid stored companion interests")
+			}
+			score, reason, err := s.scorer.Score(ctx, mine, theirs)
+			if err == nil {
+				candidate.MatchScore = score
+				candidate.MatchReason = reason
+			}
+		}
 		result = append(result, candidate)
 	}
 	if err := rows.Err(); err != nil {
