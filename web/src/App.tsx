@@ -3,12 +3,15 @@ import { AppProvider } from './context';
 import { I18nProvider, useI18n } from './i18n';
 import { Link, matchRoute, RouterProvider, useRouter } from './router';
 import { AccountScreen } from './screens/AccountScreen';
+import { CompanionsScreen } from './screens/CompanionsScreen';
 import { DraftScreen } from './screens/DraftScreen';
 import { ExploreScreen } from './screens/ExploreScreen';
+import { FeedScreen } from './screens/FeedScreen';
 import { GroupScreen } from './screens/GroupScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { PlaceDetailScreen } from './screens/PlaceDetailScreen';
+import { ReportsScreen } from './screens/ReportsScreen';
 import { SavedPlanScreen } from './screens/SavedPlanScreen';
 import { TripSetupScreen } from './screens/TripSetupScreen';
 
@@ -22,6 +25,12 @@ function AppRoutes() {
       return <HomeScreen />;
     case 'explore':
       return <ExploreScreen />;
+    case 'feed':
+      return <FeedScreen />;
+    case 'companions':
+      return <CompanionsScreen />;
+    case 'reports':
+      return <ReportsScreen />;
     case 'place_detail':
       return <PlaceDetailScreen placeId={matched.placeId} />;
     case 'account':
