@@ -287,6 +287,50 @@ func TestLimitDuration90s(t *testing.T) {
 	}
 }
 
+func TestTransientModelErrorUsesDeterministicFallback(t *testing.T) {
+	tools := sampleTools()
+	model := &fakeModel{
+		proposeFn: func(context.Context, SchedulePrompt) (ScheduleOutput, Usage, error) {
+			return ScheduleOutput{}, Usage{}, errors.New("model request failed with status 429 (RESOURCE_EXHAUSTED)")
+		},
+	}
+
+	run := sampleRun()
+	outcome, err := New(model).PlanRequest(context.Background(), agenthttp.CandidateRun{
+		Trip:  run.Trip,
+		Group: run.Group,
+	}, tools)
+	if err != nil {
+		t.Fatalf("transient provider error should use fallback, got %v", err)
+	}
+	if len(outcome.Stops) == 0 {
+		t.Fatal("expected deterministic fallback stops")
+	}
+	if model.proposeCalls != 1 || model.repairCalls != 0 {
+		t.Fatalf("unexpected model calls: propose=%d repair=%d", model.proposeCalls, model.repairCalls)
+	}
+}
+
+func TestCheckTripRulesChecksTravelBetweenStops(t *testing.T) {
+	day := time.Date(2026, 12, 20, 0, 0, 0, 0, vietnamLoc)
+	stops := []agenthttp.Stop{
+		{PlaceID: "p005", Start: day.Add(10*time.Hour + 10*time.Minute), End: day.Add(11*time.Hour + 20*time.Minute)},
+		{PlaceID: "p081", Start: day.Add(11*time.Hour + 33*time.Minute), End: day.Add(12*time.Hour + 33*time.Minute)},
+	}
+	violations := checkTripRules(stops, agenthttp.TripRequest{
+		Dates:        []string{"2026-12-20"},
+		DailyStart:   "10:00",
+		DailyEnd:     "19:00",
+		StartPlaceID: "p079",
+	}, map[[2]string]int{
+		{"p079", "p005"}: 10,
+		{"p005", "p081"}: 14,
+	})
+	if len(violations) != 1 || !strings.Contains(violations[0], "travel_time") {
+		t.Fatalf("violations = %v, want one inter-stop travel violation", violations)
+	}
+}
+
 func TestModelOutputSchemaRejectedBeforeValidator(t *testing.T) {
 	tools := sampleTools()
 	validatorCalled := false

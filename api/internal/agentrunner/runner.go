@@ -564,6 +564,14 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 			fallback := buildFallbackStops(run.Trip, aliases, inspected, rawMenus, travelMap, rainSummaries, run.Pinned, lowestCap, run.Group.CapVND)
 			return finishOutcome(fallback, bestCost, bestTotal, aliases, budget, meta)
 		}
+		if isTransientModelError(propErr) {
+			// A provider rate limit or temporary outage can happen after all trusted
+			// inputs have been collected. Keep the request usable with the
+			// deterministic fallback instead of recording a missing
+			// plan in the eval output.
+			fallback := buildFallbackStops(run.Trip, aliases, inspected, rawMenus, travelMap, rainSummaries, run.Pinned, lowestCap, run.Group.CapVND)
+			return finishOutcome(fallback, bestCost, bestTotal, aliases, budget, meta)
+		}
 		if !errors.Is(propErr, ErrInvalidModelOutput) {
 			return EvalOutcome{Meta: buildMeta(budget, meta)}, propErr
 		}
@@ -800,6 +808,17 @@ func buildMeta(budget *Budget, meta Meta) Meta {
 
 func isLimitErr(err error) bool {
 	return errors.Is(err, ErrTimeLimit) || errors.Is(err, ErrToolLimit) || errors.Is(err, ErrRepairLimit)
+}
+
+func isTransientModelError(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "status 429") ||
+		strings.Contains(message, "status 503") ||
+		strings.Contains(message, "resource_exhausted") ||
+		strings.Contains(message, "service_unavailable")
 }
 
 func limitErrFor(hit string) error {
@@ -1184,6 +1203,24 @@ func checkTripRules(stops []agenthttp.Stop, trip agenthttp.TripRequest, travel m
 				if gap < mins {
 					violations = append(violations, fmt.Sprintf("start_travel: stop %d starts %dm after %s but travel from %s takes %dm; start at or after %s", firstIdx, gap, trip.DailyStart, trip.StartPlaceID, mins, fromTime.Add(time.Duration(mins)*time.Minute).Format("15:04")))
 				}
+			}
+		}
+		for i := 1; i < len(indices); i++ {
+			prevIdx := indices[i-1]
+			currentIdx := indices[i]
+			prev := stops[prevIdx]
+			current := stops[currentIdx]
+			if prev.PlaceID == current.PlaceID {
+				continue
+			}
+			mins, ok := travel[[2]string{prev.PlaceID, current.PlaceID}]
+			if !ok {
+				violations = append(violations, fmt.Sprintf("travel_time: stop %d (%s) has unknown travel time from stop %d (%s)", currentIdx, current.PlaceID, prevIdx, prev.PlaceID))
+				continue
+			}
+			gap := int(current.Start.Sub(prev.End).Minutes())
+			if gap < mins {
+				violations = append(violations, fmt.Sprintf("travel_time: stop %d (%s) starts %dm after stop %d (%s) but travel takes %dm", currentIdx, current.PlaceID, gap, prevIdx, prev.PlaceID, mins))
 			}
 		}
 	}
