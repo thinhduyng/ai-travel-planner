@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -20,6 +21,8 @@ const (
 	// DefaultGeminiBaseURL is the Google Gemini Developer REST API base URL.
 	DefaultGeminiBaseURL = "https://generativelanguage.googleapis.com/v1beta"
 	maxGeminiBodyBytes   = 2 * 1024 * 1024
+	maxRetryAfterWait    = 20 * time.Second
+	maxConfiguredRetries = 6
 )
 
 // GeminiConfig configures the Google Gemini REST client.
@@ -67,7 +70,11 @@ func NewGeminiClient(cfg GeminiConfig) (*GeminiClient, error) {
 	backoff := cfg.Backoff
 	if backoff == nil {
 		backoff = func(attempt int) time.Duration {
-			return time.Duration(3<<uint(attempt-1)) * time.Second
+			d := time.Duration(3<<uint(attempt-1)) * time.Second
+			if d > maxRetryAfterWait {
+				return maxRetryAfterWait
+			}
+			return d
 		}
 	}
 	return &GeminiClient{
@@ -91,11 +98,19 @@ func GeminiFromEnv() (*GeminiClient, error) {
 	if provider != "" && provider != "gemini" {
 		return nil, fmt.Errorf("unsupported LLM_PROVIDER %q", provider)
 	}
+	maxRetries := 3
+	if raw := strings.TrimSpace(os.Getenv("LLM_MAX_RETRIES")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 || n > maxConfiguredRetries {
+			return nil, fmt.Errorf("invalid LLM_MAX_RETRIES %q (want 0..%d)", raw, maxConfiguredRetries)
+		}
+		maxRetries = n
+	}
 	return NewGeminiClient(GeminiConfig{
 		APIKey:     key,
 		Model:      os.Getenv("LLM_MODEL"),
 		BaseURL:    os.Getenv("LLM_BASE_URL"),
-		MaxRetries: 3,
+		MaxRetries: maxRetries,
 	})
 }
 
@@ -182,13 +197,17 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 	endpoint := fmt.Sprintf("%s/models/%s:generateContent", g.baseURL, url.PathEscape(g.model))
 	var body []byte
 	var statusCode int
+	var retryWait time.Duration
 	for attempt := 0; attempt <= g.maxRetries; attempt++ {
 		if attempt > 0 {
-			backoff := g.backoff(attempt)
+			wait := retryWait
+			if wait <= 0 {
+				wait = g.backoff(attempt)
+			}
 			select {
 			case <-ctx.Done():
 				return Usage{}, ctx.Err()
-			case <-time.After(backoff):
+			case <-time.After(wait):
 			}
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(encoded))
@@ -206,6 +225,7 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 			return Usage{}, errors.New("model transport error")
 		}
 		statusCode = resp.StatusCode
+		retryAfterHeader := resp.Header.Get("Retry-After")
 		body, err = io.ReadAll(io.LimitReader(resp.Body, maxGeminiBodyBytes))
 		_ = resp.Body.Close()
 		if err != nil {
@@ -215,7 +235,11 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 			break
 		}
 		if (statusCode == http.StatusTooManyRequests || statusCode == http.StatusServiceUnavailable) && attempt < g.maxRetries {
+			retryWait = parseRetryAfter(retryAfterHeader, maxRetryAfterWait)
 			continue
+		}
+		if reason := sanitizeGeminiErrorStatus(body); reason != "" {
+			return Usage{}, fmt.Errorf("model request failed with status %d (%s)", statusCode, reason)
 		}
 		return Usage{}, fmt.Errorf("model request failed with status %d", statusCode)
 	}
@@ -294,4 +318,50 @@ func scheduleResponseSchema() map[string]any {
 		},
 		"required": []string{"stops"},
 	}
+}
+
+func parseRetryAfter(header string, maxWait time.Duration) time.Duration {
+	raw := strings.TrimSpace(header)
+	if raw == "" {
+		return 0
+	}
+	var wait time.Duration
+	if secs, err := strconv.Atoi(raw); err == nil {
+		if secs <= 0 {
+			return 0
+		}
+		wait = time.Duration(secs) * time.Second
+	} else if t, err := http.ParseTime(raw); err == nil {
+		wait = time.Until(t)
+		if wait <= 0 {
+			return 0
+		}
+	} else {
+		return 0
+	}
+	if maxWait > 0 && wait > maxWait {
+		return maxWait
+	}
+	return wait
+}
+
+func sanitizeGeminiErrorStatus(body []byte) string {
+	var env struct {
+		Error struct {
+			Status string `json:"status"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		return ""
+	}
+	status := strings.TrimSpace(env.Error.Status)
+	if status == "" || len(status) > 64 {
+		return ""
+	}
+	for _, r := range status {
+		if (r < 'A' || r > 'Z') && r != '_' {
+			return ""
+		}
+	}
+	return status
 }
