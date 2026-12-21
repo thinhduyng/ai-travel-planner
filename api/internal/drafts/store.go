@@ -67,6 +67,7 @@ type Draft struct {
 	Removed    []string              `json:"removed"`
 	Stops      []planvalidation.Stop `json:"stops"`
 	Result     planvalidation.Result `json:"result"`
+	RunID      string                `json:"run_id,omitempty"`
 }
 
 // Plan is a published group plan.
@@ -77,6 +78,7 @@ type Plan struct {
 	Version int64                 `json:"version"`
 	Stops   []planvalidation.Stop `json:"stops"`
 	Result  planvalidation.Result `json:"result"`
+	RunID   string                `json:"run_id,omitempty"`
 }
 
 // Migrate applies only the drafts schema under an advisory lock.
@@ -111,9 +113,9 @@ func (s *Store) Create(ctx context.Context, id, groupID, actor string, candidate
 	if candidates == nil {
 		candidates = []string{}
 	}
-	d := Draft{ID: id, GroupID: groupID, OwnerID: actor, State: "candidates_pending", Version: 1, Candidates: candidates, Pinned: []string{}, Removed: []string{}, Stops: []planvalidation.Stop{}}
+	d := Draft{ID: id, GroupID: groupID, OwnerID: actor, State: "candidates_pending", Version: 1, Candidates: candidates, Pinned: []string{}, Removed: []string{}, Stops: []planvalidation.Stop{}, RunID: telemetry.RunID(ctx, "")}
 	var exists bool
-	err := s.db.QueryRowContext(ctx, `INSERT INTO drafts (id,group_id,owner_id,state,version,candidates,pinned,removed,stops) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9 WHERE EXISTS (SELECT 1 FROM group_members WHERE group_id=$2 AND member_id=$3) ON CONFLICT DO NOTHING RETURNING true`, id, groupID, actor, d.State, d.Version, encode(d.Candidates), encode(d.Pinned), encode(d.Removed), encode(d.Stops)).Scan(&exists)
+	err := s.db.QueryRowContext(ctx, `INSERT INTO drafts (id,group_id,owner_id,state,version,candidates,pinned,removed,stops,run_id) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 WHERE EXISTS (SELECT 1 FROM group_members WHERE group_id=$2 AND member_id=$3) ON CONFLICT DO NOTHING RETURNING true`, id, groupID, actor, d.State, d.Version, encode(d.Candidates), encode(d.Pinned), encode(d.Removed), encode(d.Stops), d.RunID).Scan(&exists)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Draft{}, ErrForbidden
 	}
@@ -125,7 +127,7 @@ type rowScanner interface{ Scan(...any) error }
 func scanDraft(r rowScanner) (Draft, error) {
 	var d Draft
 	var c, p, rm, st, result []byte
-	err := r.Scan(&d.ID, &d.GroupID, &d.OwnerID, &d.State, &d.Version, &c, &p, &rm, &st, &result)
+	err := r.Scan(&d.ID, &d.GroupID, &d.OwnerID, &d.State, &d.Version, &c, &p, &rm, &st, &result, &d.RunID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return d, ErrNotFound
 	}
@@ -143,7 +145,8 @@ func scanDraft(r rowScanner) (Draft, error) {
 	return d, nil
 }
 
-const draftColumns = `id,group_id,owner_id,state,version,candidates,pinned,removed,stops,result`
+const draftColumns = `id,group_id,owner_id,state,version,candidates,pinned,removed,stops,result,run_id`
+const planColumns = `id,draft_id,group_id,version,stops,result,run_id`
 
 // Get retrieves a private draft for its owner.
 func (s *Store) Get(ctx context.Context, id, actor string) (Draft, error) {
@@ -277,7 +280,10 @@ func (s *Store) Update(ctx context.Context, id, actor string, version int64, sto
 	d.Result = s.validator.Validate(ctx, g, stops, d.Pinned, d.Removed)
 	d.State = "review"
 	d.Version++
-	_, err = tx.ExecContext(ctx, `UPDATE drafts SET stops=$2,state=$3,version=$4,result=$5 WHERE id=$1`, id, stopsJSON, d.State, d.Version, encode(d.Result))
+	if runID := telemetry.RunID(ctx, ""); runID != "" {
+		d.RunID = runID
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE drafts SET stops=$2,state=$3,version=$4,result=$5,run_id=$6 WHERE id=$1`, id, stopsJSON, d.State, d.Version, encode(d.Result), d.RunID)
 	if err != nil {
 		return Draft{}, err
 	}
@@ -327,7 +333,7 @@ func (s *Store) save(ctx context.Context, id, actor string, version int64) (Plan
 		return Plan{}, planvalidation.Result{}, ErrConflict
 	}
 	if d.State == "saved" {
-		p, err := scanPlan(tx.QueryRowContext(ctx, `SELECT id,draft_id,group_id,version,stops,result FROM draft_plans WHERE draft_id=$1`, id))
+		p, err := scanPlan(tx.QueryRowContext(ctx, `SELECT `+planColumns+` FROM draft_plans WHERE draft_id=$1`, id))
 		return p, p.Result, err
 	}
 	if d.State != "review" {
@@ -336,14 +342,17 @@ func (s *Store) save(ctx context.Context, id, actor string, version int64) (Plan
 	if s.validator == nil {
 		return Plan{}, planvalidation.Result{}, ErrInvalid
 	}
+	if d.RunID != "" {
+		runID = d.RunID
+	}
 	result := s.validator.Validate(ctx, g, d.Stops, d.Pinned, d.Removed)
 	if len(result.Violations) > 0 {
 		record("draft_validation", "save", "blocked", result)
 		return Plan{}, result, ErrValidation
 	}
 	record("draft_validation", "save", "passed", result)
-	p := Plan{ID: id, DraftID: id, GroupID: d.GroupID, Version: version, Stops: d.Stops, Result: result}
-	_, err = tx.ExecContext(ctx, `INSERT INTO draft_plans (id,draft_id,group_id,version,stops,result) VALUES ($1,$2,$3,$4,$5,$6)`, p.ID, p.DraftID, p.GroupID, p.Version, encode(p.Stops), encode(p.Result))
+	p := Plan{ID: id, DraftID: id, GroupID: d.GroupID, Version: version, Stops: d.Stops, Result: result, RunID: runID}
+	_, err = tx.ExecContext(ctx, `INSERT INTO draft_plans (id,draft_id,group_id,version,stops,result,run_id) VALUES ($1,$2,$3,$4,$5,$6,$7)`, p.ID, p.DraftID, p.GroupID, p.Version, encode(p.Stops), encode(p.Result), p.RunID)
 	if err != nil {
 		return Plan{}, result, err
 	}
@@ -360,7 +369,7 @@ func (s *Store) save(ctx context.Context, id, actor string, version int64) (Plan
 func scanPlan(r rowScanner) (Plan, error) {
 	var p Plan
 	var st, re []byte
-	err := r.Scan(&p.ID, &p.DraftID, &p.GroupID, &p.Version, &st, &re)
+	err := r.Scan(&p.ID, &p.DraftID, &p.GroupID, &p.Version, &st, &re, &p.RunID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -376,7 +385,7 @@ func scanPlan(r rowScanner) (Plan, error) {
 
 // GetPlan retrieves a published plan for a group member.
 func (s *Store) GetPlan(ctx context.Context, groupID, planID, actor string) (Plan, error) {
-	p, err := scanPlan(s.db.QueryRowContext(ctx, `SELECT id,draft_id,group_id,version,stops,result FROM draft_plans WHERE id=$1 AND group_id=$2`, planID, groupID))
+	p, err := scanPlan(s.db.QueryRowContext(ctx, `SELECT `+planColumns+` FROM draft_plans WHERE id=$1 AND group_id=$2`, planID, groupID))
 	if err != nil {
 		return p, err
 	}
@@ -433,7 +442,7 @@ func (s *Store) updatePlan(ctx context.Context, groupID, planID, actor string, v
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	plan, err := scanPlan(tx.QueryRowContext(ctx, `SELECT id,draft_id,group_id,version,stops,result FROM draft_plans WHERE id=$1 AND group_id=$2 FOR UPDATE`, planID, groupID))
+	plan, err := scanPlan(tx.QueryRowContext(ctx, `SELECT `+planColumns+` FROM draft_plans WHERE id=$1 AND group_id=$2 FOR UPDATE`, planID, groupID))
 	if err != nil {
 		return Plan{}, planvalidation.Result{}, err
 	}
@@ -513,7 +522,7 @@ func (s *Store) ListPlans(ctx context.Context, groupID, actor string) ([]Plan, e
 	if err := s.checkGroupMember(ctx, groupID, actor); err != nil {
 		return nil, err
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT id,draft_id,group_id,version,stops,result FROM draft_plans WHERE group_id=$1 ORDER BY id DESC`, groupID)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+planColumns+` FROM draft_plans WHERE group_id=$1 ORDER BY id DESC`, groupID)
 	if err != nil {
 		return nil, err
 	}

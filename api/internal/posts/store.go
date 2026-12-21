@@ -60,8 +60,36 @@ func (s *StoreDB) Approve(ctx context.Context, id string) error {
 	return err
 }
 
-func (s *StoreDB) Feed(ctx context.Context) ([]Post, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, actor_id, kind, text_body, status FROM posts WHERE status = 'approved' ORDER BY created_at, id`)
+func (s *StoreDB) Feed(ctx context.Context, actor string) ([]Post, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT p.id, p.actor_id, p.kind, p.text_body, p.status,
+		       (SELECT count(*) FROM post_likes l WHERE l.post_id = p.id)::int AS like_count,
+		       (SELECT count(*) FROM post_comments c WHERE c.post_id = p.id)::int AS comment_count,
+		       EXISTS (SELECT 1 FROM post_likes l WHERE l.post_id = p.id AND l.actor_id = $1) AS liked_by_me
+		FROM posts p
+		WHERE p.status = 'approved'
+		ORDER BY p.created_at DESC, p.id DESC`, actor)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	result := []Post{}
+	for rows.Next() {
+		var post Post
+		if err := rows.Scan(&post.ID, &post.ActorID, &post.Kind, &post.Text, &post.Status, &post.LikeCount, &post.CommentCount, &post.LikedByMe); err != nil {
+			return nil, err
+		}
+		result = append(result, post)
+	}
+	return result, rows.Err()
+}
+
+func (s *StoreDB) ListPending(ctx context.Context) ([]Post, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id, actor_id, kind, text_body, status
+		FROM posts
+		WHERE kind = 'promotion' AND status = 'pending'
+		ORDER BY created_at, id`)
 	if err != nil {
 		return nil, err
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/groups"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/telemetry"
 )
 
 const requestLimit = 16 * 1024
@@ -46,7 +47,7 @@ func (h *Handler) startTelemetry(ctx context.Context, w http.ResponseWriter, ope
 		return nil, nil, err
 	}
 	w.Header().Set("X-Run-ID", id)
-	ctx = withRunID(ctx, id)
+	ctx = telemetry.WithRunID(withRunID(ctx, id), id)
 	run := &telemetryRun{
 		sink:  h.telemetry,
 		event: TelemetryEvent{Event: "agent_run_finished", RunID: id, Operation: operation, Status: "failure"},
@@ -61,22 +62,41 @@ func (r *telemetryRun) finish(ctx context.Context, meta RunMeta, err error) {
 	if r == nil || r.sink == nil {
 		return
 	}
-	for _, tool := range meta.ToolNames {
-		r.sink.Record(ctx, TelemetryEvent{
-			Event:     "agent_tool_call",
-			RunID:     r.event.RunID,
-			Operation: tool,
-			Status:    "completed",
-		})
+	if len(meta.ToolSteps) > 0 {
+		for _, step := range meta.ToolSteps {
+			valid := step.StructureValid
+			r.sink.Record(ctx, TelemetryEvent{
+				Event:          "agent_tool_call",
+				RunID:          r.event.RunID,
+				Operation:      step.Name,
+				Status:         "completed",
+				Duration:       step.Duration,
+				StructureValid: &valid,
+			})
+		}
+	} else {
+		for _, tool := range meta.ToolNames {
+			valid := true
+			r.sink.Record(ctx, TelemetryEvent{
+				Event:          "agent_tool_call",
+				RunID:          r.event.RunID,
+				Operation:      tool,
+				Status:         "completed",
+				StructureValid: &valid,
+			})
+		}
 	}
+	costUSD := estimateCostUSD(meta.PromptTokens, meta.OutputTokens)
 	if meta.PromptTokens > 0 || meta.OutputTokens > 0 {
 		r.sink.Record(ctx, TelemetryEvent{
 			Event:        "agent_model_call",
 			RunID:        r.event.RunID,
 			Operation:    r.event.Operation,
 			Status:       "completed",
+			Model:        meta.Model,
 			PromptTokens: meta.PromptTokens,
 			OutputTokens: meta.OutputTokens,
+			CostUSD:      costUSD,
 		})
 	}
 	if meta.RepairRounds > 0 {
@@ -88,12 +108,17 @@ func (r *telemetryRun) finish(ctx context.Context, meta RunMeta, err error) {
 			RepairRounds: meta.RepairRounds,
 		})
 	}
+	r.event.Model = meta.Model
 	r.event.Duration = meta.Elapsed
 	r.event.ToolCalls = meta.ToolCalls
+	if r.event.ToolCalls == 0 && len(meta.ToolSteps) > 0 {
+		r.event.ToolCalls = len(meta.ToolSteps)
+	}
 	r.event.RepairRounds = meta.RepairRounds
 	r.event.LimitHit = meta.LimitHit
 	r.event.PromptTokens = meta.PromptTokens
 	r.event.OutputTokens = meta.OutputTokens
+	r.event.CostUSD = costUSD
 	if err == nil {
 		r.event.Status = "success"
 	} else {
@@ -214,6 +239,9 @@ func (h *Handler) Candidates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	outcome, meta, err := h.runCandidates(runCtx, CandidateRun{Trip: input.Trip, Group: groupContext}, tools)
+	if len(meta.ToolSteps) == 0 {
+		meta.ToolSteps = tools.Steps()
+	}
 	telemetry.finish(runCtx, meta, err)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "agent candidate generation failed", "error", err)
@@ -230,7 +258,7 @@ func (h *Handler) Candidates(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusInternalServerError, "internal_error", "Internal error")
 		return
 	}
-	draft, err := h.drafts.Create(r.Context(), id, groupID, actor, outcome.Candidates)
+	draft, err := h.drafts.Create(runCtx, id, groupID, actor, outcome.Candidates)
 	if err != nil {
 		h.writeDraftError(w, err)
 		return
@@ -306,6 +334,9 @@ func (h *Handler) GenerateSchedule(w http.ResponseWriter, r *http.Request) {
 		Pinned:     append([]string(nil), draft.Pinned...),
 		Removed:    append([]string(nil), draft.Removed...),
 	}, tools)
+	if len(meta.ToolSteps) == 0 {
+		meta.ToolSteps = tools.Steps()
+	}
 	telemetry.finish(runCtx, meta, err)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "agent schedule generation failed", "error", err)
@@ -317,7 +348,7 @@ func (h *Handler) GenerateSchedule(w http.ResponseWriter, r *http.Request) {
 		agentError(w, http.StatusBadGateway, "agent_error", "Agent returned an invalid schedule")
 		return
 	}
-	updated, err := h.drafts.Update(r.Context(), draftID, actor, input.Version, stops)
+	updated, err := h.drafts.Update(runCtx, draftID, actor, input.Version, stops)
 	if err != nil {
 		h.writeDraftError(w, err)
 		return

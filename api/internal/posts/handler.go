@@ -26,6 +26,7 @@ func (h *Handler) Register(mux *http.ServeMux, auth *authhttp.Handler) {
 	mux.Handle("POST /v1/posts/{post_id}/like", auth.Require(http.HandlerFunc(h.Like)))
 	mux.Handle("POST /v1/posts/{post_id}/comments", auth.Require(http.HandlerFunc(h.Comment)))
 	mux.Handle("GET /v1/posts/{post_id}/comments", auth.Require(http.HandlerFunc(h.Comments)))
+	mux.Handle("GET /v1/admin/posts/pending", auth.RequireRole(accounts.RoleAdmin)(http.HandlerFunc(h.Pending)))
 	mux.Handle("POST /v1/admin/posts/{post_id}/approve", auth.RequireRole(accounts.RoleAdmin)(http.HandlerFunc(h.Approve)))
 }
 
@@ -64,7 +65,20 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 // Feed returns approved posts.
 func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
-	posts, err := h.store.Feed(r.Context())
+	posts, err := h.store.Feed(r.Context(), authhttp.Actor(r.Context()))
+	if err != nil {
+		writeError(w, 500, "internal_error", "Internal error")
+		return
+	}
+	if posts == nil {
+		posts = []Post{}
+	}
+	writeJSON(w, 200, map[string]any{"posts": posts})
+}
+
+// Pending returns pending promotional posts for admin review.
+func (h *Handler) Pending(w http.ResponseWriter, r *http.Request) {
+	posts, err := h.store.ListPending(r.Context())
 	if err != nil {
 		writeError(w, 500, "internal_error", "Internal error")
 		return

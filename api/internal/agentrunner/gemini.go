@@ -29,6 +29,7 @@ type GeminiConfig struct {
 	BaseURL    string
 	Client     *http.Client
 	MaxRetries int
+	Backoff    func(attempt int) time.Duration
 }
 
 // GeminiClient calls Google Gemini generateContent with strict JSON response schemas.
@@ -38,6 +39,7 @@ type GeminiClient struct {
 	baseURL    string
 	client     *http.Client
 	maxRetries int
+	backoff    func(attempt int) time.Duration
 }
 
 // NewGeminiClient constructs a validated Gemini REST client.
@@ -62,12 +64,19 @@ func NewGeminiClient(cfg GeminiConfig) (*GeminiClient, error) {
 	if httpClient == nil {
 		httpClient = &http.Client{Timeout: 45 * time.Second}
 	}
+	backoff := cfg.Backoff
+	if backoff == nil {
+		backoff = func(attempt int) time.Duration {
+			return time.Duration(3<<uint(attempt-1)) * time.Second
+		}
+	}
 	return &GeminiClient{
 		apiKey:     key,
 		model:      model,
 		baseURL:    baseURL,
 		client:     httpClient,
 		maxRetries: cfg.MaxRetries,
+		backoff:    backoff,
 	}, nil
 }
 
@@ -175,7 +184,7 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 	var statusCode int
 	for attempt := 0; attempt <= g.maxRetries; attempt++ {
 		if attempt > 0 {
-			backoff := time.Duration(3<<uint(attempt-1)) * time.Second
+			backoff := g.backoff(attempt)
 			select {
 			case <-ctx.Done():
 				return Usage{}, ctx.Err()

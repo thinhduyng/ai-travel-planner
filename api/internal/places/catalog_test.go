@@ -68,3 +68,18 @@ func TestLoadErrors(t *testing.T) {
 		t.Fatal("expected missing file error")
 	}
 }
+
+func TestLoadPopulatesPhotos(t *testing.T) {
+	c, err := Load(fixture(t, `[{"id":"p001","category":"museum"},{"id":"custom","category":"cafe","photos":["https://example.test/a.jpg"]}]`, `[]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p1, ok := c.Place("p001")
+	if !ok || len(p1.Photos) == 0 {
+		t.Fatalf("expected default photos for p001, got %+v", p1.Photos)
+	}
+	p2, ok := c.Place("custom")
+	if !ok || len(p2.Photos) != 1 || p2.Photos[0] != "https://example.test/a.jpg" {
+		t.Fatalf("expected explicit photo preserved, got %+v", p2.Photos)
+	}
+}
