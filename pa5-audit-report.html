@@ -442,14 +442,14 @@
               <td><a href="#c3">Logs, metrics and traces</a></td>
               <td class="num">20</td>
               <td><span class="badge badge-warn">Local partial</span></td>
-              <td>PR #26 added per-step <code>agent_tool_call</code> (duration + <code>structure_valid</code>), <code>agent_model_call</code> (model, tokens, est. <code>cost_usd</code>), <code>agent_repair</code>, and <code>POST /v1/telemetry/planning-session</code>. Production dashboard, SLO, fired alert, read-only observability access, and frontend session-timing calls remain pending.</td>
+              <td>PR #26 added per-step <code>agent_tool_call</code> (duration + <code>structure_valid</code>), <code>agent_model_call</code> (model, tokens, est. <code>cost_usd</code>), <code>agent_repair</code>, and <code>POST /v1/telemetry/planning-session</code>. Production dashboard, SLO, fired alert, read-only observability access, and production verification of the frontend session-timing events remain pending.</td>
             </tr>
             <tr>
               <td>4</td>
               <td><a href="#c4">Agent vs manual mode (10 requests)</a></td>
               <td class="num">15</td>
-              <td><span class="badge badge-bad">Missing</span></td>
-              <td>Backend timing endpoint exists (<code>a7cf14e</code>), but <code>web/src/</code> does not call it yet, <code>docs/manual-vs-agent.md</code> is still an unfilled template (line 3 in Vietnamese), and 0/10 comparison pairs have been run on the deployment.</td>
+              <td><span class="badge badge-warn">Local instrumentation done</span></td>
+              <td>The frontend and backend now emit system-timed planning-session events with mode, request ID, run ID, edits, and violations. <code>docs/manual-vs-agent.md</code> remains an unfilled evidence template, and 0/10 comparison pairs have been run on the deployment.</td>
             </tr>
             <tr>
               <td>5</td>
@@ -589,7 +589,7 @@
         <ol>
           <li><strong>Model call &amp; cost nuances:</strong> <code>agent_model_call</code> is emitted <em>once per HTTP endpoint run</em> (aggregated across candidate/schedule/repair LLM calls) rather than per individual model call, and <code>estimateCostUSD</code> in <span class="file-ref">api/internal/agenthttp/telemetry.go:24-25</span> hardcodes Gemini Flash Lite rates (<code>$0.10</code> / <code>$0.40</code> per 1M tokens) regardless of configured <code>LLM_MODEL</code>.</li>
           <li><strong><code>structure_valid</code> conflates lookup errors:</strong> in <span class="file-ref">api/internal/agenthttp/tools.go</span>, <code>get_menu</code>, <code>get_travel_time</code>, and <code>get_weather</code> record <code>structure_valid = (err == nil)</code>, so a transient backend lookup failure also flags the tool call's structure as invalid.</li>
-          <li><strong>Planning-session endpoint is not yet called by the frontend:</strong> <code>web/src/</code> makes zero requests to <code>POST /v1/telemetry/planning-session</code>.</li>
+          <li><strong>Planning-session events are locally wired:</strong> <code>web/src/planningSession.ts</code> calls <code>POST /v1/telemetry/planning-session</code>. Cloud Run log verification remains pending.</li>
           <li><strong>Production observability is still unverified:</strong> dashboard, SLO, fired alert, read-only observability access in <code>ACCESS.md</code>, and Cloud Run log queries remain pending.</li>
         </ol>
       </div>
@@ -597,7 +597,7 @@
       <h3>What's missing</h3>
       <ul>
         <li>Deploy <code>e5ac0bd</code> (with <code>BUILD_COMMIT</code> now wired) and verify the structured JSON logs and opaque <code>run_id</code> correlation on Cloud Run.</li>
-        <li>Wire the frontend to emit <code>request_opened</code> and <code>plan_saved</code> via <code>POST /v1/telemetry/planning-session</code> (shared with Criterion 4).</li>
+        <li>Deploy and verify the frontend <code>request_opened</code> and <code>plan_saved</code> events via <code>POST /v1/telemetry/planning-session</code>.</li>
         <li>Optionally split <code>agent_model_call</code> per LLM request and make cost rates model-aware (or verify configured <code>LLM_MODEL</code> matches Flash Lite pricing).</li>
         <li>Build the dashboard with all 10 required metrics including model spend vs cap.</li>
         <li>Configure the SLO + alert, trigger it at least once (matching log timestamp), and add read-only access to <code>ACCESS.md</code>.</li>
@@ -607,39 +607,42 @@
     <!-- CRITERION 4 -->
     <section class="card" id="c4">
       <h2>
-        <span class="heading-left">Criterion 4: Agent against manual mode, on 10 requests <span class="badge badge-bad">Missing</span></span>
+        <span class="heading-left">Criterion 4: Agent against manual mode, on 10 requests <span class="badge badge-warn">Local instrumentation done · study pending</span></span>
         <span class="pts">15 points</span>
       </h2>
 
       <h3>What PA5 requires</h3>
-      <p>Write up in <code>docs/manual-vs-agent.md</code> (in English):</p>
+      <p>Write up in <code>docs/manual-vs-agent.md</code> in English.</p>
       <ul>
-        <li>10 requests with ID, dates, hours, starting point, budget, group, and source (dev set or own).</li>
-        <li>Both modes run on the public deployment by a named person (stating whether they had seen each request before), <strong>alternating which mode goes first</strong>.</li>
-        <li><strong>System-measured times (no stopwatch):</strong> from request opened to <code>Save</code>, read from Criterion 3 logs/metrics, with <strong>raw event lines</strong> included for every run.</li>
-        <li>Per request: both times, violations blocked on the way, number of user edits on agent schedule before Save.</li>
-        <li>Median <code>agent time ÷ manual time</code> and honest verdict against <code>&lt;= 0.5</code>.</li>
-        <li>Explanation of at least one request where the agent lost (slower or more edits) and why.</li>
-        <li>Graders repeat 1 of the 10 requests in both modes on your deployment and check your logs for their two runs (if their runs leave no trace in logs → <strong>0–3/15</strong>).</li>
+        <li>10 requests with ID, dates, hours, starting point, budget, group, and source.</li>
+        <li>Both modes run on the public deployment by a named person, with the first mode alternating between requests.</li>
+        <li>System-measured time from <code>request_opened</code> to <code>plan_saved</code>, with raw event lines for every run.</li>
+        <li>Per request, record both times, violations blocked, and agent edits before Save.</li>
+        <li>Calculate the median <code>agent time / manual time</code> and compare it honestly with <code>&lt;= 0.5</code>.</li>
+        <li>Explain at least one request where the agent lost.</li>
       </ul>
 
-      <h3>How it's currently done</h3>
+      <h3>Implemented locally</h3>
       <ul>
-        <li><strong>Backend endpoint ready:</strong> authenticated <code>POST /v1/telemetry/planning-session</code> (<span class="file-ref">api/internal/telemetry/handler.go</span>, <code>a7cf14e</code>) accepts <code>request_opened</code> and <code>plan_saved</code> with <code>session_id</code>, <code>run_id</code>, <code>mode</code> (<code>agent</code>/<code>manual</code>), <code>request_id</code>, <code>duration_ms</code>, <code>edits_before_save</code>, and <code>violations_blocked</code>.</li>
-        <li><span class="file-ref">docs/manual-vs-agent.md</span> exists only as an unfilled <code>&lt;FILL_...&gt;</code> template (line 3 is still in Vietnamese — must be English).</li>
+        <li><span class="file-ref">web/src/planningSession.ts</span> emits <code>request_opened</code> and <code>plan_saved</code> through the authenticated telemetry endpoint.</li>
+        <li>Each session records mode, request ID, duration, edit count, violation count, and an opaque run ID.</li>
+        <li><span class="file-ref">api/internal/drafts/handler.go</span> assigns a stable run ID when a manual draft is created, so opening, validation, and Save events can be correlated.</li>
+        <li><span class="file-ref">api/internal/telemetry/handler.go</span> validates and emits privacy-safe structured events.</li>
       </ul>
 
       <div class="callout callout-warn">
-        <p class="callout-title">Things to look out for / what's missing</p>
+        <p class="callout-title">Remaining Criterion 4 work</p>
         <ol>
-          <li><strong>Frontend timing instrumentation is not wired yet:</strong> <code>web/src/</code> does not call <code>POST /v1/telemetry/planning-session</code> when a planning request opens or saves, so user runs and graders' repeated runs will leave no session-timing trace until wired and deployed.</li>
-          <li><strong>Verify the Manual Mode fix on production</strong> (Criterion 2 #6 above) before running the 10 comparisons.</li>
-          <li>Run all 10 requests (20 runs) on the deployed Cloud Run URL, capture raw log lines, compute median ratio, document an agent-lost case, and fill <span class="file-ref">docs/manual-vs-agent.md</span> in English.</li>
+          <li>Deploy the branch and verify the same run ID appears in opening, validation, and Save logs.</li>
+          <li>Choose 10 requests and alternate which mode runs first.</li>
+          <li>Run all 20 sessions on the public deployment as a named tester.</li>
+          <li>Capture raw structured events and fill every placeholder in <code>docs/manual-vs-agent.md</code>.</li>
+          <li>Calculate the ratios, median, and one evidence-based agent-lost explanation.</li>
+          <li>Document one request for graders to repeat in both modes.</li>
         </ol>
       </div>
     </section>
-
-    <!-- CRITERION 5 -->
+<!-- CRITERION 5 -->
     <section class="card" id="c5">
       <h2>
         <span class="heading-left">Criterion 5: One incident post-mortem <span class="badge badge-warn">Mostly Done</span></span>

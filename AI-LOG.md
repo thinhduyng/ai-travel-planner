@@ -575,3 +575,11 @@
 - **Kept:** Existing draft-before-save flow, backend validation, opaque companion aliases, and deterministic scoring as an availability fallback.
 - **Changed:** Manual drafts now retain selected dates, hours, and starting place. Candidate confirmation uses the tested planning-mode decision, and Gemini scoring receives only two interest arrays when configured. Updated PA5 status and Criterion 2 audit tasks.
 - **Rejected:** Claiming public deployment completion or a Product Owner cut without deployment evidence or a cited decision.
+
+## 2026-12-21: wire Criterion 4 run correlation (PA#5)
+
+- **Tool:** token-orchestrator
+- **Asked for:** Implement Criterion 4 telemetry prerequisites for the agent-versus-manual study.
+- **Kept:** System timing from `request_opened` to `plan_saved`, privacy-safe event validation, and explicit Save behavior.
+- **Changed:** Manual draft creation now assigns and persists one opaque run ID. Planning sessions now include a stable request ID, and the audit records the local instrumentation status.
+- **Rejected:** Fabricating the ten public comparison pairs, raw production logs, median ratio, or grader-repeat evidence.
