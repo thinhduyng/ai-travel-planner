@@ -6,12 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 )
 
 func TestSlogTelemetrySinkEmitsStructuredEvent(t *testing.T) {
 	var output bytes.Buffer
-	logger := slog.New(slog.NewJSONHandler(&output, nil))
+	logger := slog.New(slog.NewJSONHandler(&output, nil)).With("service", "ai-travel-planner")
 
 	SlogTelemetrySink{Logger: logger}.Record(context.Background(), TelemetryEvent{
 		RunID:     "run-1",
@@ -19,6 +20,9 @@ func TestSlogTelemetrySinkEmitsStructuredEvent(t *testing.T) {
 		Status:    "success",
 	})
 
+	if count := strings.Count(output.String(), `"service"`); count != 1 {
+		t.Fatalf(`"service" key appeared %d times, want 1; event=%s`, count, output.String())
+	}
 	var event map[string]any
 	if err := json.Unmarshal(output.Bytes(), &event); err != nil {
 		t.Fatalf("telemetry is not JSON: %v", err)

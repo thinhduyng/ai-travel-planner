@@ -54,7 +54,6 @@ func (s SlogTelemetrySink) emit(ctx context.Context, eventName string, event Tel
 		logger = slogDefault()
 	}
 	args := []any{
-		"service", "ai-travel-planner",
 		"event", eventName,
 		"run_id", event.RunID,
 		"operation", event.Operation,
