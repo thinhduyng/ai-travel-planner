@@ -45,7 +45,6 @@ func (s SlogSink) Record(ctx context.Context, event Event) {
 		logger = slog.Default()
 	}
 	logger.InfoContext(ctx, event.Event,
-		"service", "ai-travel-planner",
 		"event", event.Event,
 		"run_id", event.RunID,
 		"operation", event.Operation,

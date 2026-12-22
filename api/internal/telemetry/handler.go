@@ -84,7 +84,6 @@ func (h PlanningSessionHandler) ServeHTTP(w http.ResponseWriter, r *http.Request
 		logger = slog.Default()
 	}
 	logger.InfoContext(r.Context(), eventName,
-		"service", "ai-travel-planner",
 		"event", eventName,
 		"session_id", sessionID,
 		"run_id", runID,
