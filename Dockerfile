@@ -18,6 +18,8 @@ RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server
 
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app/api
+ARG BUILD_COMMIT=unknown
+ENV BUILD_COMMIT=$BUILD_COMMIT
 COPY --from=api /out/server /app/api/server
 COPY data/atp-data-export /app/data/atp-data-export
 COPY --from=web /src/web/dist /app/web/dist

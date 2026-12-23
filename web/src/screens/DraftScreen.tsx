@@ -50,8 +50,15 @@ import {
 } from '../i18n';
 import { Link, useRouter } from '../router';
 import {
+  finishPlanningSession,
+  recordPlanningEdit,
+  recordPlanningViolations,
+} from '../planningSession';
+import { candidateConfirmationAction } from '../planningMode';
+import {
   formatCurrency,
   formatShortGroupId,
+  loadDraftMode,
   loadDraftTrip,
   rememberSavedPlan,
   saveDraftTrip,
@@ -81,7 +88,7 @@ interface StopEditorState {
   selections: Selection[];
 }
 
-export function DraftScreen({ draftId }: { draftId: string }) {
+export function DraftScreen({ draftId, groupId: _groupId }: { draftId: string; groupId?: string }) {
   const {
     me,
     authLoading,
@@ -97,6 +104,7 @@ export function DraftScreen({ draftId }: { draftId: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [group, setGroup] = useState<Group | null>(null);
   const [trip, setTrip] = useState<TripRequest | null>(() => loadDraftTrip(draftId));
+  const [planningMode] = useState(() => loadDraftMode(draftId) ?? 'ai');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -303,7 +311,13 @@ export function DraftScreen({ draftId }: { draftId: string }) {
     try {
       const confirmed = await confirmCandidates(draft.id, draft.version, pinned, removed);
       setDraft(confirmed);
-      if (trip && trip.start_place_id && trip.dates.length > 0) {
+      const hasValidTrip = Boolean(trip && trip.start_place_id && trip.dates.length > 0);
+      const nextAction = candidateConfirmationAction(planningMode, hasValidTrip);
+      if (nextAction === 'edit') {
+        setManualReviewMode(true);
+        return;
+      }
+      if (nextAction === 'schedule' && trip) {
         setConfirmingCandidates(false);
         await runAgentScheduling(confirmed, trip);
         return;
@@ -363,6 +377,7 @@ export function DraftScreen({ draftId }: { draftId: string }) {
     setError(null);
     try {
       const updated = await updateDraftSchedule(draft.id, draft.version, nextStops);
+      recordPlanningEdit(draft.id, updated.result?.violations?.length ?? 0);
       setDraft(updated);
       setEditor(null);
       setAddSheetOpen(false);
@@ -480,6 +495,11 @@ export function DraftScreen({ draftId }: { draftId: string }) {
     setError(null);
     try {
       const plan = await saveDraft(draft.id, versionToUse);
+      finishPlanningSession(
+        draft.id,
+        loadDraftMode(draft.id) === 'manual' ? 'manual' : 'agent',
+        plan.run_id || draft.run_id,
+      );
       const stopDates = Array.from(new Set(plan.stops.map((s) => extractIsoDate(s.start)))).sort();
       const summary = `${formatDateRange(stopDates)} · ${t.daysCount(Math.max(1, stopDates.length))} · ${t.dayStopsCount(plan.stops.length)}`;
       rememberSavedPlan(plan.group_id, plan.id, summary);
@@ -493,6 +513,7 @@ export function DraftScreen({ draftId }: { draftId: string }) {
           handleUnauthorized();
         } else if (err.status === 422) {
           saveVersionLockRef.current = null;
+          recordPlanningViolations(draft.id, err.details?.length ?? 0);
           setDraft((prev) =>
             prev
               ? {

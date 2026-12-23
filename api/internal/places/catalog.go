@@ -34,6 +34,7 @@ type Place struct {
 	OpeningHours       map[string][][2]string `json:"opening_hours"`
 	OpeningHoursNote   *string                `json:"opening_hours_note"`
 	Interests          []string               `json:"interests"`
+	Photos             []string               `json:"photos"`
 	Sources            []Source               `json:"sources"`
 }
 
@@ -70,6 +71,11 @@ func Load(dir string) (*Catalog, error) {
 	}
 	if ps == nil || items == nil {
 		return nil, fmt.Errorf("catalog files must contain arrays")
+	}
+	for i := range ps {
+		if len(ps[i].Photos) == 0 {
+			ps[i].Photos = defaultPhotos(ps[i].ID, ps[i].Category)
+		}
 	}
 	c := &Catalog{places: ps, menu: make(map[string][]MenuItem)}
 	ids := make(map[string]bool)

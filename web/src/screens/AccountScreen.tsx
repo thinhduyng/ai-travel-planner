@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError, updateProfile } from '../api';
+import { ApiError, searchPlaces, listVisitMap, listWantToGo, updateProfile, visitMapMarkers, type WantToGo } from '../api';
 import { IconCheckCircle, IconChevronRight } from '../components/Icons';
 import { AppShell, BrandLogo, ErrorNotice } from '../components/Layout';
+import { OsmMap } from '../components/OsmMap';
 import { SignInForm } from '../components/SignInForm';
 import { useApp } from '../context';
 import { interestLabel, PRESET_INTERESTS, useI18n } from '../i18n';
-import { useRouter } from '../router';
+import { Link, useRouter } from '../router';
+import type { Place } from '../types';
 
 function unicodeLength(s: string): number {
   return [...s].length;
@@ -20,14 +22,37 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
   const [customInput, setCustomInput] = useState('');
   const [showAllPresets, setShowAllPresets] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [visitPoints, setVisitPoints] = useState<ReturnType<typeof visitMapMarkers>>([]);
+  const [visitMapLoading, setVisitMapLoading] = useState(false);
+  const [visitMapError, setVisitMapError] = useState<string | null>(null);
+  const [wantToGoItems, setWantToGoItems] = useState<WantToGo[]>([]);
+  const [placesById, setPlacesById] = useState<Record<string, Place>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (me) {
       setInterests(me.interests ?? []);
+      setVisitMapLoading(true);
+      setVisitMapError(null);
+      void Promise.all([listVisitMap(), listWantToGo(), searchPlaces({})])
+        .then(([visitResponse, wantResponse, placesResponse]) => {
+          setVisitPoints(visitMapMarkers(visitResponse));
+          setWantToGoItems(wantResponse.want_to_go ?? []);
+          const byId: Record<string, Place> = {};
+          for (const p of placesResponse.places ?? []) {
+            byId[p.id] = p;
+          }
+          setPlacesById(byId);
+        })
+        .catch(() => setVisitMapError(t.activityError))
+        .finally(() => setVisitMapLoading(false));
+    } else {
+      setVisitPoints([]);
+      setWantToGoItems([]);
+      setVisitMapError(null);
     }
-  }, [me]);
+  }, [me, t.activityError]);
 
   const nextUrl = new URLSearchParams(location.search).get('next') || '/account';
 
@@ -142,6 +167,73 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
   const presetKeys = new Set(PRESET_INTERESTS.map((p) => p.key.toLowerCase()));
   const customInterests = interests.filter((x) => !presetKeys.has(x.toLowerCase()));
   const mobilePresets = showAllPresets ? PRESET_INTERESTS : PRESET_INTERESTS.slice(0, 9);
+
+  const renderWantToGoList = () => (
+    <section aria-labelledby="want-to-go-title">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
+        <h2 id="want-to-go-title" className="h2">
+          {locale === 'vi' ? 'Danh sách muốn đi' : 'Want-to-go list'}
+        </h2>
+        <span className="tabular" style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+          {wantToGoItems.length}
+        </span>
+      </div>
+      {wantToGoItems.length === 0 ? (
+        <p style={{ margin: 0, color: 'var(--text-muted)' }}>
+          {locale === 'vi'
+            ? 'Chưa có địa điểm nào trong danh sách muốn đi.'
+            : 'No places saved to your want-to-go list yet.'}
+        </p>
+      ) : (
+        <div style={{ display: 'grid', gap: 8 }}>
+          {wantToGoItems.map((item) => {
+            const place = placesById[item.place_id];
+            const name = place
+              ? locale === 'en' && place.name_en
+                ? place.name_en
+                : place.name
+              : item.place_id;
+            return (
+              <Link
+                key={item.id}
+                to={`/places/${encodeURIComponent(item.place_id)}`}
+                className="list-row"
+                style={{ textDecoration: 'none', color: 'inherit' }}
+              >
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontWeight: 600 }}>{name}</span>
+                  {place && (
+                    <span style={{ display: 'block', fontSize: 13, color: 'var(--text-muted)' }}>
+                      {place.district} · {place.address}
+                    </span>
+                  )}
+                </span>
+                <IconChevronRight size={18} style={{ color: 'var(--text-faint)' }} />
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+
+  const renderVisitMap = () => (
+    <section aria-labelledby="visit-map-title">
+      <h2 id="visit-map-title" className="h2">{t.visitedPlacesTitle}</h2>
+      {visitMapLoading && <p style={{ color: 'var(--text-muted)' }}>{t.visitMapLoading}</p>}
+      {visitMapError && <p role="alert" style={{ color: 'var(--danger)' }}>{visitMapError}</p>}
+      {!visitMapLoading && !visitMapError && visitPoints.length === 0 && (
+        <p style={{ color: 'var(--text-muted)' }}>{t.visitMapEmpty}</p>
+      )}
+      {visitPoints.length > 0 && (
+        <OsmMap
+          markers={visitPoints}
+          height={300}
+          ariaLabel={t.visitedPlacesTitle}
+        />
+      )}
+    </section>
+  );
 
   const renderLanguageRow = () => (
     <button
@@ -319,12 +411,21 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
               <span className="avatar-circle avatar-circle-lg">
                 {me.id.slice(0, 1).toUpperCase()}
               </span>
-              <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>{me.id}</span>
+              <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>
+                {me.id}{' '}
+                {me.role && (
+                  <span className="kind-tag" style={{ marginLeft: 6, textTransform: 'uppercase' }}>
+                    {me.role}
+                  </span>
+                )}
+              </span>
               <button type="button" className="btn-text" onClick={() => void signOut()}>
                 {t.signOut}
               </button>
             </section>
             <div style={{ padding: '22px 20px 0' }}>{renderInterestsSection(false)}</div>
+            <div style={{ padding: '22px 20px 0' }}>{renderWantToGoList()}</div>
+            <div style={{ padding: '22px 20px 0' }}>{renderVisitMap()}</div>
           </>
         )}
 
@@ -357,7 +458,14 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
               <span className="avatar-circle" style={{ width: 48, height: 48, fontSize: 18 }}>
                 {me.id.slice(0, 1).toUpperCase()}
               </span>
-              <span style={{ flex: 1, fontSize: 18, fontWeight: 600 }}>{me.id}</span>
+              <span style={{ flex: 1, fontSize: 18, fontWeight: 600 }}>
+                {me.id}{' '}
+                {me.role && (
+                  <span className="kind-tag" style={{ marginLeft: 8, textTransform: 'uppercase' }}>
+                    {me.role}
+                  </span>
+                )}
+              </span>
               <button
                 type="button"
                 className="btn-outline"
@@ -370,6 +478,12 @@ export function AccountScreen({ standaloneSignIn = false }: { standaloneSignIn?:
 
             <section className="v3-card" style={{ marginTop: 20 }}>
               {renderInterestsSection(true)}
+            </section>
+            <section className="v3-card" style={{ marginTop: 20 }}>
+              {renderWantToGoList()}
+            </section>
+            <section className="v3-card" style={{ marginTop: 20 }}>
+              {renderVisitMap()}
             </section>
           </>
         )}

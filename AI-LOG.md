@@ -496,6 +496,14 @@
 - **Changed:** Recorded that the deployed schema has no business/admin role model, so role coverage is unverified.
 - **Rejected:** Treating four rows as proof of four usable role-specific accounts.
 
+## 2026-12-21: Criteria 2 planning modes and saved-plan editing (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Implement locally feasible Criteria 2 parts 3, 5, 6, and 7: visited-place map, trusted holidays, shared manual/AI validation behavior, and collaborative saved-plan editing.
+- **Kept:** Authenticated visit-map UI, backend-derived holiday prompt context, versioned `PUT /v1/groups/{group_id}/plans/{plan_id}` editing with membership checks, optimistic locking, serialization-conflict mapping, full V1–V5 revalidation, explicit frontend Save, 409 conflict dialog with explicit Use latest, and 422 violation display.
+- **Changed:** Saved-plan validation now reloads pinned/removed constraints from the source draft; lint caught and fixed two local identifier issues. Frontend API/path coverage and the PostgreSQL lifecycle fixture were extended. Frontend tests, full Go tests, typecheck, build, format, generated-code, vet, lint, and diff checks passed.
+- **Rejected:** No autosave, revision history, merge algorithm, new dependencies, protected contract/workflow edits, or fabricated production evidence. PostgreSQL integration/concurrency execution remains unverified locally because `DATABASE_TEST_URL` is unset; the existing large frontend chunk warning remains.
+
 ## 2026-12-19: PA5 blocker audit and version endpoint (PA#5)
 
 - **Tool:** Claude Code
@@ -520,6 +528,14 @@
 - **Changed:** added `ListAll` to the report store and protected the route with `RequireRole(accounts.RoleAdmin)`.
 - **Rejected:** report deletion, status workflow, raw telemetry exposure, and an admin frontend dashboard; production verification remains pending.
 
+## 2026-12-20: PA5 Criteria 2–3 local slices and verification (PA#5)
+
+- **Tool:** Claude Code
+- **Asked for:** Implement the approved local PA5 Criteria 2–3 plan while preserving manual planning, adding privacy-safe telemetry, exposing build identity, and wiring one grounded frontend activity slice.
+- **Kept:** Manual planning mode persistence and branching, `BUILD_COMMIT`/`/version` support, structured JSON agent lifecycle events with opaque run IDs and bounded metadata, and authenticated place activity UI/API wiring with tests.
+- **Changed:** Added JSON slog configuration, start/tool/model/repair/finish telemetry, safe tool-name aggregation, and place activity loading/action states; verified non-race Go tests, frontend tests/typecheck/build, lint, vet, formatting, diff whitespace, and privacy review.
+- **Rejected:** Draft-save/validator telemetry was not wired directly to `agenthttp`; a shared `internal/telemetry` package was used instead to avoid the import cycle. Reports/posts/companions UI was not fabricated; production deployment, runtime verification, dashboard/SLO/alerts, and manual-versus-agent metrics remain unverified. Windows race tests hit ThreadSanitizer allocation error 87.
+
 ## 2026-12-20: opt-in travel companions (PA#5)
 
 - **Tool:** Claude Code.
@@ -527,3 +543,59 @@
 - **Kept:** explicit opt-in state, authenticated companion listing, opaque generated aliases, server-computed shared-interest counts, migration `010_companions`, startup/provisioning wiring, and full `go test ./...` verification.
 - **Changed:** added `POST /v1/me/companion-opt-in` and `GET /v1/companions`; candidates are limited to opted-in peers and responses omit account IDs.
 - **Rejected:** model-based matching, contact details, block/report workflows, frontend screens, and production verification; those remain unimplemented rather than fabricated.
+
+## 2026-12-20: fix invite URL pasted as group ID (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Investigate the 404 when opening a group using an invite code and fix it on the hotfix branch with local verification.
+- **Kept:** the root-cause finding that a full `/join#token` URL was sent as `GET /v1/groups/{group_id}`; added strict frontend parsing for group IDs and invite tokens, routing invite input to the existing join flow.
+- **Changed:** added a small parser and regression tests; verified frontend typecheck, production build, parser tests, and whitespace checks locally.
+- **Rejected:** backend route changes and accepting arbitrary malformed input; the backend already correctly returned 404 for a nonexistent group ID.
+
+## 2026-12-20: fix group-scoped draft route (PA#5)
+
+- **Tool:** Claude Code.
+- **Asked for:** Fix the group draft URL showing the not-found page instead of opening the draft.
+- **Kept:** the root cause that the UI generated `/groups/{group_id}/drafts/{draft_id}` while the router only matched `/drafts/{draft_id}`; added the group-scoped route and preserved the legacy route.
+- **Changed:** extracted route matching into a testable module, passed the optional group context through `AppRoutes`, and added route regression tests.
+- **Rejected:** backend/API changes and draft-loading changes; the request never reached `DraftScreen` before this fix.
+
+## 2026-12-21: refresh Criterion 2 audit status (PA#5)
+
+- **Tool:** token-orchestrator
+- **Asked for:** Update `pa5-audit-report.html` to show which Criterion 2 parts are implemented and list the remaining completion tasks.
+- **Kept:** Current `main` source evidence for the ten product parts, including the Phase 2 frontend screens and local collaborative editing behavior.
+- **Changed:** Replaced stale Criterion 2 claims that frontend UI was absent with per-part local status, deployment evidence requirements, the manual-mode trip-context gap, and the companion-score decision.
+- **Rejected:** Claiming Criterion 2 is fully marked complete before public smoke tests and deployment evidence exist.
+
+## 2026-12-21: complete Criterion 2 manual mode and companion scoring (PA#5)
+
+- **Tool:** token-orchestrator
+- **Asked for:** Implement manual-draft trip context, a manual-mode regression test, and the companion-score requirement on a feature branch.
+- **Kept:** Existing draft-before-save flow, backend validation, opaque companion aliases, and deterministic scoring as an availability fallback.
+- **Changed:** Manual drafts now retain selected dates, hours, and starting place. Candidate confirmation uses the tested planning-mode decision, and Gemini scoring receives only two interest arrays when configured. Updated PA5 status and Criterion 2 audit tasks.
+- **Rejected:** Claiming public deployment completion or a Product Owner cut without deployment evidence or a cited decision.
+
+## 2026-12-21: wire Criterion 4 run correlation (PA#5)
+
+- **Tool:** token-orchestrator
+- **Asked for:** Implement Criterion 4 telemetry prerequisites for the agent-versus-manual study.
+- **Kept:** System timing from `request_opened` to `plan_saved`, privacy-safe event validation, and explicit Save behavior.
+- **Changed:** Manual draft creation now assigns and persists one opaque run ID. Planning sessions now include a stable request ID, and the audit records the local instrumentation status.
+- **Rejected:** Fabricating the ten public comparison pairs, raw production logs, median ratio, or grader-repeat evidence.
+
+## 2026-12-22: prevent missing eval plans after Gemini throttling (CI eval)
+
+- **Tool:** Codex
+- **Asked for:** Investigate the failed `make eval-ci` job where request d04 ended with a Gemini 429 and the eval reported `MISSING_PLAN`.
+- **Kept:** Existing Gemini retry and fallback-key behavior, trusted tool data, and the deterministic schedule fallback.
+- **Changed:** Schedule generation now uses the deterministic fallback when Gemini returns a transient 429 or 503 after trusted inputs are collected. Added a regression test for `RESOURCE_EXHAUSTED` and verified the full Go test suite.
+- **Rejected:** Retrying unrelated model errors or changing eval thresholds, because those would hide non-transient failures.
+
+## 2026-12-22: validate travel between consecutive stops (CI eval)
+
+- **Tool:** Codex
+- **Asked for:** Investigate the CI eval failure where d08 had a 13-minute gap for a 14-minute directed travel leg.
+- **Kept:** The existing directed travel data and the published eval contract.
+- **Changed:** Runner-side trip-rule checks now validate travel time between consecutive stops, with a regression test matching the d08 failure. The full Go test suite passes.
+- **Rejected:** Changing the eval threshold or treating the travel violation as advisory, because it is a plan-validity rule.

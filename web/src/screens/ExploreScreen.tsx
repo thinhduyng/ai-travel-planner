@@ -867,7 +867,9 @@ export function ExploreScreen() {
                       to={placeLink(p)}
                       className={`place-card-desktop ${active ? 'place-card-desktop--active' : ''}`}
                       onMouseEnter={() => setSelectedMapPlaceId(p.id)}
+                      onMouseLeave={() => setSelectedMapPlaceId((cur) => (cur === p.id ? null : cur))}
                       onFocus={() => setSelectedMapPlaceId(p.id)}
+                      onBlur={() => setSelectedMapPlaceId((cur) => (cur === p.id ? null : cur))}
                     >
                       <span
                         className="tile-soft-bg"
@@ -876,23 +878,41 @@ export function ExploreScreen() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          height: 130,
+                          height: 140,
+                          overflow: 'hidden',
                         }}
                       >
-                        <span
-                          style={{
-                            width: 52,
-                            height: 52,
-                            borderRadius: '50%',
-                            background: '#FFFFFF',
-                            color: 'var(--green)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <CategoryIcon category={p.category} size={24} />
-                        </span>
+                        {p.photos && p.photos.length > 0 ? (
+                          <img
+                            src={p.photos[0]}
+                            alt={title}
+                            loading="lazy"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              display: 'block',
+                            }}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <span
+                            style={{
+                              width: 52,
+                              height: 52,
+                              borderRadius: '50%',
+                              background: '#FFFFFF',
+                              color: 'var(--green)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <CategoryIcon category={p.category} size={24} />
+                          </span>
+                        )}
                         {desktopShowMap && (
                           <span
                             className="tabular"

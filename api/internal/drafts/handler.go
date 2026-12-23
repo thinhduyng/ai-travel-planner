@@ -11,6 +11,7 @@ import (
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/telemetry"
 )
 
 // Handler serves authenticated draft and plan requests.
@@ -32,6 +33,7 @@ func (h *Handler) Register(mux *http.ServeMux, auth *authhttp.Handler) {
 	mux.Handle("POST /v1/drafts/{draft_id}/save", auth.Require(http.HandlerFunc(h.save)))
 	mux.Handle("GET /v1/groups/{group_id}/plans", auth.Require(http.HandlerFunc(h.listPlans)))
 	mux.Handle("GET /v1/groups/{group_id}/plans/{plan_id}", auth.Require(http.HandlerFunc(h.plan)))
+	mux.Handle("PUT /v1/groups/{group_id}/plans/{plan_id}", auth.Require(http.HandlerFunc(h.updatePlan)))
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -88,7 +90,14 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		handleError(w, r, err, nil)
 		return
 	}
-	d, err := h.store.Create(r.Context(), hex.EncodeToString(b[:]), r.PathValue("group_id"), authhttp.Actor(r.Context()), in.Candidates)
+	runID, err := telemetry.NewRunID()
+	if err != nil {
+		handleError(w, r, err, nil)
+		return
+	}
+	w.Header().Set("X-Run-ID", runID)
+	ctx := telemetry.WithRunID(r.Context(), runID)
+	d, err := h.store.Create(ctx, hex.EncodeToString(b[:]), r.PathValue("group_id"), authhttp.Actor(r.Context()), in.Candidates)
 	if err != nil {
 		handleError(w, r, err, nil)
 		return
@@ -153,13 +162,47 @@ func (h *Handler) save(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "invalid_request", "Invalid request", nil)
 		return
 	}
-	p, result, err := h.store.Save(r.Context(), r.PathValue("draft_id"), authhttp.Actor(r.Context()), in.Version)
+	runID, err := telemetry.NewRunID()
+	if err != nil {
+		handleError(w, r, err, nil)
+		return
+	}
+	w.Header().Set("X-Run-ID", runID)
+	ctx := telemetry.WithRunID(r.Context(), runID)
+	p, result, err := h.store.Save(ctx, r.PathValue("draft_id"), authhttp.Actor(r.Context()), in.Version)
 	if err != nil {
 		handleError(w, r, err, result.Violations)
 		return
 	}
 	respond(w, 200, p)
 }
+func (h *Handler) updatePlan(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Version int64                 `json:"version"`
+		Stops   []planvalidation.Stop `json:"stops"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	if in.Version <= 0 || len(in.Stops) > 100 {
+		fail(w, 400, "invalid_request", "Invalid request", nil)
+		return
+	}
+	p, result, err := h.store.UpdatePlan(
+		r.Context(),
+		r.PathValue("group_id"),
+		r.PathValue("plan_id"),
+		authhttp.Actor(r.Context()),
+		in.Version,
+		in.Stops,
+	)
+	if err != nil {
+		handleError(w, r, err, result.Violations)
+		return
+	}
+	respond(w, 200, p)
+}
+
 func (h *Handler) plan(w http.ResponseWriter, r *http.Request) {
 	p, err := h.store.GetPlan(r.Context(), r.PathValue("group_id"), r.PathValue("plan_id"), authhttp.Actor(r.Context()))
 	if err != nil {

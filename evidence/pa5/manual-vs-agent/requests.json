@@ -1,0 +1,102 @@
+[
+  {
+    "id": "c4-01",
+    "source": "planned-own",
+    "dates": ["2026-12-29"],
+    "hours": {"from": "08:00", "to": "18:00"},
+    "starting_point": "p014",
+    "budget": {"kind": "individual", "amount": 300000},
+    "interests": {"me": ["history", "culture"]},
+    "first_mode": "agent"
+  },
+  {
+    "id": "c4-02",
+    "source": "planned-own",
+    "dates": ["2026-12-23"],
+    "hours": {"from": "09:00", "to": "21:00"},
+    "starting_point": "p079",
+    "budget": {"kind": "individual", "amount": 150000},
+    "interests": {"me": ["food", "street_food"]},
+    "first_mode": "manual"
+  },
+  {
+    "id": "c4-03",
+    "source": "planned-own",
+    "dates": ["2026-12-24"],
+    "hours": {"from": "09:00", "to": "20:00"},
+    "starting_point": "p017",
+    "budget": {"kind": "group", "total": 900000, "members": [{"id": "m1", "cap": 200000}, {"id": "m2", "cap": 400000}, {"id": "m3"}]},
+    "interests": {"m1": ["art"], "m2": ["food"], "m3": ["shopping", "entertainment"]},
+    "first_mode": "agent"
+  },
+  {
+    "id": "c4-04",
+    "source": "planned-own",
+    "dates": ["2026-12-25", "2026-12-26"],
+    "hours": {"from": "08:30", "to": "21:00"},
+    "starting_point": "p013",
+    "budget": {"kind": "group", "total": 1600000, "members": [{"id": "m1"}, {"id": "m2"}, {"id": "m3"}, {"id": "m4"}]},
+    "interests": {"m1": ["nature"], "m2": ["family"], "m3": ["food"], "m4": ["nature", "photography"]},
+    "first_mode": "manual"
+  },
+  {
+    "id": "c4-05",
+    "source": "planned-own",
+    "dates": ["2026-12-27"],
+    "hours": {"from": "17:00", "to": "23:30"},
+    "starting_point": "p017",
+    "budget": {"kind": "individual", "amount": 600000},
+    "interests": {"me": ["nightlife", "view"]},
+    "first_mode": "agent"
+  },
+  {
+    "id": "c4-06",
+    "source": "planned-own",
+    "dates": ["2026-12-28"],
+    "hours": {"from": "07:00", "to": "12:00"},
+    "starting_point": "p020",
+    "budget": {"kind": "group", "total": 500000, "members": [{"id": "m1", "cap": 250000}, {"id": "m2", "cap": 250000}]},
+    "interests": {"m1": ["cafe"], "m2": ["religion"]},
+    "first_mode": "manual"
+  },
+  {
+    "id": "c4-07",
+    "source": "planned-own",
+    "dates": ["2026-12-30"],
+    "hours": {"from": "09:00", "to": "17:00"},
+    "starting_point": "p016",
+    "budget": {"kind": "individual", "amount": 500000},
+    "interests": {"me": ["nature", "photography"]},
+    "first_mode": "agent"
+  },
+  {
+    "id": "c4-08",
+    "source": "planned-own",
+    "dates": ["2026-12-23"],
+    "hours": {"from": "10:00", "to": "19:00"},
+    "starting_point": "p079",
+    "budget": {"kind": "group", "total": 1000000, "members": [{"id": "m1", "cap": 100000}, {"id": "m2", "cap": 150000}, {"id": "m3"}, {"id": "m4"}, {"id": "m5"}]},
+    "interests": {"m1": ["food"], "m2": ["shopping"], "m3": ["food"], "m4": ["local_life"], "m5": ["shopping"]},
+    "first_mode": "manual"
+  },
+  {
+    "id": "c4-09",
+    "source": "planned-own",
+    "dates": ["2026-12-24"],
+    "hours": {"from": "13:00", "to": "22:00"},
+    "starting_point": "p099",
+    "budget": {"kind": "individual", "amount": 350000},
+    "interests": {"me": ["street_food", "local_life"]},
+    "first_mode": "agent"
+  },
+  {
+    "id": "c4-10",
+    "source": "planned-own",
+    "dates": ["2026-12-25", "2026-12-26"],
+    "hours": {"from": "08:00", "to": "17:00"},
+    "starting_point": "p004",
+    "budget": {"kind": "individual", "amount": 700000},
+    "interests": {"me": ["art", "history"]},
+    "first_mode": "manual"
+  }
+]

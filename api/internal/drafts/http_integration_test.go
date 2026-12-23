@@ -61,7 +61,7 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	for name, data := range map[string]string{"places.json": `[{"id":"a","ticket_price_vnd":60,"indoor_outdoor":"indoor","opening_hours":{"mon":[["09:00","18:00"]]}}]`, "menu_items.json": `[{"place_id":"a","item_id":"x","kind":"ticket","price_vnd":60}]`} {
+	for name, data := range map[string]string{"places.json": `[{"id":"a","ticket_price_vnd":60,"indoor_outdoor":"indoor","opening_hours":{"mon":[["09:00","18:00"]]}},{"id":"b","ticket_price_vnd":60,"indoor_outdoor":"indoor","opening_hours":{"mon":[["09:00","18:00"]]}}]`, "menu_items.json": `[{"place_id":"a","item_id":"x","kind":"ticket","price_vnd":60},{"place_id":"b","item_id":"y","kind":"ticket","price_vnd":60}]`} {
 		if err = os.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -130,11 +130,14 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 			t.Fatalf("got %d want %d: %s", w.Code, status, w.Body.String())
 		}
 	}
-	w := request("POST", "/v1/groups/g/drafts", `{"candidate_place_ids":["a"]}`, alice)
+	w := request("POST", "/v1/groups/g/drafts", `{"candidate_place_ids":["a","b"]}`, alice)
 	check(w, 201)
 	var d drafts.Draft
 	if err = json.Unmarshal(w.Body.Bytes(), &d); err != nil {
 		t.Fatal(err)
+	}
+	if len(d.RunID) != 32 || w.Header().Get("X-Run-ID") != d.RunID {
+		t.Fatalf("draft run ID = %q, header = %q, want one opaque 32-character ID", d.RunID, w.Header().Get("X-Run-ID"))
 	}
 	path := "/v1/drafts/" + d.ID
 	planPath := "/v1/groups/g/plans/" + d.ID
@@ -152,7 +155,7 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 	if got := listPlans(bob); len(got) != 0 {
 		t.Fatalf("bob must not see unsaved plan in list: %+v", got)
 	}
-	w = request("POST", path+"/candidates/confirm", `{"version":1,"pinned_place_ids":["a"],"removed_place_ids":[]}`, alice)
+	w = request("POST", path+"/candidates/confirm", `{"version":1,"pinned_place_ids":["a"],"removed_place_ids":["b"]}`, alice)
 	check(w, 200)
 	bad := `{"version":2,"stops":[{"place_id":"a","start":"2026-12-07T09:00:00Z","end":"2026-12-07T10:00:00Z","selections":[{"member_id":"alice","item_id":"invented","quantity":1}]}]}`
 	w = request("PUT", path+"/schedule", bad, alice)
@@ -200,6 +203,26 @@ func TestHTTPPostgresDraftLifecycle(t *testing.T) {
 		t.Fatalf("save not idempotent: %q %q", first.ID, again.ID)
 	}
 	check(request("GET", planPath, "", bob), 200)
+	removedEdit := `{"version":4,"stops":[{"place_id":"b","start":"2026-12-07T09:00:00Z","end":"2026-12-07T10:00:00Z","selections":[{"member_id":"alice","item_id":"y","quantity":1},{"member_id":"bob","item_id":"y","quantity":1}]}]}`
+	removedResponse := request("PUT", planPath, removedEdit, bob)
+	check(removedResponse, 422)
+	var removedError struct {
+		Error struct {
+			Details []planvalidation.Violation `json:"details"`
+		} `json:"error"`
+	}
+	if err = json.Unmarshal(removedResponse.Body.Bytes(), &removedError); err != nil {
+		t.Fatal(err)
+	}
+	foundRemoved := false
+	for _, violation := range removedError.Error.Details {
+		if violation.Rule == "removed" {
+			foundRemoved = true
+		}
+	}
+	if !foundRemoved {
+		t.Fatalf("removed candidate violation missing: %s", removedResponse.Body.String())
+	}
 	if got := listDrafts(alice); len(got) != 0 {
 		t.Fatalf("saved draft must leave unfinished drafts list: %+v", got)
 	}

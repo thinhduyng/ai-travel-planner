@@ -180,6 +180,74 @@ export function joinInvite(token: string): Promise<JoinResponse> {
   });
 }
 
+// Place activity
+export interface WantToGo {
+  id: string;
+  place_id: string;
+}
+
+export interface CheckIn {
+  id: string;
+  place_id: string;
+}
+
+export interface VisitMapPoint {
+  place_id: string;
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+export interface PlaceReview {
+  id: string;
+  place_id: string;
+  stars: number;
+  text: string;
+}
+
+export const placeActivityPaths = {
+  wantToGo: (placeId: string) => `/v1/me/want-to-go/${encodeURIComponent(placeId)}`,
+  checkIn: (placeId: string) => `/v1/me/check-ins/${encodeURIComponent(placeId)}`,
+  reviews: (placeId: string) => `/v1/places/${encodeURIComponent(placeId)}/reviews`,
+};
+
+export function listWantToGo(): Promise<{ want_to_go: WantToGo[] }> {
+  return request<{ want_to_go: WantToGo[] }>('/v1/me/want-to-go');
+}
+
+export function addWantToGo(placeId: string): Promise<WantToGo> {
+  return request<WantToGo>(placeActivityPaths.wantToGo(placeId), { method: 'POST' });
+}
+
+export function addCheckIn(placeId: string): Promise<CheckIn> {
+  return request<CheckIn>(placeActivityPaths.checkIn(placeId), { method: 'POST' });
+}
+
+export function listCheckIns(): Promise<{ check_ins: CheckIn[] }> {
+  return request<{ check_ins: CheckIn[] }>('/v1/me/check-ins');
+}
+
+export function listVisitMap(): Promise<{ points: VisitMapPoint[] }> {
+  return request<{ points: VisitMapPoint[] }>('/v1/me/visit-map');
+}
+
+export function visitMapMarkers(response: { points: VisitMapPoint[] }): Array<{ id: string; lat: number; lon: number; title: string }> {
+  return response.points
+    .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lon) && point.lat !== 0 && point.lon !== 0)
+    .map((point) => ({ id: point.place_id, lat: point.lat, lon: point.lon, title: point.name }));
+}
+
+export function listPlaceReviews(placeId: string): Promise<{ reviews: PlaceReview[] }> {
+  return request<{ reviews: PlaceReview[] }>(placeActivityPaths.reviews(placeId));
+}
+
+export function addPlaceReview(placeId: string, stars: number, text: string): Promise<PlaceReview> {
+  return request<PlaceReview>(placeActivityPaths.reviews(placeId), {
+    method: 'POST',
+    body: JSON.stringify({ stars, text }),
+  });
+}
+
 // Agent & Draft lifecycle
 export function generateAgentCandidates(groupId: string, trip: TripRequest): Promise<Draft> {
   return request<Draft>(`/v1/groups/${encodeURIComponent(groupId)}/agent/candidates`, {
@@ -252,8 +320,129 @@ export function listGroupPlans(groupId: string): Promise<{ plans: Plan[] }> {
   return request<{ plans: Plan[] }>(`/v1/groups/${encodeURIComponent(groupId)}/plans`);
 }
 
+export function savedPlanPath(groupId: string, planId: string): string {
+  return `/v1/groups/${encodeURIComponent(groupId)}/plans/${encodeURIComponent(planId)}`;
+}
+
 export function getSavedPlan(groupId: string, planId: string): Promise<Plan> {
-  return request<Plan>(
-    `/v1/groups/${encodeURIComponent(groupId)}/plans/${encodeURIComponent(planId)}`,
+  return request<Plan>(savedPlanPath(groupId, planId));
+}
+
+export function updateSavedPlan(
+  groupId: string,
+  planId: string,
+  version: number,
+  stops: Stop[],
+): Promise<Plan> {
+  return request<Plan>(savedPlanPath(groupId, planId), {
+    method: 'PUT',
+    body: JSON.stringify({ version, stops }),
+  });
+}
+
+// Problem reports
+export function createProblemReport(input: {
+  run_id: string;
+  place_id?: string;
+  category: import('./types').ProblemReportCategory;
+  details: string;
+}): Promise<import('./types').ProblemReport> {
+  return request<import('./types').ProblemReport>('/v1/me/problem-reports', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function listMyProblemReports(): Promise<{ reports: import('./types').ProblemReport[] }> {
+  return request<{ reports: import('./types').ProblemReport[] }>('/v1/me/problem-reports');
+}
+
+export function listAdminProblemReports(): Promise<{ reports: import('./types').ProblemReport[] }> {
+  return request<{ reports: import('./types').ProblemReport[] }>('/v1/admin/problem-reports');
+}
+
+// Posts & Feed
+export function listFeed(): Promise<{ posts: import('./types').Post[] }> {
+  return request<{ posts: import('./types').Post[] }>('/v1/feed');
+}
+
+export function listPendingPosts(): Promise<{ posts: import('./types').Post[] }> {
+  return request<{ posts: import('./types').Post[] }>('/v1/admin/posts/pending');
+}
+
+export function createPost(kind: import('./types').PostKind, text: string): Promise<import('./types').Post> {
+  return request<import('./types').Post>('/v1/posts', {
+    method: 'POST',
+    body: JSON.stringify({ kind, text }),
+  });
+}
+
+export function approvePost(postId: string): Promise<void> {
+  return request<void>(`/v1/admin/posts/${encodeURIComponent(postId)}/approve`, {
+    method: 'POST',
+  });
+}
+
+export function togglePostLike(postId: string): Promise<void> {
+  return request<void>(`/v1/posts/${encodeURIComponent(postId)}/like`, {
+    method: 'POST',
+  });
+}
+
+export function listPostComments(postId: string): Promise<{ comments: import('./types').PostComment[] }> {
+  return request<{ comments: import('./types').PostComment[] }>(
+    `/v1/posts/${encodeURIComponent(postId)}/comments`,
   );
+}
+
+export function createPostComment(postId: string, text: string): Promise<import('./types').PostComment> {
+  return request<import('./types').PostComment>(`/v1/posts/${encodeURIComponent(postId)}/comments`, {
+    method: 'POST',
+    body: JSON.stringify({ text }),
+  });
+}
+
+// Companions
+export function getCompanionOptIn(): Promise<{ opted_in: boolean }> {
+  return request<{ opted_in: boolean }>('/v1/me/companion-opt-in');
+}
+
+export function setCompanionOptIn(optIn: boolean): Promise<void> {
+  return request<void>('/v1/me/companion-opt-in', {
+    method: 'POST',
+    body: JSON.stringify({ opt_in: optIn }),
+  });
+}
+
+export function listCompanions(): Promise<{ companions: import('./types').CompanionCandidate[] }> {
+  return request<{ companions: import('./types').CompanionCandidate[] }>('/v1/companions');
+}
+
+export function blockCompanion(alias: string): Promise<void> {
+  return request<void>(`/v1/companions/${encodeURIComponent(alias)}/block`, {
+    method: 'POST',
+  });
+}
+
+export function reportCompanion(
+  alias: string,
+  reason: string,
+): Promise<import('./types').CompanionReport> {
+  return request<import('./types').CompanionReport>(
+    `/v1/companions/${encodeURIComponent(alias)}/report`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    },
+  );
+}
+
+// C4 planning session telemetry
+export function recordPlanningSession(
+  payload: import('./types').PlanningSessionPayload,
+): Promise<void> {
+  return request<void>('/v1/telemetry/planning-session', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

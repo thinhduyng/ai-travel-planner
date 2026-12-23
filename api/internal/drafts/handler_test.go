@@ -61,6 +61,7 @@ func TestRoutesRequireAuthentication(t *testing.T) {
 		{"POST", "/v1/groups/g/drafts"}, {"GET", "/v1/groups/g/drafts"}, {"GET", "/v1/drafts/d"},
 		{"POST", "/v1/drafts/d/candidates/confirm"}, {"PUT", "/v1/drafts/d/schedule"},
 		{"POST", "/v1/drafts/d/save"}, {"GET", "/v1/groups/g/plans"}, {"GET", "/v1/groups/g/plans/p"},
+		{"PUT", "/v1/groups/g/plans/p"},
 	} {
 		t.Run(tc.method+tc.path, func(t *testing.T) {
 			r := httptest.NewRequest(tc.method, "https://example.com"+tc.path, nil)

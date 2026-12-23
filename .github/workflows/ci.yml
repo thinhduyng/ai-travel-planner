@@ -5,6 +5,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+    tags: [pa4, pa5]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -80,6 +82,10 @@ jobs:
   eval:
     # Draft PRs skip the eval (a skipped job counts as passing; a draft cannot be merged).
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    # Serialize live LLM eval runs across branches/PRs so they never share the same RPM/TPM window.
+    concurrency:
+      group: ci-eval-llm
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -91,8 +97,17 @@ jobs:
         with: { node-version: 22 }
       - run: make eval-ci
         env:
-          EVAL_BASE: ${{ github.event.pull_request.base.sha }}
+          EVAL_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') && github.event.before || '') }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_KEY_FALLBACK: ${{ secrets.LLM_API_KEY_FALLBACK }}
           LLM_PROVIDER: gemini
           LLM_MODEL: gemini-3.5-flash-lite
-          EVAL_DELAY: 4s
+          LLM_MAX_RETRIES: 4
+          EVAL_DELAY: 6s
+          EVAL_SET_DELAY: 15
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: runs/ci
+          if-no-files-found: ignore

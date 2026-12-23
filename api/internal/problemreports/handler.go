@@ -27,16 +27,23 @@ func (h *Handler) Register(mux *http.ServeMux, auth *authhttp.Handler) {
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		RunID    string `json:"run_id"`
+		PlaceID  string `json:"place_id"`
 		Category string `json:"category"`
 		Details  string `json:"details"`
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&input) != nil || !validRunID(input.RunID) || !validCategory(input.Category) || len(input.Details) > 1000 {
+	placeID := ""
+	if decoder.Decode(&input) != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", "Invalid problem report")
 		return
 	}
-	report, err := h.store.Create(r.Context(), authhttp.Actor(r.Context()), input.RunID, input.Category, strings.TrimSpace(input.Details))
+	placeID = strings.TrimSpace(input.PlaceID)
+	if !validRunID(input.RunID) || !validCategory(input.Category) || len(placeID) > 64 || len(input.Details) > 1000 {
+		writeError(w, http.StatusBadRequest, "invalid_request", "Invalid problem report")
+		return
+	}
+	report, err := h.store.Create(r.Context(), authhttp.Actor(r.Context()), input.RunID, placeID, input.Category, strings.TrimSpace(input.Details))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "Internal error")
 		return
@@ -78,7 +85,8 @@ func validRunID(value string) bool {
 
 func validCategory(value string) bool {
 	switch value {
-	case "agent_error", "invalid_schedule", "wrong_place", "other":
+	case "closed", "wrong_price", "too_far", "not_a_good_fit",
+		"agent_error", "invalid_schedule", "wrong_place", "other":
 		return true
 	default:
 		return false

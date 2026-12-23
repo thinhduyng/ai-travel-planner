@@ -104,10 +104,20 @@ type ScheduleOutcome struct {
 	Warning string
 }
 
+// ToolStep records privacy-safe timing and structure validity for one tool call.
+type ToolStep struct {
+	Name           string
+	Duration       time.Duration
+	StructureValid bool
+}
+
 // RunMeta contains privacy-safe aggregate execution metadata.
 type RunMeta struct {
+	Model        string
 	LimitHit     string
 	ToolCalls    int
+	ToolNames    []string
+	ToolSteps    []ToolStep
 	RepairRounds int
 	Elapsed      time.Duration
 	PromptTokens int
@@ -122,16 +132,20 @@ type ObservedRunner interface {
 
 // TelemetryEvent is a privacy-safe record for one agent HTTP operation.
 type TelemetryEvent struct {
-	RunID        string
-	Operation    string
-	Status       string
-	Duration     time.Duration
-	ToolCalls    int
-	RepairRounds int
-	LimitHit     string
-	PromptTokens int
-	OutputTokens int
-	ErrorClass   string
+	Event          string
+	RunID          string
+	Operation      string
+	Status         string
+	Model          string
+	Duration       time.Duration
+	ToolCalls      int
+	RepairRounds   int
+	LimitHit       string
+	PromptTokens   int
+	OutputTokens   int
+	CostUSD        float64
+	StructureValid *bool
+	ErrorClass     string
 }
 
 // TelemetrySink receives privacy-safe agent run records.
@@ -146,22 +160,11 @@ type SlogTelemetrySink struct {
 
 // Record emits only aggregate run metadata and a generated run ID.
 func (s SlogTelemetrySink) Record(ctx context.Context, event TelemetryEvent) {
-	logger := s.Logger
-	if logger == nil {
-		logger = slog.Default()
+	eventName := event.Event
+	if eventName == "" {
+		eventName = "agent_run_finished"
 	}
-	logger.InfoContext(ctx, "agent run completed",
-		"run_id", event.RunID,
-		"operation", event.Operation,
-		"status", event.Status,
-		"duration_ms", event.Duration.Milliseconds(),
-		"tool_calls", event.ToolCalls,
-		"repair_rounds", event.RepairRounds,
-		"limit_hit", event.LimitHit,
-		"prompt_tokens", event.PromptTokens,
-		"output_tokens", event.OutputTokens,
-		"error_class", event.ErrorClass,
-	)
+	s.emit(ctx, eventName, event)
 }
 
 // Runner generates candidate places and schedules using the injected tools.

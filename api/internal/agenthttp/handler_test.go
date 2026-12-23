@@ -197,12 +197,15 @@ func TestCreateCandidatesEmitsPrivacySafeTelemetry(t *testing.T) {
 	if response.Header().Get("X-Run-ID") == "" {
 		t.Fatal("missing opaque run ID")
 	}
-	if len(sink.events) != 1 {
-		t.Fatalf("telemetry events = %d, want 1", len(sink.events))
+	if len(sink.events) != 2 {
+		t.Fatalf("telemetry events = %d, want start and finish", len(sink.events))
 	}
-	event := sink.events[0]
-	if event.RunID == "" || event.RunID != response.Header().Get("X-Run-ID") || event.Operation != "candidates" || event.Status != "success" {
-		t.Fatalf("unexpected telemetry event: %#v", event)
+	start, finish := sink.events[0], sink.events[1]
+	if start.Event != "agent_run_started" || finish.Event != "agent_run_finished" {
+		t.Fatalf("unexpected lifecycle events: %#v", sink.events)
+	}
+	if start.RunID == "" || start.RunID != finish.RunID || start.RunID != response.Header().Get("X-Run-ID") || finish.Operation != "candidates" || finish.Status != "success" {
+		t.Fatalf("unexpected telemetry events: %#v", sink.events)
 	}
 }
 

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
+	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/groups"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
@@ -31,6 +33,26 @@ type scopedTools struct {
 	reverse       map[string]string
 	pinned        []string
 	removed       []string
+	mu            sync.Mutex
+	steps         []ToolStep
+}
+
+func (t *scopedTools) recordStep(name string, duration time.Duration, valid bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.steps = append(t.steps, ToolStep{
+		Name:           name,
+		Duration:       duration,
+		StructureValid: valid,
+	})
+}
+
+func (t *scopedTools) Steps() []ToolStep {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := make([]ToolStep, len(t.steps))
+	copy(out, t.steps)
+	return out
 }
 
 func (t *scopedTools) accountID(alias string) (string, error) {
@@ -41,7 +63,9 @@ func (t *scopedTools) accountID(alias string) (string, error) {
 	return accountID, nil
 }
 
-func (t *scopedTools) GetProfile(ctx context.Context, alias string) (Profile, error) {
+func (t *scopedTools) GetProfile(ctx context.Context, alias string) (_ Profile, err error) {
+	started := time.Now()
+	defer func() { t.recordStep("get_profile", time.Since(started), !errors.Is(err, ErrUnknownParticipant)) }()
 	accountID, err := t.accountID(alias)
 	if err != nil {
 		return Profile{}, err
@@ -59,10 +83,15 @@ func (t *scopedTools) GetProfile(ctx context.Context, alias string) (Profile, er
 }
 
 func (t *scopedTools) SearchPlaces(_ context.Context, filter places.Filter) ([]places.Place, error) {
-	return t.catalog.Candidates(filter), nil
+	started := time.Now()
+	res := t.catalog.Candidates(filter)
+	t.recordStep("search_places", time.Since(started), true)
+	return res, nil
 }
 
-func (t *scopedTools) GetMenu(_ context.Context, placeID string) ([]places.MenuItem, error) {
+func (t *scopedTools) GetMenu(_ context.Context, placeID string) (_ []places.MenuItem, err error) {
+	started := time.Now()
+	defer func() { t.recordStep("get_menu", time.Since(started), err == nil) }()
 	if _, ok := t.catalog.Place(placeID); !ok {
 		return nil, ErrToolUnavailable
 	}
@@ -73,7 +102,9 @@ func (t *scopedTools) GetMenu(_ context.Context, placeID string) ([]places.MenuI
 	return items, nil
 }
 
-func (t *scopedTools) GetTravelTime(_ context.Context, from, to string) (TravelTime, error) {
+func (t *scopedTools) GetTravelTime(_ context.Context, from, to string) (_ TravelTime, err error) {
+	started := time.Now()
+	defer func() { t.recordStep("get_travel_time", time.Since(started), err == nil) }()
 	minutes, distance, ok := t.matrix.Lookup(from, to)
 	if !ok {
 		return TravelTime{}, ErrToolUnavailable
@@ -81,7 +112,9 @@ func (t *scopedTools) GetTravelTime(_ context.Context, from, to string) (TravelT
 	return TravelTime{Minutes: minutes, DistanceM: distance}, nil
 }
 
-func (t *scopedTools) GetWeather(ctx context.Context, placeID string) (weather.Forecast, error) {
+func (t *scopedTools) GetWeather(ctx context.Context, placeID string) (_ weather.Forecast, err error) {
+	started := time.Now()
+	defer func() { t.recordStep("get_weather", time.Since(started), err == nil) }()
 	if _, ok := t.catalog.Place(placeID); !ok || t.weather == nil {
 		return weather.Forecast{}, ErrToolUnavailable
 	}
@@ -93,7 +126,9 @@ func (t *scopedTools) GetWeather(ctx context.Context, placeID string) (weather.F
 	return forecast, nil
 }
 
-func (t *scopedTools) ComputeCost(_ context.Context, stops []Stop) (CostResult, error) {
+func (t *scopedTools) ComputeCost(_ context.Context, stops []Stop) (_ CostResult, err error) {
+	started := time.Now()
+	defer func() { t.recordStep("compute_cost", time.Since(started), !errors.Is(err, ErrUnknownParticipant)) }()
 	converted, err := t.convertStops(stops)
 	if err != nil {
 		return CostResult{}, err
@@ -131,7 +166,9 @@ func (t *scopedTools) ComputeCost(_ context.Context, stops []Stop) (CostResult, 
 	return CostResult{MemberVND: memberVND, TotalVND: result.TotalVND}, nil
 }
 
-func (t *scopedTools) ValidatePlan(ctx context.Context, stops []Stop) (planvalidation.Result, error) {
+func (t *scopedTools) ValidatePlan(ctx context.Context, stops []Stop) (_ planvalidation.Result, err error) {
+	started := time.Now()
+	defer func() { t.recordStep("validate_plan", time.Since(started), !errors.Is(err, ErrUnknownParticipant)) }()
 	converted, err := t.convertStops(stops)
 	if err != nil {
 		return planvalidation.Result{}, err

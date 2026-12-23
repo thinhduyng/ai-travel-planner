@@ -7,3 +7,5 @@ CREATE TABLE IF NOT EXISTS draft_plans (
  id text PRIMARY KEY, draft_id text NOT NULL UNIQUE REFERENCES drafts(id), group_id text NOT NULL REFERENCES groups(id),
  version bigint NOT NULL, stops jsonb NOT NULL, result jsonb NOT NULL
 );
+ALTER TABLE drafts ADD COLUMN IF NOT EXISTS run_id text NOT NULL DEFAULT '';
+ALTER TABLE draft_plans ADD COLUMN IF NOT EXISTS run_id text NOT NULL DEFAULT '';

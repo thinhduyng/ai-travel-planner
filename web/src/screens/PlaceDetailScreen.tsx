@@ -1,5 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ApiError, getPlaceDetail } from '../api';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  addCheckIn,
+  addPlaceReview,
+  addWantToGo,
+  ApiError,
+  getPlaceDetail,
+  listCheckIns,
+  listPlaceReviews,
+  listWantToGo,
+  type PlaceReview,
+} from '../api';
 import {
   IconBuilding,
   IconChevronLeft,
@@ -19,6 +29,7 @@ import {
   type WeekdayKey,
 } from '../i18n';
 import { useRouter } from '../router';
+import { useApp } from '../context';
 import { formatCurrency } from '../storage';
 import type { PlaceDetailResponse } from '../types';
 
@@ -30,9 +41,20 @@ function formatHoursRow(periods: [string, string][] | undefined, closedText: str
 export function PlaceDetailScreen({ placeId }: { placeId: string }) {
   const { t, locale } = useI18n();
   const { location, back } = useRouter();
+  const { me } = useApp();
   const [data, setData] = useState<PlaceDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reviews, setReviews] = useState<PlaceReview[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState<string | null>(null);
+  const [wantToGo, setWantToGo] = useState(false);
+  const [checkedIn, setCheckedIn] = useState(false);
+  const [reviewStars, setReviewStars] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   const selectedWeekday = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -64,6 +86,82 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeId]);
+
+  useEffect(() => {
+    let active = true;
+    setActivityLoading(true);
+    setActivityError(null);
+    void Promise.all([
+      me ? listPlaceReviews(placeId) : Promise.resolve({ reviews: [] }),
+      me ? listWantToGo() : Promise.resolve({ want_to_go: [] }),
+      me ? listCheckIns() : Promise.resolve({ check_ins: [] }),
+    ])
+      .then(([reviewResponse, wantResponse, checkInResponse]) => {
+        if (!active) return;
+        setReviews(reviewResponse.reviews ?? []);
+        setWantToGo(wantResponse.want_to_go.some((item) => item.place_id === placeId));
+        setCheckedIn(checkInResponse.check_ins.some((item) => item.place_id === placeId));
+      })
+      .catch(() => {
+        if (active) setActivityError(t.activityError);
+      })
+      .finally(() => {
+        if (active) setActivityLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [me, placeId, t.activityError]);
+
+  const handleWantToGo = async () => {
+    if (!me || wantToGo) return;
+    setActivityError(null);
+    try {
+      await addWantToGo(placeId);
+      setWantToGo(true);
+    } catch {
+      setActivityError(t.activityError);
+    }
+  };
+
+  const handleCheckIn = async () => {
+    if (!me || checkedIn) return;
+    setActivityError(null);
+    try {
+      await addCheckIn(placeId);
+      setCheckedIn(true);
+    } catch {
+      setActivityError(t.activityError);
+    }
+  };
+
+  const handleSubmitReview = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!me || !reviewText.trim()) return;
+    setReviewSubmitting(true);
+    setReviewError(null);
+    setReviewNotice(null);
+    try {
+      const created = await addPlaceReview(placeId, reviewStars, reviewText.trim());
+      setReviews((prev) => [created, ...prev]);
+      setReviewText('');
+      setReviewNotice(locale === 'vi' ? 'Đã gửi đánh giá.' : 'Review submitted.');
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 403 || err.status === 409)) {
+        setReviewError(
+          locale === 'vi'
+            ? 'Bạn cần check-in tại địa điểm này trước khi viết đánh giá.'
+            : 'Check-in required before posting a review.',
+        );
+      } else {
+        setReviewError(
+          locale === 'vi' ? 'Không thể gửi đánh giá. Thử lại sau.' : 'Could not submit review.',
+        );
+      }
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
 
   const place = data?.place;
   const menu = data?.menu ?? [];
@@ -188,6 +286,41 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     </section>
   );
 
+  const renderPhotos = () => {
+    const photos = place?.photos ?? [];
+    if (!place || photos.length === 0) return null;
+    return (
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: photos.length > 1 ? 'repeat(auto-fit, minmax(220px, 1fr))' : '1fr',
+          gap: 12,
+          marginTop: 18,
+        }}
+      >
+        {photos.map((url, index) => (
+          <img
+            key={`${place.id}-photo-${index}`}
+            src={url}
+            alt={`${title} (${index + 1})`}
+            loading="lazy"
+            style={{
+              width: '100%',
+              height: photos.length > 1 ? 210 : 260,
+              objectFit: 'cover',
+              borderRadius: 16,
+              border: '1px solid var(--line)',
+              display: 'block',
+            }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+        ))}
+      </div>
+    );
+  };
+
   const renderSources = () => {
     if (!place) return null;
     return (
@@ -211,6 +344,106 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
       </p>
     );
   };
+
+  const renderActivity = () => (
+    <section className="v3-card" aria-labelledby="place-activity-title">
+      <h2 id="place-activity-title" className="h2" style={{ marginBottom: 12 }}>
+        {t.placeActivityTitle}
+      </h2>
+      {!me ? (
+        <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t.activitySignIn}</p>
+      ) : (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button type="button" className="btn-outline" onClick={() => void handleWantToGo()} disabled={wantToGo}>
+            {wantToGo ? t.wantToGoAdded : t.addWantToGo}
+          </button>
+          <button type="button" className="btn-outline" onClick={() => void handleCheckIn()} disabled={checkedIn}>
+            {checkedIn ? t.checkInAdded : t.checkIn}
+          </button>
+        </div>
+      )}
+      {activityLoading && <p style={{ margin: '12px 0 0', color: 'var(--text-muted)' }}>{t.activityLoading}</p>}
+      {activityError && <p role="alert" style={{ margin: '12px 0 0', color: 'var(--danger)' }}>{activityError}</p>}
+      <h3 className="h3" style={{ margin: '20px 0 8px' }}>{t.reviewsTitle}</h3>
+      {me && (
+        <form onSubmit={(e) => void handleSubmitReview(e)} style={{ marginBottom: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <label htmlFor="review-stars" style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              {locale === 'vi' ? 'Số sao' : 'Rating'}
+            </label>
+            <select
+              id="review-stars"
+              value={reviewStars}
+              onChange={(e) => setReviewStars(Number(e.target.value))}
+              style={{
+                border: '1px solid var(--control-border)',
+                borderRadius: 8,
+                padding: '6px 10px',
+                background: '#FFFFFF',
+                fontSize: 14,
+              }}
+            >
+              {[5, 4, 3, 2, 1].map((s) => (
+                <option key={s} value={s}>
+                  {'★'.repeat(s)} ({s}/5)
+                </option>
+              ))}
+            </select>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              type="text"
+              maxLength={500}
+              value={reviewText}
+              onChange={(e) => setReviewText(e.target.value)}
+              placeholder={
+                locale === 'vi'
+                  ? 'Chia sẻ trải nghiệm (cần check-in trước)...'
+                  : 'Write a review (requires check-in)...'
+              }
+              style={{
+                flex: 1,
+                minHeight: 42,
+                border: '1px solid var(--control-border)',
+                borderRadius: 10,
+                padding: '0 12px',
+                fontSize: 14,
+                background: '#FFFFFF',
+              }}
+            />
+            <button
+              type="submit"
+              className="btn-primary btn-primary-sm"
+              style={{ minHeight: 42, padding: '0 16px' }}
+              disabled={reviewSubmitting || !reviewText.trim()}
+            >
+              {locale === 'vi' ? 'Gửi' : 'Post'}
+            </button>
+          </div>
+          {reviewError && (
+            <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--danger)' }}>
+              {reviewError}
+            </p>
+          )}
+          {reviewNotice && (
+            <p role="status" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--green)' }}>
+              {reviewNotice}
+            </p>
+          )}
+        </form>
+      )}
+      {reviews.length === 0 ? (
+        <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t.noReviews}</p>
+      ) : (
+        reviews.map((review) => (
+          <div key={review.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line)' }}>
+            <div aria-label={`${review.stars}/5`}>{'★'.repeat(review.stars)}{'☆'.repeat(5 - review.stars)}</div>
+            <p style={{ margin: '4px 0 0' }}>{review.text}</p>
+          </div>
+        ))
+      )}
+    </section>
+  );
 
   return (
     <AppShell activeTab="explore" showBottomTabs={false}>
@@ -276,6 +509,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
                   {place.description}
                 </p>
               )}
+              {renderPhotos()}
 
               <div style={{ marginTop: 14, borderTop: '1px solid var(--line)' }}>
                 <div className="list-row" style={{ gap: 12, padding: '13px 0' }}>
@@ -301,6 +535,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
 
             <section style={{ padding: '22px 20px 0' }}>{renderOpeningHours()}</section>
             <div style={{ padding: '22px 20px 0' }}>{renderMenu()}</div>
+            <div style={{ padding: '18px 20px 0' }}>{renderActivity()}</div>
             <div style={{ padding: '18px 20px 0' }}>{renderSources()}</div>
           </div>
 
@@ -347,6 +582,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
                     {place.description}
                   </p>
                 )}
+                {renderPhotos()}
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 28px', marginTop: 18, fontSize: 15 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -390,6 +626,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
                 >
                   <section className="v3-card">{renderOpeningHours()}</section>
                   <section className="v3-card">{renderMenu()}</section>
+                  {renderActivity()}
                 </div>
               </div>
 

@@ -9,9 +9,28 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/thinhduyng/ai-travel-planner/api/internal/accounts"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/authhttp"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/profiles"
 )
+
+type meResponse struct {
+	ID        string   `json:"id"`
+	Role      string   `json:"role"`
+	Interests []string `json:"interests"`
+}
+
+func toMeResponse(ctx context.Context, profile profiles.Profile) meResponse {
+	role := string(authhttp.Role(ctx))
+	if role == "" {
+		role = string(accounts.RoleMember)
+	}
+	return meResponse{
+		ID:        profile.ID,
+		Role:      role,
+		Interests: profile.Interests,
+	}
+}
 
 // Store reads and replaces session-owned profile interests.
 type Store interface {
@@ -57,7 +76,7 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(profile)
+	_ = json.NewEncoder(w).Encode(toMeResponse(r.Context(), profile))
 }
 
 // UpdateProfile replaces interests for the authenticated session actor.
@@ -101,5 +120,5 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(profile)
+	_ = json.NewEncoder(w).Encode(toMeResponse(r.Context(), profile))
 }

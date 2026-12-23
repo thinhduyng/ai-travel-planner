@@ -36,10 +36,21 @@ func (s *fakePostStore) Approve(_ context.Context, id string) error {
 	}
 	return ErrNotFound
 }
-func (s *fakePostStore) Feed(context.Context) ([]Post, error) {
+func (s *fakePostStore) Feed(context.Context, string) ([]Post, error) {
 	out := []Post{}
 	for _, p := range s.posts {
 		if p.Status == StatusApproved {
+			p.LikeCount = s.likes
+			p.CommentCount = len(s.comment)
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+func (s *fakePostStore) ListPending(context.Context) ([]Post, error) {
+	out := []Post{}
+	for _, p := range s.posts {
+		if p.Kind == KindPromotion && p.Status == StatusPending {
 			out = append(out, p)
 		}
 	}
@@ -111,6 +122,10 @@ func TestBusinessPromotionNeedsAdminApproval(t *testing.T) {
 	feed := postRequest(t, accounts.RoleMember, http.HandlerFunc(h.Feed), http.MethodGet, "/v1/feed", "")
 	if strings.Contains(feed.Body.String(), "Offer") {
 		t.Fatal("unapproved promotion appeared in feed")
+	}
+	pending := postRequest(t, accounts.RoleAdmin, http.HandlerFunc(h.Pending), http.MethodGet, "/v1/admin/posts/pending", "")
+	if pending.Code != http.StatusOK || !strings.Contains(pending.Body.String(), "Offer") {
+		t.Fatalf("pending response = %d: %s", pending.Code, pending.Body.String())
 	}
 }
 

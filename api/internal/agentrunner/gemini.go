@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -20,30 +22,36 @@ const (
 	// DefaultGeminiBaseURL is the Google Gemini Developer REST API base URL.
 	DefaultGeminiBaseURL = "https://generativelanguage.googleapis.com/v1beta"
 	maxGeminiBodyBytes   = 2 * 1024 * 1024
+	maxRetryAfterWait    = 20 * time.Second
+	maxConfiguredRetries = 6
 )
 
 // GeminiConfig configures the Google Gemini REST client.
 type GeminiConfig struct {
-	APIKey     string
-	Model      string
-	BaseURL    string
-	Client     *http.Client
-	MaxRetries int
+	APIKey          string
+	FallbackAPIKeys []string
+	Model           string
+	BaseURL         string
+	Client          *http.Client
+	MaxRetries      int
+	Backoff         func(attempt int) time.Duration
 }
 
 // GeminiClient calls Google Gemini generateContent with strict JSON response schemas.
 type GeminiClient struct {
-	apiKey     string
+	apiKeys    []string
+	keyIdx     atomic.Uint64
 	model      string
 	baseURL    string
 	client     *http.Client
 	maxRetries int
+	backoff    func(attempt int) time.Duration
 }
 
 // NewGeminiClient constructs a validated Gemini REST client.
 func NewGeminiClient(cfg GeminiConfig) (*GeminiClient, error) {
-	key := strings.TrimSpace(cfg.APIKey)
-	if key == "" {
+	keys := collectAPIKeys(cfg.APIKey, cfg.FallbackAPIKeys...)
+	if len(keys) == 0 {
 		return nil, errors.New("missing Gemini API key")
 	}
 	model := strings.TrimSpace(cfg.Model)
@@ -62,36 +70,126 @@ func NewGeminiClient(cfg GeminiConfig) (*GeminiClient, error) {
 	if httpClient == nil {
 		httpClient = &http.Client{Timeout: 45 * time.Second}
 	}
+	backoff := cfg.Backoff
+	if backoff == nil {
+		backoff = func(attempt int) time.Duration {
+			d := time.Duration(3<<uint(attempt-1)) * time.Second
+			if d > maxRetryAfterWait {
+				return maxRetryAfterWait
+			}
+			return d
+		}
+	}
 	return &GeminiClient{
-		apiKey:     key,
+		apiKeys:    keys,
 		model:      model,
 		baseURL:    baseURL,
 		client:     httpClient,
 		maxRetries: cfg.MaxRetries,
+		backoff:    backoff,
 	}, nil
 }
 
 // GeminiFromEnv configures a GeminiClient from server environment variables.
-// When LLM_API_KEY is unset, it returns (nil, nil) so offline servers stay running with 503 on agent routes.
+// When no API key is set, it returns (nil, nil) so offline servers stay running with 503 on agent routes.
 func GeminiFromEnv() (*GeminiClient, error) {
-	key := strings.TrimSpace(os.Getenv("LLM_API_KEY"))
-	if key == "" {
+	keys := collectAPIKeys(
+		os.Getenv("LLM_API_KEY"),
+		os.Getenv("LLM_API_KEY_FALLBACK"),
+		os.Getenv("LLM_API_KEYS"),
+	)
+	if len(keys) == 0 {
 		return nil, nil
 	}
 	provider := strings.ToLower(strings.TrimSpace(os.Getenv("LLM_PROVIDER")))
 	if provider != "" && provider != "gemini" {
 		return nil, fmt.Errorf("unsupported LLM_PROVIDER %q", provider)
 	}
+	maxRetries := 3
+	if raw := strings.TrimSpace(os.Getenv("LLM_MAX_RETRIES")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 || n > maxConfiguredRetries {
+			return nil, fmt.Errorf("invalid LLM_MAX_RETRIES %q (want 0..%d)", raw, maxConfiguredRetries)
+		}
+		maxRetries = n
+	}
 	return NewGeminiClient(GeminiConfig{
-		APIKey:     key,
-		Model:      os.Getenv("LLM_MODEL"),
-		BaseURL:    os.Getenv("LLM_BASE_URL"),
-		MaxRetries: 3,
+		APIKey:          keys[0],
+		FallbackAPIKeys: keys[1:],
+		Model:           os.Getenv("LLM_MODEL"),
+		BaseURL:         os.Getenv("LLM_BASE_URL"),
+		MaxRetries:      maxRetries,
 	})
+}
+
+func collectAPIKeys(primary string, extra ...string) []string {
+	seen := make(map[string]struct{})
+	out := make([]string, 0, 1+len(extra))
+	add := func(raw string) {
+		for _, part := range strings.Split(raw, ",") {
+			k := strings.TrimSpace(part)
+			if k == "" {
+				continue
+			}
+			if _, ok := seen[k]; ok {
+				continue
+			}
+			seen[k] = struct{}{}
+			out = append(out, k)
+		}
+	}
+	add(primary)
+	for _, e := range extra {
+		add(e)
+	}
+	return out
+}
+
+func (g *GeminiClient) currentKey() (uint64, string) {
+	idx := g.keyIdx.Load() % uint64(len(g.apiKeys))
+	return idx, g.apiKeys[idx]
+}
+
+func (g *GeminiClient) advanceKey(usedIdx uint64) {
+	if len(g.apiKeys) <= 1 {
+		return
+	}
+	next := (usedIdx + 1) % uint64(len(g.apiKeys))
+	g.keyIdx.CompareAndSwap(usedIdx, next)
 }
 
 // ModelName returns the configured Gemini model identifier.
 func (g *GeminiClient) ModelName() string { return g.model }
+
+// Score computes a compatibility score from two interest lists. The payload
+// contains no account identifiers or contact information.
+func (g *GeminiClient) Score(ctx context.Context, mine, theirs []string) (int, string, error) {
+	var out struct {
+		Score  int    `json:"score"`
+		Reason string `json:"reason"`
+	}
+	_, err := g.callJSON(
+		ctx,
+		"You score travel compatibility from two lists of interests. Return a strict JSON object with score from 0 to 100 and a short reason. Use only the interests provided.",
+		map[string]any{"first_interests": mine, "second_interests": theirs},
+		map[string]any{
+			"type": "OBJECT",
+			"properties": map[string]any{
+				"score":  map[string]any{"type": "INTEGER"},
+				"reason": map[string]any{"type": "STRING"},
+			},
+			"required": []string{"score", "reason"},
+		},
+		&out,
+	)
+	if err != nil {
+		return 0, "", err
+	}
+	if out.Score < 0 || out.Score > 100 || strings.TrimSpace(out.Reason) == "" {
+		return 0, "", errors.New("invalid companion score")
+	}
+	return out.Score, strings.TrimSpace(out.Reason), nil
+}
 
 // ScoreCandidates asks Gemini to score eligible catalog places against participant interests.
 func (g *GeminiClient) ScoreCandidates(ctx context.Context, prompt CandidatePrompt) (CandidateOutput, Usage, error) {
@@ -173,21 +271,30 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 	endpoint := fmt.Sprintf("%s/models/%s:generateContent", g.baseURL, url.PathEscape(g.model))
 	var body []byte
 	var statusCode int
+	var retryWait time.Duration
+	var skipBackoff bool
+	switchedKeys := 0
+	backoffAttempt := 0
 	for attempt := 0; attempt <= g.maxRetries; attempt++ {
-		if attempt > 0 {
-			backoff := time.Duration(3<<uint(attempt-1)) * time.Second
+		if attempt > 0 && !skipBackoff {
+			wait := retryWait
+			if wait <= 0 {
+				wait = g.backoff(backoffAttempt)
+			}
 			select {
 			case <-ctx.Done():
 				return Usage{}, ctx.Err()
-			case <-time.After(backoff):
+			case <-time.After(wait):
 			}
 		}
+		skipBackoff = false
+		keyIdx, apiKey := g.currentKey()
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(encoded))
 		if err != nil {
 			return Usage{}, errors.New("build model request failed")
 		}
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("x-goog-api-key", g.apiKey)
+		req.Header.Set("x-goog-api-key", apiKey)
 
 		resp, err := g.client.Do(req) // #nosec G704 -- URL is operator-configured Gemini endpoint, validated at startup
 		if err != nil {
@@ -197,6 +304,7 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 			return Usage{}, errors.New("model transport error")
 		}
 		statusCode = resp.StatusCode
+		retryAfterHeader := resp.Header.Get("Retry-After")
 		body, err = io.ReadAll(io.LimitReader(resp.Body, maxGeminiBodyBytes))
 		_ = resp.Body.Close()
 		if err != nil {
@@ -205,8 +313,30 @@ func (g *GeminiClient) callJSON(ctx context.Context, system string, payload any,
 		if statusCode == http.StatusOK {
 			break
 		}
+		if (statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden) && len(g.apiKeys) > 1 {
+			g.advanceKey(keyIdx)
+			if switchedKeys < len(g.apiKeys)-1 && attempt < g.maxRetries {
+				switchedKeys++
+				skipBackoff = true
+				retryWait = 0
+				continue
+			}
+		}
 		if (statusCode == http.StatusTooManyRequests || statusCode == http.StatusServiceUnavailable) && attempt < g.maxRetries {
+			if len(g.apiKeys) > 1 && switchedKeys < len(g.apiKeys)-1 {
+				g.advanceKey(keyIdx)
+				switchedKeys++
+				skipBackoff = true
+				retryWait = 0
+				continue
+			}
+			g.advanceKey(keyIdx)
+			backoffAttempt++
+			retryWait = parseRetryAfter(retryAfterHeader, maxRetryAfterWait)
 			continue
+		}
+		if reason := sanitizeGeminiErrorStatus(body); reason != "" {
+			return Usage{}, fmt.Errorf("model request failed with status %d (%s)", statusCode, reason)
 		}
 		return Usage{}, fmt.Errorf("model request failed with status %d", statusCode)
 	}
@@ -285,4 +415,50 @@ func scheduleResponseSchema() map[string]any {
 		},
 		"required": []string{"stops"},
 	}
+}
+
+func parseRetryAfter(header string, maxWait time.Duration) time.Duration {
+	raw := strings.TrimSpace(header)
+	if raw == "" {
+		return 0
+	}
+	var wait time.Duration
+	if secs, err := strconv.Atoi(raw); err == nil {
+		if secs <= 0 {
+			return 0
+		}
+		wait = time.Duration(secs) * time.Second
+	} else if t, err := http.ParseTime(raw); err == nil {
+		wait = time.Until(t)
+		if wait <= 0 {
+			return 0
+		}
+	} else {
+		return 0
+	}
+	if maxWait > 0 && wait > maxWait {
+		return maxWait
+	}
+	return wait
+}
+
+func sanitizeGeminiErrorStatus(body []byte) string {
+	var env struct {
+		Error struct {
+			Status string `json:"status"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		return ""
+	}
+	status := strings.TrimSpace(env.Error.Status)
+	if status == "" || len(status) > 64 {
+		return ""
+	}
+	for _, r := range status {
+		if (r < 'A' || r > 'Z') && r != '_' {
+			return ""
+		}
+	}
+	return status
 }

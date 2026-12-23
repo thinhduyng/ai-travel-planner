@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/thinhduyng/ai-travel-planner/api/internal/agenthttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/holidays"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/places"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/planvalidation"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/weather"
@@ -112,7 +113,7 @@ func (r *Runner) ProposeCandidatesDetailed(ctx context.Context, run agenthttp.Ca
 // ProposeCandidatesObserved implements agenthttp.ObservedRunner.
 func (r *Runner) ProposeCandidatesObserved(ctx context.Context, run agenthttp.CandidateRun, tools agenthttp.Tools) (agenthttp.CandidateOutcome, agenthttp.RunMeta, error) {
 	outcome, meta, err := r.ProposeCandidatesWithMeta(ctx, run, tools)
-	return outcome, toRunMeta(meta), err
+	return outcome, r.toRunMeta(meta), err
 }
 
 // ProposeCandidatesWithMeta generates 8-12 eligible candidates and returns run metadata.
@@ -163,6 +164,7 @@ func (r *Runner) ProposeCandidatesWithMeta(ctx context.Context, run agenthttp.Ca
 		GroupCapVND:  run.Group.CapVND,
 		Participants: participants,
 		Places:       summarizePlaces(shortlist),
+		Holidays:     holidays.ForDates(run.Trip.Dates),
 	}
 	out, usage, err := r.model.ScoreCandidates(dctx, prompt)
 	meta.Usage.Add(usage)
@@ -227,18 +229,34 @@ func (r *Runner) GenerateScheduleDetailed(ctx context.Context, run agenthttp.Sch
 // GenerateScheduleObserved implements agenthttp.ObservedRunner.
 func (r *Runner) GenerateScheduleObserved(ctx context.Context, run agenthttp.ScheduleRun, tools agenthttp.Tools) (agenthttp.ScheduleOutcome, agenthttp.RunMeta, error) {
 	outcome, meta, err := r.GenerateScheduleWithMeta(ctx, run, tools)
-	return outcome, toRunMeta(meta), err
+	return outcome, r.toRunMeta(meta), err
 }
 
-func toRunMeta(meta Meta) agenthttp.RunMeta {
+func (r *Runner) toRunMeta(meta Meta) agenthttp.RunMeta {
+	modelName := ""
+	if r != nil && r.model != nil {
+		if named, ok := r.model.(interface{ ModelName() string }); ok {
+			modelName = named.ModelName()
+		}
+	}
 	return agenthttp.RunMeta{
+		Model:        modelName,
 		LimitHit:     meta.LimitHit,
 		ToolCalls:    meta.ToolCalls,
+		ToolNames:    toolNames(meta.ToolLog),
 		RepairRounds: meta.RepairRounds,
 		Elapsed:      meta.Elapsed,
 		PromptTokens: meta.Usage.PromptTokens,
 		OutputTokens: meta.Usage.CandidatesTokens,
 	}
+}
+
+func toolNames(log []ToolCallRecord) []string {
+	out := make([]string, 0, len(log))
+	for _, call := range log {
+		out = append(out, call.Tool)
+	}
+	return out
 }
 
 // GenerateScheduleWithMeta builds and repairs a schedule within hard limits, returning metadata.
@@ -443,6 +461,7 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 		Menus:                menus,
 		Travel:               travelEdges,
 		Weather:              rainSummaries,
+		Holidays:             holidays.ForDates(run.Trip.Dates),
 	}
 
 	aliases := make([]string, len(participants))
@@ -542,6 +561,14 @@ func (r *Runner) runScheduleLoop(ctx context.Context, budget *Budget, run agenth
 	if propErr != nil {
 		if budget.CheckTime() != nil || errors.Is(propErr, context.DeadlineExceeded) {
 			applyLimitWarning(&meta, ErrTimeLimit)
+			fallback := buildFallbackStops(run.Trip, aliases, inspected, rawMenus, travelMap, rainSummaries, run.Pinned, lowestCap, run.Group.CapVND)
+			return finishOutcome(fallback, bestCost, bestTotal, aliases, budget, meta)
+		}
+		if isTransientModelError(propErr) {
+			// A provider rate limit or temporary outage can happen after all trusted
+			// inputs have been collected. Keep the request usable with the
+			// deterministic fallback instead of recording a missing
+			// plan in the eval output.
 			fallback := buildFallbackStops(run.Trip, aliases, inspected, rawMenus, travelMap, rainSummaries, run.Pinned, lowestCap, run.Group.CapVND)
 			return finishOutcome(fallback, bestCost, bestTotal, aliases, budget, meta)
 		}
@@ -781,6 +808,17 @@ func buildMeta(budget *Budget, meta Meta) Meta {
 
 func isLimitErr(err error) bool {
 	return errors.Is(err, ErrTimeLimit) || errors.Is(err, ErrToolLimit) || errors.Is(err, ErrRepairLimit)
+}
+
+func isTransientModelError(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "status 429") ||
+		strings.Contains(message, "status 503") ||
+		strings.Contains(message, "resource_exhausted") ||
+		strings.Contains(message, "service_unavailable")
 }
 
 func limitErrFor(hit string) error {
@@ -1165,6 +1203,24 @@ func checkTripRules(stops []agenthttp.Stop, trip agenthttp.TripRequest, travel m
 				if gap < mins {
 					violations = append(violations, fmt.Sprintf("start_travel: stop %d starts %dm after %s but travel from %s takes %dm; start at or after %s", firstIdx, gap, trip.DailyStart, trip.StartPlaceID, mins, fromTime.Add(time.Duration(mins)*time.Minute).Format("15:04")))
 				}
+			}
+		}
+		for i := 1; i < len(indices); i++ {
+			prevIdx := indices[i-1]
+			currentIdx := indices[i]
+			prev := stops[prevIdx]
+			current := stops[currentIdx]
+			if prev.PlaceID == current.PlaceID {
+				continue
+			}
+			mins, ok := travel[[2]string{prev.PlaceID, current.PlaceID}]
+			if !ok {
+				violations = append(violations, fmt.Sprintf("travel_time: stop %d (%s) has unknown travel time from stop %d (%s)", currentIdx, current.PlaceID, prevIdx, prev.PlaceID))
+				continue
+			}
+			gap := int(current.Start.Sub(prev.End).Minutes())
+			if gap < mins {
+				violations = append(violations, fmt.Sprintf("travel_time: stop %d (%s) starts %dm after stop %d (%s) but travel takes %dm", currentIdx, current.PlaceID, gap, prevIdx, prev.PlaceID, mins))
 			}
 		}
 	}

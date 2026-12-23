@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PA#5 Audit Report — AI Travel Planner</title>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --text: #1c2420;
+      --muted: #526059;
+      --border: #dce2de;
+      --border-strong: #c2cdc6;
+      --accent: #1d6b4d;
+      --accent-soft: #e6f2ec;
+      --ok-bg: #e6f4ea;
+      --ok-text: #176037;
+      --warn-bg: #fef4dd;
+      --warn-text: #855200;
+      --warn-border: #efc874;
+      --bad-bg: #fdeaea;
+      --bad-text: #8f1d1d;
+      --bad-border: #ebb2b2;
+      --info-bg: #e8f1fb;
+      --info-text: #184a7d;
+      --code-bg: #f1f4f2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+
+    header.report-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+
+    header.report-header h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .meta-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .meta-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 24px;
+    }
+
+    nav.toc strong {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 12px;
+    }
+
+    nav.toc a {
+      display: inline-block;
+      margin: 3px 12px 3px 0;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    nav.toc a:hover {
+      text-decoration: underline;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      page-break-inside: avoid;
+    }
+
+    section.card h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      line-height: 1.3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section.card h3 {
+      margin: 18px 0 8px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .pts {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .heading-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .badge-bad { background: var(--bad-bg); color: var(--bad-text); border-color: var(--bad-border); }
+    .badge-info { background: var(--info-bg); color: var(--info-text); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 6px;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    ul, ol {
+      margin: 6px 0 10px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin: 5px 0;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      word-break: break-word;
+    }
+
+    .file-ref {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #164e38;
+    }
+
+    .callout {
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+    }
+
+    .callout-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      border-left-color: #c77d00;
+    }
+
+    .callout-bad {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+      border-left-color: #b52b2b;
+    }
+
+    .callout-info {
+      background: var(--info-bg);
+      border-color: #bdd6f2;
+      border-left-color: #1e60a3;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin: 0 0 4px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .callout p:last-child, .callout ul:last-child, .callout ol:last-child {
+      margin-bottom: 0;
+    }
+
+    .priority-list {
+      counter-reset: step;
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .priority-list li {
+      counter-increment: step;
+      position: relative;
+      padding: 12px 16px 12px 52px;
+      margin: 10px 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .priority-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 14px;
+      top: 12px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .subbox {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .subbox h3 {
+      margin-top: 0;
+    }
+
+    footer.report-footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 28px;
+    }
+
+    @media print {
+      body { background: #fff; font-size: 12px; }
+      .container { max-width: none; padding: 0; }
+      nav.toc { display: none; }
+      header.report-header, section.card {
+        border: 1px solid #ccc;
+        box-shadow: none;
+        margin-bottom: 14px;
+        padding: 16px 18px;
+      }
+      section.card { page-break-inside: auto; }
+      .callout, .subbox, tr, .priority-list li { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="report-header">
+      <h1>PA#5 Audit Report — AI Travel Planner</h1>
+      <p class="subtitle">
+        Thorough check against <code>notes/PA#5 rubric — Final build and operations (23KTPM1).txt</code>
+      </p>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Submission Due</span>
+          <span class="meta-value">Thu Dec 24, 2026, 22:00</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Marking Window</span>
+          <span class="meta-value">Dec 25–31, 2026, 22:00</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Audited Working Tree</span>
+          <span class="meta-value"><code>main</code> · merge commit <code>e5ac0bd</code> (PR #26)</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Automated Checks</span>
+          <span class="meta-value"><span class="badge badge-warn">Local partial</span> <code>go test ./...</code>, <code>go vet ./...</code>, <code>golangci-lint</code> (0 issues), <code>gofmt</code>, <code>web</code> build/typecheck, 12/12 web tests, and <code>git diff --check</code> pass; Windows <code>-race</code> blocked by TSan</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="Contents">
+      <strong>Jump to:</strong>
+      <a href="#summary">Summary</a>
+      <a href="#c1">C1: Deployment</a>
+      <a href="#c2">C2: Rest of Scope</a>
+      <a href="#c3">C3: Logs, Metrics &amp; Traces</a>
+      <a href="#c4">C4: Agent vs Manual</a>
+      <a href="#c5">C5: Post-mortem</a>
+      <a href="#c6">C6: AI-LOG.md</a>
+      <a href="#deliverables">Deliverables</a>
+      <a href="#priority">Priority Order</a>
+    </nav>
+
+    <section class="card" id="summary">
+      <h2>High-Level Status Summary <span class="pts">100 points total</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Criterion</th>
+              <th class="num">Pts</th>
+              <th>Current State</th>
+              <th>Biggest Gaps</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td><a href="#c1">Public deployment of <code>pa5</code></a></td>
+              <td class="num">10</td>
+              <td><span class="badge badge-warn">Partial</span></td>
+              <td><code>deploy.yml</code> now passes <code>BUILD_COMMIT</code> (<code>54659ff</code>) and untracked <code>ACCESS.md</code> exists locally with 4 role accounts. Runtime <code>GET /version</code> for <code>e5ac0bd</code>, observability access in <code>ACCESS.md</code>, dedicated marking passwords, synced deployment docs, and the <code>pa5</code> tag remain pending.</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td><a href="#c2">The rest of the scope (10 parts)</a></td>
+              <td class="num">25</td>
+              <td><span class="badge badge-warn">Partial</span></td><td>Current <code>main</code> includes the Phase 2 frontend flows for photos, reviews, reports, posts, and companions. Remaining work is public deployment verification for the ten flows and Criterion 2 evidence.</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td><a href="#c3">Logs, metrics and traces</a></td>
+              <td class="num">20</td>
+              <td><span class="badge badge-warn">Local partial</span></td>
+              <td>PR #26 added per-step <code>agent_tool_call</code> (duration + <code>structure_valid</code>), <code>agent_model_call</code> (model, tokens, est. <code>cost_usd</code>), <code>agent_repair</code>, and <code>POST /v1/telemetry/planning-session</code>. Production dashboard, SLO, fired alert, read-only observability access, and production verification of the frontend session-timing events remain pending.</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td><a href="#c4">Agent vs manual mode (10 requests)</a></td>
+              <td class="num">15</td>
+              <td><span class="badge badge-warn">Local instrumentation done</span></td>
+              <td>The frontend and backend now emit system-timed planning-session events with mode, request ID, run ID, edits, and violations. <code>docs/manual-vs-agent.md</code> remains an unfilled evidence template, and 0/10 comparison pairs have been run on the deployment.</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td><a href="#c5">Incident post-mortem</a></td>
+              <td class="num">20</td>
+              <td><span class="badge badge-ok">Mostly Done</span></td>
+              <td>Verified <code>d12</code> HTTP 429 incident (<code>baa9f88</code>, <code>eacca82</code>), and PR #26 added a 429 retry/backoff regression test (<code>bfe2132</code>). Link <code>bfe2132</code> in the follow-up table, replace generic <code>"Team"</code> owners, and close production metric/alert follow-ups once C3 is live.</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td><a href="#c6"><code>AI-LOG.md</code></a></td>
+              <td class="num">10</td>
+              <td><span class="badge badge-warn">Partial</span></td>
+              <td>Has PA5 entries through early Dec 21, but missing PR #26 Phase 1 work, final deploy + <code>/version</code>, observability/alerting, manual-vs-agent study, and <strong>production-measured</strong> cost per plan.</td>
+            </tr>
+            <tr>
+              <td>—</td>
+              <td><a href="#deliverables">Submission deliverables</a></td>
+              <td class="num">—</td>
+              <td><span class="badge badge-warn">Partial</span></td>
+              <td><code>PA5.md</code>, <code>SELF_ASSESSMENT_REPORT.md</code>, and untracked <code>ACCESS.md</code> exist (docs are stale vs PR #26 and <code>ACCESS.md</code> lacks observability access). <code>pa5</code> tag, walkthrough video, and zip package remain pending.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CRITERION 1 -->
+    <section class="card" id="c1">
+      <h2>
+        <span class="heading-left">Criterion 1: A public deployment of <code>pa5</code> <span class="badge badge-warn">Partial</span></span>
+        <span class="pts">10 points</span>
+      </h2>
+
+      <h3>What PA5 requires</h3>
+      <ul>
+        <li>Public HTTPS URL reachable on both marking attempts (Dec 25–31, 60s cold-start allowance).</li>
+        <li>A version endpoint or page footer showing the exact commit hash of <code>pa5</code>.</li>
+        <li>Working accounts in <code>ACCESS.md</code> for every role (<code>member</code>, 2nd <code>member</code>, <code>business</code>, <code>admin</code>).</li>
+        <li>Model API key kept strictly in the backend.</li>
+        <li><code>PA5.md</code> documents: how deployment is made, where each environment's configuration lives, and how to roll back to the previous release.</li>
+      </ul>
+
+      <h3>How it's currently done</h3>
+      <ul>
+        <li>Automated Cloud Run deploy pipeline in <span class="file-ref">.github/workflows/deploy.yml</span> (<code>atp-travel-planner-14245</code> / <code>ai-travel-planner</code> / <code>asia-southeast1</code>), served over HTTPS via <span class="file-ref">Dockerfile</span>.</li>
+        <li><code>BUILD_COMMIT</code> is now passed during build in <span class="file-ref">.github/workflows/deploy.yml:52</span> (<code>54659ff</code>) and exposed by <code>GET /version</code> in <span class="file-ref">api/internal/server/server.go:94-96</span> (defaulting to <code>"unknown"</code> when unset).</li>
+        <li>Role support (<code>member</code>, <code>business</code>, <code>admin</code>) added via <span class="file-ref">api/internal/accounts/005_account_roles.sql</span>, enforced via <code>RequireRole</code> in <span class="file-ref">api/internal/authhttp/authhttp.go</span>, and exposed in <code>GET /v1/me</code> (<span class="file-ref">api/internal/profilehttp/handler.go</span>, <code>50f6bb3</code>).</li>
+        <li><code>LLM_API_KEY</code> stays server-side (<span class="file-ref">api/internal/agentrunner/gemini.go:83-98</span>). Untracked local <code>ACCESS.md</code> exists and is ignored by git (<code>git ls-files ACCESS.md</code> is empty).</li>
+      </ul>
+
+      <div class="callout callout-warn">
+        <p class="callout-title">Things to look out for / check</p>
+        <ol>
+          <li><strong>Runtime identity &amp; doc drift:</strong> <code>main</code> is now at <code>e5ac0bd</code> (PR #26). Meanwhile <span class="file-ref">PA5.md</span> still lists revision <code>00004-jqw</code> (<code>2601650</code>) and <span class="file-ref">evidence/pa5/deployment/cloud-run-revision.md</span> lists revision <code>00007-9xc</code> (<code>905e42a</code>). Verify the live Cloud Run revision and confirm <code>GET /version</code> returns <code>e5ac0bd</code> (or final release SHA).</li>
+          <li><strong>Local <code>ACCESS.md</code> is incomplete &amp; reuses public demo passwords:</strong> It lists 4 role accounts (2 members, 1 business, 1 admin) matching the public passwords committed in <span class="file-ref">api/cmd/provision-demo-accounts/demo-accounts.json</span>, its verification checkboxes are unchecked, and it does <strong>not</strong> yet include read-only observability access required for Criterion 3. Consider provisioning fresh dedicated marking passwords.</li>
+          <li><strong>Existing production accounts won't automatically get <code>business</code>/<code>admin</code> roles:</strong> <span class="file-ref">api/internal/accounts/005_account_roles.sql</span> defaults existing rows to <code>'member'</code>, and <code>CreateIfMissingWithRole</code> in <span class="file-ref">api/internal/accounts/accounts.go:156</span> uses <code>ON CONFLICT (id) DO NOTHING</code>. Re-running <code>provision-demo-accounts</code> will <strong>not</strong> promote existing rows — provision fresh marking accounts or update roles in Supabase.</li>
+          <li><strong>New DB migrations on boot:</strong> PR #26 added migrations <code>011_problem_reports_place_categories</code> and <code>012_companion_safety</code> in <span class="file-ref">api/cmd/server/backend.go:51</span>, plus <code>ALTER TABLE ... ADD COLUMN IF NOT EXISTS run_id</code> in <span class="file-ref">api/internal/drafts/001_drafts.sql</span>. Verify startup succeeds cleanly against production Postgres.</li>
+          <li><strong>In-memory sessions &amp; login limiter on Cloud Run:</strong> Sessions are in-memory (<code>sessions.New</code>) so restarts/scale-out sign users out, and <code>loginLimiter</code> keys on <code>r.RemoteAddr</code> (behind a proxy, users may share one bucket).</li>
+        </ol>
+      </div>
+
+      <h3>What's missing</h3>
+      <ul>
+        <li>Confirm the Cloud Run deploy of <code>e5ac0bd</code> (or final release commit) completed and verify <code>GET /version</code> returns that exact SHA.</li>
+        <li>Verify all 4 role accounts (2 members, 1 business, 1 admin) can sign in and perform role-guarded actions on Cloud Run; switch to dedicated marking passwords and add read-only observability access to local untracked <code>ACCESS.md</code>.</li>
+        <li>Update <span class="file-ref">PA5.md</span> and <span class="file-ref">evidence/pa5/deployment/cloud-run-revision.md</span> to agree on the final deployed revision/SHA and verified rollback revision.</li>
+        <li>After final deployment verification, create and push the <code>pa5</code> git tag (currently only <code>pa2</code> and <code>pa3</code> exist).</li>
+      </ul>
+    </section>
+
+    <!-- CRITERION 2 -->
+    <section class="card" id="c2">
+      <h2>
+        <span class="heading-left">Criterion 2: The rest of the scope <span class="badge badge-warn">Local implementation mostly done · deployment evidence pending</span></span>
+        <span class="pts">25 points</span>
+      </h2>
+      <p>All 10 parts of Brief Section 4 must work on the public deployment unless a Product Owner cut is documented in <code>PA5.md</code> with a link to the decision.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Part</th><th>Required on deployment</th><th>Current status</th><th>Remaining task</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1. Places</strong></td><td>Description, photos, map, menu with prices</td><td><span class="badge badge-ok">Implemented locally</span></td><td><code>PlaceDetailScreen.tsx</code> renders photos, description, map, opening hours, and menu prices. Verify the page on the public deployment.</td></tr>
+            <tr><td><strong>2. Accounts</strong></td><td>Sign in and set interests</td><td><span class="badge badge-ok">Implemented locally</span></td><td><code>AccountScreen.tsx</code> and profile endpoints support sign-in and interest editing. Verify member, business, and admin logins on the deployment.</td></tr>
+            <tr><td><strong>3. Your places</strong></td><td>Want-to-go, check-in, visit map, and reviews requiring check-in</td><td><span class="badge badge-ok">Implemented locally</span></td><td><code>PlaceDetailScreen.tsx</code> supports want-to-go, check-in, review submission, and review display. <code>AccountScreen.tsx</code> renders the visit map. Record rejected pre-check-in and accepted post-check-in reviews.</td></tr>
+            <tr><td><strong>4. Groups</strong></td><td>Invite a second account, group total, and member caps</td><td><span class="badge badge-ok">Implemented locally</span></td><td>Verify the invite link and both accounts' group and cap actions on the public deployment.</td></tr>
+            <tr><td><strong>5. Weather and holidays</strong></td><td>A rainy afternoon or public holiday affects the plan</td><td><span class="badge badge-ok">Implemented locally</span></td><td>Backend weather validation and trusted fixed-date holiday context are covered by tests. Run and record one public rainy or holiday planning request.</td></tr>
+            <tr><td><strong>6. Both modes</strong></td><td>Manual schedule uses the same data and validator</td><td><span class="badge badge-ok">Implemented locally</span></td><td>Manual mode bypasses the AI scheduler, preserves selected dates, hours, and starting place, and uses the same backend validator. The regression test covers the scheduler decision. Verify a manual Save on the deployment.</td></tr>
+            <tr><td><strong>7. Editing together</strong></td><td>Two accounts edit the same schedule without silent overwrite</td><td><span class="badge badge-ok">Implemented locally</span></td><td>Version checks, locking, revalidation, and the <code>409</code> conflict dialog exist in <code>SavedPlanScreen.tsx</code>. Run a two-account concurrent edit and capture the conflict.</td></tr>
+            <tr><td><strong>8. Report a problem</strong></td><td>Report a stop and see it linked to the run log</td><td><span class="badge badge-ok">Implemented locally</span></td><td><code>ReportsScreen.tsx</code> lists opaque <code>run_id</code> and <code>place_id</code>. Saved-plan stops prefill the report link. Submit a deployed report and verify its run correlation. Catalog-place validation remains hardening work.</td></tr>
+            <tr><td><strong>9. Posts</strong></td><td>Moment post, business promotion, admin approval, likes, and comments</td><td><span class="badge badge-ok">Implemented locally</span></td><td><code>FeedScreen.tsx</code> contains the composer, admin queue, likes, and comments. Verify the member, business, and admin flows on the deployment.</td></tr>
+            <tr><td><strong>10. Travel companions</strong></td><td>Opt in, see an AI match score, block, and report</td><td><span class="badge badge-ok">Implemented locally</span></td><td><code>CompanionsScreen.tsx</code> supports opt-in, score display, block, and report. The backend uses a Gemini-backed scorer with only opaque interest arrays when the model is configured and deterministic overlap as an availability fallback. No Product Owner cut is recorded. Verify the flow on the deployment.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout callout-info"><p class="callout-title">Criterion 2 completion condition</p><p>Run public smoke tests for all ten parts and update the evidence files.</p></div>
+    </section>
+<!-- CRITERION 3 -->
+    <section class="card" id="c3">
+      <h2>
+        <span class="heading-left">Criterion 3: Logs, metrics and traces <span class="badge badge-warn">Local partial</span></span>
+        <span class="pts">20 points</span>
+      </h2>
+
+      <h3>What PA5 requires</h3>
+      <ul>
+        <li>Read-only access to observability tools in <code>ACCESS.md</code>.</li>
+        <li><strong>Structured logs</strong> (<code>level</code>, <code>time</code>, <code>service</code>, <code>id</code>) searchable by one <code>run_id</code> for a full plan run.</li>
+        <li><strong>Per-run trace</strong> showing:
+          <ul>
+            <li>each tool call as its own step (name, duration, whether its structure was correct),</li>
+            <li>each model call (model name + tokens or cost),</li>
+            <li>each repair round,</li>
+            <li>the final validator run in the backend.</li>
+          </ul>
+        </li>
+        <li><strong>Dashboard</strong> with all required metrics: plans/hour, plan time (p50 &amp; p90) in production, share of tool calls with correct structure, repair rounds, violations blocked by validator, runs stopped by 12-call limit, runs stopped by 90-second limit, model errors &amp; timeouts, and <strong>model spend vs cap</strong>.</li>
+        <li><strong>One SLO</strong> in <code>PA5.md</code> (e.g., 90% of plans &lt; 60s) + <strong>an alert on it that has fired at least once</strong>, with alert history timestamp matching logs.</li>
+      </ul>
+
+      <div class="callout callout-bad">
+        <p class="callout-title">Hard penalty (max 4/20)</p>
+        <p>Any model API key, or member name/email inside a logged prompt, in any readable log line caps Criterion 3 at 4/20.</p>
+      </div>
+
+      <h3>How it's currently done</h3>
+      <ul>
+        <li><span class="file-ref">api/internal/agenthttp/handler.go</span>, <span class="file-ref">tools.go</span>, and <span class="file-ref">telemetry.go</span> emit structured JSON lifecycle events per run with opaque <code>run_id</code> (PR #26, <code>a7cf14e</code>):
+          <code>agent_run_started</code>, per-call <code>agent_tool_call</code> (with <code>duration_ms</code> and <code>structure_valid</code> via <code>scopedTools.Steps()</code>), <code>agent_model_call</code> (with <code>model</code> from <code>GeminiClient.ModelName()</code>, <code>prompt_tokens</code>, <code>output_tokens</code>, and estimated <code>cost_usd</code>), <code>agent_repair</code>, and <code>agent_run_finished</code> (aggregate counters, <code>limit_hit</code>, bounded <code>error_class</code>).</li>
+        <li><span class="file-ref">api/internal/drafts/store.go</span> emits <code>draft_validation</code> and <code>draft_saved</code> sharing the opaque <code>run_id</code>.</li>
+        <li>Authenticated <code>POST /v1/telemetry/planning-session</code> (<span class="file-ref">api/internal/telemetry/handler.go</span>, wired in <span class="file-ref">api/internal/server/server.go:83</span>) validates and logs <code>planning_request_opened</code> and <code>planning_plan_saved</code> events with strict field rejection.</li>
+        <li>Privacy review: prompts, model output, names, emails, credentials, provider secrets, and raw tool arguments are not emitted.</li>
+      </ul>
+
+      <div class="callout callout-warn">
+        <p class="callout-title">Things to look out for / bugs</p>
+        <ol>
+          <li><strong>Model call &amp; cost nuances:</strong> <code>agent_model_call</code> is emitted <em>once per HTTP endpoint run</em> (aggregated across candidate/schedule/repair LLM calls) rather than per individual model call, and <code>estimateCostUSD</code> in <span class="file-ref">api/internal/agenthttp/telemetry.go:24-25</span> hardcodes Gemini Flash Lite rates (<code>$0.10</code> / <code>$0.40</code> per 1M tokens) regardless of configured <code>LLM_MODEL</code>.</li>
+          <li><strong><code>structure_valid</code> conflates lookup errors:</strong> in <span class="file-ref">api/internal/agenthttp/tools.go</span>, <code>get_menu</code>, <code>get_travel_time</code>, and <code>get_weather</code> record <code>structure_valid = (err == nil)</code>, so a transient backend lookup failure also flags the tool call's structure as invalid.</li>
+          <li><strong>Planning-session events are locally wired:</strong> <code>web/src/planningSession.ts</code> calls <code>POST /v1/telemetry/planning-session</code>. Cloud Run log verification remains pending.</li>
+          <li><strong>Production observability is still unverified:</strong> dashboard, SLO, fired alert, read-only observability access in <code>ACCESS.md</code>, and Cloud Run log queries remain pending.</li>
+        </ol>
+      </div>
+
+      <h3>What's missing</h3>
+      <ul>
+        <li>Deploy <code>e5ac0bd</code> (with <code>BUILD_COMMIT</code> now wired) and verify the structured JSON logs and opaque <code>run_id</code> correlation on Cloud Run.</li>
+        <li>Deploy and verify the frontend <code>request_opened</code> and <code>plan_saved</code> events via <code>POST /v1/telemetry/planning-session</code>.</li>
+        <li>Optionally split <code>agent_model_call</code> per LLM request and make cost rates model-aware (or verify configured <code>LLM_MODEL</code> matches Flash Lite pricing).</li>
+        <li>Build the dashboard with all 10 required metrics including model spend vs cap.</li>
+        <li>Configure the SLO + alert, trigger it at least once (matching log timestamp), and add read-only access to <code>ACCESS.md</code>.</li>
+      </ul>
+    </section>
+
+    <!-- CRITERION 4 -->
+    <section class="card" id="c4">
+      <h2>
+        <span class="heading-left">Criterion 4: Agent against manual mode, on 10 requests <span class="badge badge-warn">Local instrumentation done · study pending</span></span>
+        <span class="pts">15 points</span>
+      </h2>
+
+      <h3>What PA5 requires</h3>
+      <p>Write up in <code>docs/manual-vs-agent.md</code> in English.</p>
+      <ul>
+        <li>10 requests with ID, dates, hours, starting point, budget, group, and source.</li>
+        <li>Both modes run on the public deployment by a named person, with the first mode alternating between requests.</li>
+        <li>System-measured time from <code>request_opened</code> to <code>plan_saved</code>, with raw event lines for every run.</li>
+        <li>Per request, record both times, violations blocked, and agent edits before Save.</li>
+        <li>Calculate the median <code>agent time / manual time</code> and compare it honestly with <code>&lt;= 0.5</code>.</li>
+        <li>Explain at least one request where the agent lost.</li>
+      </ul>
+
+      <h3>Implemented locally</h3>
+      <ul>
+        <li><span class="file-ref">web/src/planningSession.ts</span> emits <code>request_opened</code> and <code>plan_saved</code> through the authenticated telemetry endpoint.</li>
+        <li>Each session records mode, request ID, duration, edit count, violation count, and an opaque run ID.</li>
+        <li><span class="file-ref">api/internal/drafts/handler.go</span> assigns a stable run ID when a manual draft is created, so opening, validation, and Save events can be correlated.</li>
+        <li><span class="file-ref">api/internal/telemetry/handler.go</span> validates and emits privacy-safe structured events.</li>
+      </ul>
+
+      <div class="callout callout-warn">
+        <p class="callout-title">Remaining Criterion 4 work</p>
+        <ol>
+          <li>Deploy the branch and verify the same run ID appears in opening, validation, and Save logs.</li>
+          <li>Choose 10 requests and alternate which mode runs first.</li>
+          <li>Run all 20 sessions on the public deployment as a named tester.</li>
+          <li>Capture raw structured events and fill every placeholder in <code>docs/manual-vs-agent.md</code>.</li>
+          <li>Calculate the ratios, median, and one evidence-based agent-lost explanation.</li>
+          <li>Document one request for graders to repeat in both modes.</li>
+        </ol>
+      </div>
+    </section>
+<!-- CRITERION 5 -->
+    <section class="card" id="c5">
+      <h2>
+        <span class="heading-left">Criterion 5: One incident post-mortem <span class="badge badge-warn">Mostly Done</span></span>
+        <span class="pts">20 points</span>
+      </h2>
+
+      <h3>What PA5 requires</h3>
+      <p>
+        <code>docs/postmortem/&lt;YYYY-MM-DD&gt;-&lt;slug&gt;.md</code> (in English) for a real event (or explicitly labeled fault-injection rehearsal) with all 7 sections: Summary, Impact, Timeline (times with TZ + evidence per entry matching git/logs), Detection (how found, delay, whether C3 alert would catch it today), Root cause (mechanism with evidence), Fix (commit/PR + verification), Follow-up (owner + status; ≥1 done &amp; linked, and ≥1 changing detection via alert/metric/test/validator rule).
+      </p>
+
+      <h3>How it's currently done</h3>
+      <ul>
+        <li><span class="file-ref">docs/postmortem/2026-12-13-gemini-rpm-limit.md</span> and <span class="file-ref">evidence/pa5/postmortem/incident-evidence.md</span> are <strong>already written</strong>, honest, and backed by real git history (<code>baa9f88</code>, <code>eacca82</code>, <code>AI-LOG.md</code>, <code>runs/dev/report.txt</code>).</li>
+        <li>PR #26 (<code>bfe2132</code>) added <code>TestGeminiClientRetries429WithBackoff</code> in <span class="file-ref">api/internal/agentrunner/gemini_test.go</span> (with injectable <code>Backoff</code> in <span class="file-ref">gemini.go</span>).</li>
+      </ul>
+
+      <div class="callout callout-warn">
+        <p class="callout-title">Things to look out for / what's missing</p>
+        <ol>
+          <li><strong>Commit references verified:</strong> Fix commit <code>baa9f8844a831a9aaadfe13a69502e07f6b42fb4</code>, rerun artifact commit <code>eacca82c55e8cec3dbf180b00c40af67e387d07e</code>, and new regression-test commit <code>bfe2132e2645ff70334c30500ccb4ccb3afa886b</code> all resolve locally.</li>
+          <li><strong>Update the Follow-up table (unlocks 18–20 band):</strong> The 18–20 band requires <em>"At least one follow-up is done and linked, and one changes how you would detect it (an alert, a metric, a test, a validator rule)."</em> Add the new 429 retry/backoff regression test (<code>bfe2132</code>) as <strong>Done</strong>, close the model-error/429 metric and alert follow-ups once C3 is live, and replace generic <code>"Team"</code> owners with named team members.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- CRITERION 6 -->
+    <section class="card" id="c6">
+      <h2>
+        <span class="heading-left">Criterion 6: <code>AI-LOG.md</code> <span class="badge badge-warn">Partial</span></span>
+        <span class="pts">10 points</span>
+      </h2>
+
+      <h3>What PA5 requires</h3>
+      <ul>
+        <li>Entries for every PA5 part: remaining scope, deployment, dashboards &amp; alerts, manual-mode comparison, post-mortem.</li>
+        <li>Real <code>Changed</code> / <code>Rejected</code> lines including <strong>at least one thing the assistant got wrong and the specific check or log line that caught it</strong>.</li>
+        <li>The <strong>production model</strong> and <strong>actual cost per plan read from your production metrics</strong> (not an estimate).</li>
+      </ul>
+
+      <div class="grid-2">
+        <div class="subbox">
+          <h3>How it's currently done</h3>
+          <p><span class="file-ref">AI-LOG.md:350-529</span> already has detailed, honest PA5 entries for planning, templates, post-mortem, telemetry, and backend slices.</p>
+        </div>
+        <div class="subbox">
+          <h3>What's missing</h3>
+          <ul>
+            <li>Add entries for: PR #26 Phase 1 backend/telemetry slices, remaining frontend UI, final Cloud Run deployment + <code>/version</code>, observability dashboard/traces/alerts, and the 10-request manual-vs-agent study.</li>
+            <li>Ensure at least one PA5 entry explicitly highlights a concrete assistant bug caught by a named test/check/log line.</li>
+            <li>Record the <strong>production model</strong> and <strong>measured cost per plan from your Criterion 3 production metrics</strong> (note: backend logs now emit estimated <code>cost_usd</code> using hardcoded Flash Lite token rates).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- DELIVERABLES -->
+    <section class="card" id="deliverables">
+      <h2>Submission Deliverables &amp; Packaging Checklist <span class="pts">Required</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Deliverable</th>
+              <th>Status</th>
+              <th>What's needed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>PA5.md</code> (repo root, English)</td>
+              <td><span class="badge badge-warn">Stale vs PR #26</span></td>
+              <td>Present as <span class="file-ref">PA5.md</span>, but still lists old revision <code>00004-jqw</code> (<code>2601650</code>) and omits PR #26 changes (<code>BUILD_COMMIT</code>, photos, reports, posts pending queue, companions safety, per-step telemetry). Needs final URL, <code>/version</code> SHA, observability/SLO links, and video URL after deployment.</td>
+            </tr>
+            <tr>
+              <td><code>pa5</code> git tag (pushed)</td>
+              <td><span class="badge badge-bad">Missing</span></td>
+              <td>Only <code>pa2</code> and <code>pa3</code> tags exist. Tag the <strong>exact deployed commit</strong> on <code>main</code> after Cloud Run is verified serving it, then <code>git push origin pa5</code>.</td>
+            </tr>
+            <tr>
+              <td>Walkthrough video (≤ 12 min, continuous)</td>
+              <td><span class="badge badge-bad">Missing</span></td>
+              <td>Record <strong>after</strong> tagging <code>pa5</code> on the public HTTPS URL showing all C2 parts + 1 group agent run (script in <span class="file-ref">docs/pa5/video-walkthrough.md</span>); link in <code>PA5.md</code>.</td>
+            </tr>
+            <tr>
+              <td><code>ACCESS.md</code> (in zip only, NEVER committed)</td>
+              <td><span class="badge badge-warn">Local draft</span></td>
+              <td>Exists locally and is untracked (<code>git ls-files ACCESS.md</code> is empty) with 4 role accounts. Still missing: read-only observability access, dedicated marking passwords (currently matches public <code>demo-accounts.json</code>), and checked verification boxes.</td>
+            </tr>
+            <tr>
+              <td><code>SELF_ASSESSMENT_REPORT.md</code> (English)</td>
+              <td><span class="badge badge-warn">Stale vs PR #26</span></td>
+              <td>Six-row PA#5 report exists and stays unscored pending production evidence, but still claims <code>deploy.yml</code> lacks <code>BUILD_COMMIT</code> and <code>ACCESS.md</code> does not exist. Refresh after Phase 2 UI and deployment.</td>
+            </tr>
+            <tr>
+              <td>Zip package</td>
+              <td><span class="badge badge-bad">Not built</span></td>
+              <td>Include <code>.git</code> and untracked <code>ACCESS.md</code>; exclude <code>.env</code>, <code>marking.env</code>, and real secrets.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PRIORITY ORDER -->
+    <section class="card" id="priority">
+      <h2>Criterion 2 Completion Tasks <span class="pts">Before submission</span></h2>
+      <ol class="priority-list">
+        <li><strong>Verify companion scoring.</strong> No Product Owner cut is recorded. Deploy with the model configuration, confirm the Gemini-backed score receives only opaque interests, and capture the opt-in, score, block, and report flow.</li>
+        <li><strong>Verify manual planning.</strong> Confirm the selected dates, daily hours, starting place, no-AI scheduler branch, shared validator, and explicit Save on the public deployment.</li>
+        <li><strong>Deploy the final commit.</strong> Verify <code>/health</code>, <code>/version</code>, migrations, and all four role accounts on the public Cloud Run URL.</li>
+        <li><strong>Run the ten Criterion 2 smoke tests.</strong> Record results for places, accounts, your places, groups, weather or holidays, both modes, editing together, reports, posts, and companions.</li>
+        <li><strong>Prepare evidence and submission files.</strong> Update <code>PA5.md</code>, <code>SELF_ASSESSMENT_REPORT.md</code>, <code>AI-LOG.md</code>, and this report. Record the walkthrough video, create the <code>pa5</code> tag on the deployed commit, and build the submission zip.</li>
+      </ol>
+    </section>
+
+    <footer class="report-footer">
+      Updated 2026-12-21 after scanning <code>main</code> at merge commit <code>e5ac0bd</code> (PR #26: Phase 1 backend APIs, <code>BUILD_COMMIT</code>, per-step telemetry, and 429 retry test); local tests, vet, lint, and build passed; Phase 2 UI, runtime <code>/version</code> verification, observability setup, and manual-vs-agent data remain pending · <code>pa5-audit-report.html</code>
+    </footer>
+  </div>
+</body>
+</html>

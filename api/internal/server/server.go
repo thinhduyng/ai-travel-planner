@@ -21,6 +21,7 @@ import (
 	"github.com/thinhduyng/ai-travel-planner/api/internal/posts"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/problemreports"
 	"github.com/thinhduyng/ai-travel-planner/api/internal/profilehttp"
+	"github.com/thinhduyng/ai-travel-planner/api/internal/telemetry"
 )
 
 // Options configures the server. A nil Planner means planner.Fake.
@@ -79,6 +80,7 @@ func New(opts Options) http.Handler {
 	if opts.Auth != nil {
 		mux.HandleFunc("POST /v1/sessions", opts.Auth.Login)
 		mux.HandleFunc("POST /v1/sessions/logout", opts.Auth.Logout)
+		mux.Handle("POST /v1/telemetry/planning-session", opts.Auth.Require(telemetry.PlanningSessionHandler{}))
 	}
 	if opts.Auth != nil && opts.Groups != nil {
 		opts.Groups.Register(mux, opts.Auth)

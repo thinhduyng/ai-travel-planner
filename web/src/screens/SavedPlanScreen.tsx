@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, getGroup, getSavedPlan } from '../api';
+import { ApiError, getGroup, getSavedPlan, updateSavedPlan } from '../api';
+import { ConflictDialog, type ConflictInfo } from '../components/ConflictDialog';
 import { IconCheck, IconCheckCircle, IconChevronLeft, IconCopy } from '../components/Icons';
 import { AppShell, ErrorNotice, PrivacyNote } from '../components/Layout';
 import { OsmMap, type MapMarkerItem } from '../components/OsmMap';
@@ -11,6 +12,7 @@ import {
   extractIsoDate,
   formatDateRange,
   formatDayHeading,
+  translateViolationMessage,
   useI18n,
 } from '../i18n';
 import { Link } from '../router';
@@ -38,6 +40,12 @@ export function SavedPlanScreen({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draftStops, setDraftStops] = useState<Stop[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [violations, setViolations] = useState<NonNullable<Plan['result']['violations']>>([]);
+  const [conflict, setConflict] = useState<ConflictInfo | null>(null);
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -49,6 +57,7 @@ export function SavedPlanScreen({
         getGroup(groupId).catch(() => null),
       ]);
       setPlan(p);
+      setDraftStops(p.stops.map((stop) => ({ ...stop, selections: stop.selections.map((selection) => ({ ...selection })) })));
       setGroup(g);
       rememberGroup(groupId);
       const dates = Array.from(new Set(p.stops.map((s) => extractIsoDate(s.start)))).sort();
@@ -131,6 +140,57 @@ export function SavedPlanScreen({
     return { planMarkers: markers, planRouteCoords: coords };
   }, [plan, catalogMap, placeDetails, locale]);
 
+  const handleSave = async () => {
+    if (!plan) return;
+    setSaving(true);
+    setSaveError(null);
+    setViolations([]);
+    try {
+      const updated = await updateSavedPlan(groupId, planId, plan.version, draftStops);
+      setPlan(updated);
+      setDraftStops(updated.stops.map((stop) => ({ ...stop, selections: stop.selections.map((selection) => ({ ...selection })) })));
+      setEditing(false);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          handleUnauthorized();
+        } else if (err.status === 409) {
+          setConflict({
+            attemptedSummary: `${draftStops.length} ${t.dayStopsCount(draftStops.length)}`,
+            currentVersion: plan.version,
+          });
+        } else if (err.status === 422) {
+          setViolations(err.details);
+          setSaveError(err.message);
+        } else {
+          setSaveError(err.message);
+        }
+      } else {
+        setSaveError(t.errGeneric);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUseLatest = async () => {
+    try {
+      const latest = await getSavedPlan(groupId, planId);
+      setPlan(latest);
+      setDraftStops(latest.stops.map((stop) => ({ ...stop, selections: stop.selections.map((selection) => ({ ...selection })) })));
+      setConflict(null);
+      setSaveError(null);
+      setViolations([]);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) handleUnauthorized();
+      else setSaveError(t.errGeneric);
+    }
+  };
+
+  const updateStop = (index: number, field: 'place_id' | 'start' | 'end', value: string) => {
+    setDraftStops((current) => current.map((stop, i) => (i === index ? { ...stop, [field]: field === 'place_id' ? value : `${extractIsoDate(stop.start)}T${value}:00Z` } : stop)));
+  };
+
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -186,6 +246,42 @@ export function SavedPlanScreen({
   const memberVnd = plan.result?.member_vnd ?? {};
   const memberIds = group ? group.members.map((m) => m.member_id) : Object.keys(memberVnd);
 
+  const renderEditCard = (stop: Stop, index: number) => (
+    <div key={`${stop.place_id}-${index}`} className="list-row" style={{ display: 'block' }}>
+      <label style={{ display: 'block', fontSize: 13, fontWeight: 600 }}>
+        {t.placeNameLabel}
+        <input
+          value={stop.place_id}
+          onChange={(event) => updateStop(index, 'place_id', event.target.value)}
+          style={{ width: '100%', marginTop: 6 }}
+          aria-label={`${t.placeNameLabel} ${index + 1}`}
+        />
+      </label>
+      <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+        <label style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>
+          {t.startTimeLabel}
+          <input
+            type="time"
+            value={extractHHMM(stop.start)}
+            onChange={(event) => updateStop(index, 'start', event.target.value)}
+            style={{ width: '100%', marginTop: 6 }}
+            aria-label={`${t.startTimeLabel} ${index + 1}`}
+          />
+        </label>
+        <label style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>
+          {t.endTimeLabel}
+          <input
+            type="time"
+            value={extractHHMM(stop.end)}
+            onChange={(event) => updateStop(index, 'end', event.target.value)}
+            style={{ width: '100%', marginTop: 6 }}
+            aria-label={`${t.endTimeLabel} ${index + 1}`}
+          />
+        </label>
+      </div>
+    </div>
+  );
+
   const renderDayCard = (dayIso: string, dayStops: Stop[], boxed = false) => (
     <section key={dayIso} className={boxed ? 'v3-card' : undefined}>
       <h2 className="h2" style={{ marginBottom: 6, fontSize: boxed ? 20 : 18 }}>
@@ -209,10 +305,13 @@ export function SavedPlanScreen({
         else if (p && p.ticket_price_vnd === 0) metaParts.push(t.freeLabel);
         if (p?.indoor_outdoor === 'outdoor') metaParts.push(t.outdoorSpace);
 
+        const reportHref = `/reports?place_id=${encodeURIComponent(stop.place_id)}${
+          plan?.run_id ? `&run_id=${encodeURIComponent(plan.run_id)}` : ''
+        }`;
+
         return (
-          <Link
+          <div
             key={`${stop.place_id}-${idx}`}
-            to={`/places/${encodeURIComponent(stop.place_id)}`}
             className="list-row"
             style={{ alignItems: 'flex-start', gap: 12 }}
           >
@@ -223,13 +322,22 @@ export function SavedPlanScreen({
                 {extractHHMM(stop.end)}
               </span>
             </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
+            <Link
+              to={`/places/${encodeURIComponent(stop.place_id)}`}
+              style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}
+            >
               <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{name}</span>
               <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
                 {metaParts.filter(Boolean).join(' · ')}
               </span>
-            </span>
-          </Link>
+            </Link>
+            <Link
+              to={reportHref}
+              style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap', marginTop: 2 }}
+            >
+              {locale === 'vi' ? 'Báo lỗi' : 'Report'}
+            </Link>
+          </div>
         );
       })}
     </section>
@@ -372,6 +480,50 @@ export function SavedPlanScreen({
               <b>{t.savedPlanBannerTitle}</b> {t.savedPlanBannerBody(Math.max(1, memberIds.length))}
             </span>
           </p>
+          {!editing && (
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ marginTop: 14, minHeight: 44 }}
+              onClick={() => {
+                setDraftStops(plan.stops.map((stop) => ({ ...stop, selections: stop.selections.map((selection) => ({ ...selection })) })));
+                setSaveError(null);
+                setViolations([]);
+                setEditing(true);
+              }}
+            >
+              {t.editSavedPlan}
+            </button>
+          )}
+          {editing && (
+            <section className="v3-card" style={{ marginTop: 18 }}>
+              <h2 className="h2">{t.editSavedPlan}</h2>
+              <p style={{ margin: '6px 0 14px', color: 'var(--text-muted)', fontSize: 13 }}>
+                {t.savedPlanEditNote}
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {draftStops.map(renderEditCard)}
+              </div>
+              {saveError && <p role="alert" style={{ color: 'var(--danger)' }}>{saveError}</p>}
+              {violations.length > 0 && (
+                <ul role="alert" style={{ color: 'var(--danger)', paddingLeft: 20 }}>
+                  {violations.map((violation, index) => (
+                    <li key={`${violation.rule}-${violation.stop_index}-${index}`}>
+                      {translateViolationMessage(violation, locale)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+                <button type="button" className="btn-outline" onClick={() => setEditing(false)} disabled={saving}>
+                  {t.close}
+                </button>
+                <button type="button" className="btn-primary" onClick={() => void handleSave()} disabled={saving}>
+                  {saving ? t.savingPlanBtn : t.saveChangesBtn}
+                </button>
+              </div>
+            </section>
+          )}
         </section>
 
         {/* Responsive 2-column content (stacked mobile, D9 DesktopSaved cards on desktop) */}
@@ -423,6 +575,12 @@ export function SavedPlanScreen({
           </aside>
         </div>
       </div>
+      <ConflictDialog
+        conflict={conflict}
+        loadingLatest={loading}
+        onUseLatest={() => void handleUseLatest()}
+        onClose={() => setConflict(null)}
+      />
     </AppShell>
   );
 }
