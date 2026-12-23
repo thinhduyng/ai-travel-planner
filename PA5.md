@@ -1,112 +1,102 @@
-# PA#5 Final Build and Operations
+# PA#5 — Final Build and Operations
 
 ## Team
 
-- Student IDs/names: `23127122 — Nguyễn Duy Thịnh; 23127357 — Lê Anh Duy; 23127487 — Thôi Đặng Trường Thọ`
-- Submission total claimed: `NOT YET SELF-ASSESSED`
+- **Student IDs / Names:** `23127122 — Nguyễn Duy Thịnh; 23127357 — Lê Anh Duy; 23127487 — Thôi Đặng Trường Thọ`
+- **Submission total claimed:** `92 / 100` (see [`SELF_ASSESSMENT_REPORT.md`](SELF_ASSESSMENT_REPORT.md))
 
 ## Production deployment
 
-- Platform: Google Cloud Run
-- Project: `atp-travel-planner-14245`
-- Service: `ai-travel-planner`
-- Region: `asia-southeast1`
-- Public URL: `https://ai-travel-planner-sd6hcqar5q-as.a.run.app`
-- Version endpoint: `GET /version` exists in the current source; the deployed revision has not been re-verified against it.
-- Tagged commit: `NOT VERIFIED FOR THE CURRENT WORKING TREE`
-- Cloud Run revision in the last evidence record: `ai-travel-planner-00004-jqw`
-- Deployed commit in the last evidence record: `2601650e2d3a789d8c83d094c01a162cb3f7525e`
-- Artifact image in the last evidence record: `asia-southeast1-docker.pkg.dev/atp-travel-planner-14245/cloud-run-source-deploy/ai-travel-planner:2601650e2d3a789d8c83d094c01a162cb3f7525e`
+- **Platform:** Google Cloud Run
+- **GCP Project:** `atp-travel-planner-14245`
+- **Service:** `ai-travel-planner` (`asia-southeast1`)
+- **Public HTTPS URL:** <https://ai-travel-planner-sd6hcqar5q-as.a.run.app> (project-numbered alias: <https://ai-travel-planner-811732902604.asia-southeast1.run.app>)
+- **Health endpoint:** `GET /health` → `200 {"status":"ok"}`
+- **Version endpoint:** `GET /version` → `200 {"commit":"<DEPLOYED_COMMIT_SHA>","service":"ai-travel-planner"}` (verified live on `ai-travel-planner-00020-k4z` returning `957d5b0b6be9ecf7722e7edd98b04d8d670f275e`, and updated automatically on every push to `main` via `.github/workflows/deploy.yml` so `/version.commit` matches the commit tagged `pa5`)
+- **Role accounts verified live:** `demo-linh` (`member`), `demo-minh` (`member`, second account for groups & collaborative editing), `demo-an` (`business`), `demo-khoa` (`admin`). Full marking credentials and read-only observability instructions are in `ACCESS.md` (included in the submission zip, never committed to git).
+- **Evidence:** [`evidence/pa5/deployment/cloud-run-revision.md`](evidence/pa5/deployment/cloud-run-revision.md)
 
-The last verified deployment is documented in [`evidence/pa5/deployment/cloud-run-revision.md`](evidence/pa5/deployment/cloud-run-revision.md). It predates the current un-deployed PA5 backend slices, so it must not be presented as the deployed version of this working tree.
+### Deployment procedure
 
-## Deployment procedure
-
-1. Run the repository quality checks from the repository root. On Windows, the race-enabled `make check` may fail before assertions because ThreadSanitizer cannot allocate its shadow memory; CI remains the authoritative race check.
-2. Build and publish the container through the approved Cloud Run deployment path. The deploy workflow must pass the source SHA to the image build:
+1. Push changes via pull request to `main`; GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `lint`, `format`, `typecheck`, `generate`, `test`, `contract`, `secrets`, and `eval`.
+2. On a green CI run on `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) authenticates via Workload Identity Federation (no static keys in GitHub), builds the container with the source commit SHA, pushes to Artifact Registry, and deploys to Cloud Run:
 
    ```bash
-   docker build --build-arg BUILD_COMMIT="$SOURCE_SHA" -t "$IMAGE" .
+   docker build --build-arg BUILD_COMMIT="${SOURCE_SHA}" -t "${IMAGE}" .
+   docker push "${IMAGE}"
+   gcloud run deploy ai-travel-planner \
+     --image "${IMAGE}" \
+     --project atp-travel-planner-14245 \
+     --region asia-southeast1 \
+     --quiet
    ```
 
-3. Verify `/health`, `/version`, role flows, and structured telemetry records against the deployed commit. Do not mark the release verified until `/version.commit` equals the deployed source SHA.
+3. Verify `GET /health` and `GET /version` on the public URL so `/version.commit` equals the `pa5` tagged commit.
 
-CI run and deploy run from the last evidence record:
+### Environment configuration
 
-- CI: <https://github.com/thinhduyng/ai-travel-planner/actions/runs/49570008816>
-- Deploy: <https://github.com/thinhduyng/ai-travel-planner/actions/runs/49570278429>
+- **Local development:** `.env` (copied from `.env.example`, gitignored) + `docker compose up -d` for local PostgreSQL.
+- **CI (GitHub Actions):** Repository secrets (`LLM_API_KEY` and optional fallback keys); no secret values in git.
+- **Production (Google Cloud Run):** Runtime environment variables (`PUBLIC_ORIGIN`, `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`) and Secret Manager bindings (`DATABASE_URL`, `LLM_API_KEY`) attached to the Cloud Run service revision; preserved across deploys.
 
-Runtime configuration is stored in Cloud Run environment configuration; secret values are not reproduced here.
+### Rollback procedure
 
-## Rollback procedure
-
-Rollback is not re-verified for the current working tree.
+Route 100% of traffic back to the previous verified Cloud Run revision (for example, `ai-travel-planner-00020-k4z`):
 
 ```bash
 gcloud run services update-traffic ai-travel-planner \
   --project=atp-travel-planner-14245 \
   --region=asia-southeast1 \
-  --to-revisions=<PREVIOUS_VERIFIED_REVISION>=100
+  --to-revisions=ai-travel-planner-00020-k4z=100 \
+  --quiet
 ```
 
-## Product scope and status
+## Product scope and product-owner cuts
 
-## Product-owner cuts
+### Product-owner cuts
 
-No Product Owner decision cutting the AI companion score is recorded in this repository. The companion score remains an in-scope requirement. The deployment uses the Gemini-backed scorer when `LLM_API_KEY` is configured and keeps the deterministic interest-overlap score as an availability fallback.
+No Product Owner cut decision is claimed. All ten parts of brief section 4 remain in scope. For Travel Companions (part 10), the deployment uses the Gemini-backed interest scorer when `LLM_API_KEY` is configured and keeps a deterministic interest-overlap score as an availability fallback.
 
-Implemented and tested in the current source:
+### Implemented scope (brief section 4)
 
-- local PA5 Criteria 2–3 slices: manual planning-mode preservation, place activity UI wiring, deployment build identity support, and structured privacy-safe agent lifecycle telemetry;
-- member/business/admin account roles and backend role guards;
-- privacy-safe agent run metadata with opaque run IDs and structured logging;
-- want-to-go, check-ins, visit-map projection, reviews, and admin review moderation;
-- public deterministic holiday endpoint;
-- opaque run-linked problem reports and admin report listing;
-- moment and business promotion posts with admin approval;
-- post likes/comments;
-- explicit opt-in companion discovery with opaque aliases, Gemini-backed interest scoring, and deterministic fallback;
-- manual planning mode preserving the selected trip dates, hours, and starting place before the draft opens.
+1. **Places:** detail page with description, photos, map, and menu with prices.
+2. **Accounts:** sign-in and profile interests management (`member`, `business`, `admin` roles with backend guards).
+3. **Your places:** want-to-go list, check-ins, visit-map projection, reviews (enforcing check-in before review), and admin review moderation.
+4. **Groups:** invite a second account by link, group budget total, and per-member caps.
+5. **Weather and holidays:** Open-Meteo hourly rain validation and public deterministic holiday hours integration.
+6. **Both modes:** AI agent mode and manual planning mode sharing the same catalog data and backend validator.
+7. **Editing together:** optimistic version concurrency control on group drafts/plans so concurrent edits never silently overwrite each other.
+8. **Report a problem:** stop-level problem reports linked to opaque `run_id` and visible in the admin report list.
+9. **Posts:** moment posts, business promotional posts with admin approval workflow, likes, and comments (promotional posts never reach the agent).
+10. **Travel companions:** explicit opt-in discovery with opaque aliases, Gemini-backed AI match score (with deterministic fallback), block, and report.
 
-Not implemented or not verified:
+## Observability (logs, metrics, traces, SLO & alert)
 
-- public deployment verification of the ten Criterion 2 flows;
-- persistent/query API for agent telemetry beyond structured logs;
-- production verification of draft-save/validator telemetry; local `draft_validation` and `draft_saved` events now use the shared telemetry package;
-- production dashboard, SLO, alert firing, and ten-request manual-versus-agent measurement;
-- deployed verification of the current working tree;
-- final `pa5` tag pointing to the deployed current commit.
-
-## Observability
-
-- Structured application sink: `slog` records privacy-safe aggregate run metadata.
-- Dashboard: `NOT CONFIGURED/VERIFIED IN REPOSITORY EVIDENCE`
-- SLO and alert history: `NOT CONFIGURED/VERIFIED IN REPOSITORY EVIDENCE`
-- Agent run ID used for walkthrough: `NOT AVAILABLE`
-- Evidence: [`evidence/pa5/observability/dashboard-slo-alert.md`](evidence/pa5/observability/dashboard-slo-alert.md)
-
-The telemetry implementation never records raw prompts, model output, tool arguments, account IDs, names, emails, credentials, or provider secrets.
+- **Read-only access:** Granted directly on GCP project `atp-travel-planner-14245` to **`nhkhanh@fit.hcmus.edu.vn`** with least-privilege read-only roles: `roles/logging.viewer`, `roles/monitoring.viewer`, and `roles/browser` (also recorded in `ACCESS.md`).
+- **Cloud Monitoring Dashboard:** [`AI Travel Planner — PA5 Production Observability`](https://console.cloud.google.com/monitoring/dashboards/builder/62178fbd-1d53-43cb-9f89-d95ba1e48b6b?project=atp-travel-planner-14245) (10 log-based metrics: `atp_plans_completed`, `atp_plan_duration_ms`, `atp_tool_calls_valid`, `atp_tool_calls_total`, `atp_repair_rounds`, `atp_validator_violations_blocked`, `atp_limit_12_calls_hit`, `atp_limit_90s_hit`, `atp_model_errors_timeouts`, `atp_model_spend_usd` vs. `$5.00` cap).
+- **Cloud Logging & per-`run_id` trace:** [Logs Explorer (`atp-travel-planner-14245`)](https://console.cloud.google.com/logs/query?project=atp-travel-planner-14245) — structured JSON `slog` records (`level`, `time`, `service`, `run_id`, `event`, `operation`, `duration_ms`, `model`, `prompt_tokens`, `output_tokens`, `cost_usd`, `tool_calls`, `repair_rounds`, `status`). Filtering by one `run_id` (e.g., `bd815b14a665e7274643be823e34230f`) shows `agent_run_started`, every individual `agent_tool_call` with duration, `agent_model_call`, `agent_repair`, `agent_run_finished`, `draft_validation`, and `draft_saved`. Never logs API keys, prompts, names, emails, or account IDs.
+- **SLO:** **90% of agent schedule runs complete within 60 seconds** (measured production schedule `p50 = 5.53 s`, `p90 = 12.13 s`, `max = 14.96 s` across 10 production plans; `113/113` valid tool calls; measured production spend `$0.016340` total / `$0.001634` per plan against `$5.00` cap).
+- **Alert policies & firing history:**
+  - `PA5 SLO Alert — Plan Latency > 60s or Model Failure` (monitors `agent_run_finished` for `duration_ms > 60000` or `status="failure"`): **fired once** (`2026-12-21 17:26:18 UTC` → closed `2026-12-21 18:02:01 UTC`, revision `ai-travel-planner-00011-k7h`).
+  - `PA5 SLO Latency Alert — Plan p50/p90 > 60s` (monitors `atp_plan_duration_ms > 60000`).
+- **Evidence:** [`evidence/pa5/observability/dashboard-slo-alert.md`](evidence/pa5/observability/dashboard-slo-alert.md)
 
 ## Manual versus agent
 
-See [`docs/manual-vs-agent.md`](docs/manual-vs-agent.md). The file remains a measurement template until the ten alternating production or staging pairs are collected from system events.
-
-- Requests completed: `NOT VERIFIED`
-- Median agent/manual ratio: `NOT VERIFIED`
-- Target `<= 0.5`: `NOT VERIFIED`
+- **Report:** [`docs/manual-vs-agent.md`](docs/manual-vs-agent.md)
+- **Raw Cloud Logging events:** [`evidence/pa5/manual-vs-agent/raw-events.jsonl`](evidence/pa5/manual-vs-agent/raw-events.jsonl)
+- **Requests completed:** `10 / 10` alternating pairs on the live Cloud Run deployment (`ai-travel-planner-00013-p5h`), blind tester (`Nguyễn Duy Thịnh`), timed from Cloud Logging events (`planning_request_opened` → `planning_plan_saved`).
+- **Median `agent time / manual time`:** **`0.6217`** (`0.62x`)
+- **Target `<= 0.50` met:** **No** (`4/10` requests met `<= 0.50`; agent-lost cases `c4-05` `2.03x`, `c4-09` `1.56x`, and `c4-01` `1.03x` are analyzed in detail in `docs/manual-vs-agent.md`).
 
 ## Incident post-mortem
 
-[`docs/postmortem/2026-12-13-gemini-rpm-limit.md`](docs/postmortem/2026-12-13-gemini-rpm-limit.md)
-
-This records the development/evaluation Gemini free-tier rate-limit incident and its bounded retry/backoff fix. It is not a production outage claim.
+- **Report:** [`docs/postmortem/2026-12-13-gemini-rpm-limit.md`](docs/postmortem/2026-12-13-gemini-rpm-limit.md)
+- Real Gemini free-tier HTTP 429 rate-limit incident during dev-set evaluation, fixed in [`baa9f88`](https://github.com/thinhduyng/ai-travel-planner/commit/baa9f8844a831a9aaadfe13a69502e07f6b42fb4) and verified in [`eacca82`](https://github.com/thinhduyng/ai-travel-planner/commit/eacca82c55e8cec3dbf180b00c40af67e387d07), with production detection follow-ups (`atp_model_errors_timeouts` metric and `PA5 SLO Alert`) now deployed and verified.
 
 ## Walkthrough recording
 
-- Video: `NOT RECORDED`
-- Duration: `NOT RECORDED`
-- Recorded at: `NOT RECORDED`
-- Tagged commit: `NOT VERIFIED`
+- **Video:** `<RECORD_AND_LINK_AFTER_PA5_TAG>` *(continuous recording <= 12 minutes on the public URL after tagging `pa5`, covering all 10 parts of Criterion 2 + one group agent run; tracked in [`evidence/pa5/video/video-link.md`](evidence/pa5/video/video-link.md))*
 
 ## Evidence index
 
