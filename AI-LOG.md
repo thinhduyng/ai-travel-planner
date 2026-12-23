@@ -600,6 +600,21 @@
 - **Changed:** Runner-side trip-rule checks now validate travel time between consecutive stops, with a regression test matching the d08 failure. The full Go test suite passes.
 - **Rejected:** Changing the eval threshold or treating the travel violation as advisory, because it is a plan-validity rule.
 
+## 2026-12-23: restore PA5 evidence path and run release checks (PA#5)
+
+- **Tool:** Codex
+- **Asked for:** Restore the PA5 evidence workflow and run the repository checks before continuing release preparation.
+- **Kept:** The completed manual-versus-agent study content and existing audit/observability edits.
+- **Changed:** Restored the canonical `docs/manual-vs-agent.md` path from the existing evidence copy and corrected the evidence index link. `make check` passed with lint, vet, race-enabled unit tests, and contract tests. Frontend typecheck/build and generated-code verification also passed.
+- **Rejected:** No planner behavior change was claimed because this pass found no pending source-code diff to finish and did not fabricate a new median measurement.
+
+## 2026-12-23: reset deployment evidence for final release verification (PA#5)
+
+- **Tool:** Codex
+- **Asked for:** Remove stale Cloud Run deployment values so the final release evidence can be collected from a fresh deployment before tagging `pa5`.
+- **Kept:** The evidence schema and required verification commands.
+- **Changed:** Reset `evidence/pa5/deployment/cloud-run-revision.md` to explicit placeholders for the final deployed SHA, revision, image, health/version checks, runtime configuration, and CI/deploy results.
+- **Rejected:** Carrying forward the previous revision, artifact digest, URL, or tag claim because they do not identify the final release commit.
 
 ---
 
