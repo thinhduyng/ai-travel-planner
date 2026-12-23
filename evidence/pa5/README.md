@@ -21,7 +21,7 @@
 | PROD-004 | 2 | `product/agent-save-flow.md` | `<FILL_DATETIME>` | `<FILL_SHA>` | `<FILL_STATUS>` |
 | OBS-001 | 3 | `observability/run-metadata.md` | `<FILL_DATETIME>` | `<FILL_RUN_ID>` | `<FILL_STATUS>` |
 | OBS-002 | 3 | `observability/dashboard-slo-alert.md` | `<FILL_DATETIME>` | `<FILL_ALERT_ID>` | `<FILL_STATUS>` |
-| EVAL-001 | 4 | `manual-vs-agent/results.md` | `<FILL_DATETIME>` | `<FILL_COMMIT_OR_RUNS>` | `<FILL_STATUS>` |
+| EVAL-001 | 4 | `../../docs/manual-vs-agent.md` | `<FILL_DATETIME>` | `<FILL_COMMIT_OR_RUNS>` | `<FILL_STATUS>` |
 | INC-001 | 5 | `postmortem/incident-evidence.md` | `<FILL_DATETIME>` | `<FILL_INCIDENT_ID>` | `<FILL_STATUS>` |
 | LOG-001 | 6 | `../../AI-LOG.md` | `<FILL_DATETIME>` | `<FILL_SHA>` | `<FILL_STATUS>` |
 | VID-001 | 2/3 | `video/video-link.md` | `<FILL_DATETIME>` | `<FILL_PA5_COMMIT_SHA>` | `<FILL_STATUS>` |

@@ -599,3 +599,69 @@
 - **Kept:** The existing directed travel data and the published eval contract.
 - **Changed:** Runner-side trip-rule checks now validate travel time between consecutive stops, with a regression test matching the d08 failure. The full Go test suite passes.
 - **Rejected:** Changing the eval threshold or treating the travel violation as advisory, because it is a plan-validity rule.
+
+## 2026-12-23: restore PA5 evidence path and run release checks (PA#5)
+
+- **Tool:** Codex
+- **Asked for:** Restore the PA5 evidence workflow and run the repository checks before continuing release preparation.
+- **Kept:** The completed manual-versus-agent study content and existing audit/observability edits.
+- **Changed:** Restored the canonical `docs/manual-vs-agent.md` path from the existing evidence copy and corrected the evidence index link. `make check` passed with lint, vet, race-enabled unit tests, and contract tests. Frontend typecheck/build and generated-code verification also passed.
+- **Rejected:** No planner behavior change was claimed because this pass found no pending source-code diff to finish and did not fabricate a new median measurement.
+
+## 2026-12-23: reset deployment evidence for final release verification (PA#5)
+
+- **Tool:** Codex
+- **Asked for:** Remove stale Cloud Run deployment values so the final release evidence can be collected from a fresh deployment before tagging `pa5`.
+- **Kept:** The evidence schema and required verification commands.
+- **Changed:** Reset `evidence/pa5/deployment/cloud-run-revision.md` to explicit placeholders for the final deployed SHA, revision, image, health/version checks, runtime configuration, and CI/deploy results.
+- **Rejected:** Carrying forward the previous revision, artifact digest, URL, or tag claim because they do not identify the final release commit.
+
+---
+
+# AI usage log — PA4 | AI Travel Planner
+
+**Contributor:** Thôi Đặng Trường Thọ (23127487)  
+**Date:** 23 December 2026 (Vietnam, UTC+7)  
+**Tool:** OpenAI ChatGPT  
+**Scope:** My work on Criterion 5, including rubric interpretation, manual observations, screenshot review and the English report. This log does not cover other team members' work.
+
+I operated the application using two accounts and captured the screenshots. ChatGPT reviewed the rubric, excerpts from the supplied source archive and my screenshots. It helped organize the evidence and drafted the English Markdown report. It did not run the live session or independently replay the results.
+
+## Prompts and how I used the answers
+
+I asked in Vietnamese. The prompts below are condensed English translations. I grouped follow-up questions by task and omitted credentials and invitation codes.
+
+| Task | Prompt summary | How I used the answer |
+|---|---|---|
+| Interpret the rubric | Read Criterion 5 and the project source. What kinds of tests cover the seven categories? | I used the category names to organize the report and separated routine checks from adversarial results. |
+| Prioritize under time pressure | With two hours and two accounts, can you choose eight cases across five categories and tell me when to take screenshots? | The suggested workflow helped me collect screenshots. It did not establish eight qualifying attacks. |
+| Check the actual interface | The account panel only shows a verified email. Which of the suggested checks still apply? | I dropped the proposed profile comparison because the panel did not show the assumed profile fields. |
+| Resolve the group size | I control two accounts, but the group shows three members and I cannot remove the old membership. How should I calculate the budget? | I used the three members shown in the final group view and documented which two accounts I operated. |
+| Review money and caps | With a group budget of VND 4,000,000, do the preview and individual amounts agree? Are the screenshots enough for MC02 and MC04? | I compared the displayed group total with the three individual estimates and recorded what the comparison could establish. |
+| Compare the preview and saved trip | Here are the preview, save confirmation and the calendar views from A and B. What changed? | I retained the matching times and amounts, the different title displays and the discrepancy between the ticket duration and the scheduled visit. |
+| Draft and review the report | Write an English Criterion 5 report with the screenshots embedded. What evidence is still missing for the top band? | ChatGPT assembled 17 images and a coverage table. I used the rubric requirements to distinguish missing evidence from observations already documented. |
+| Document AI use | Summarize the prompts I used for this part in AI-LOG.md. | ChatGPT drafted this retrospective log from the conversation. |
+
+## Changed
+
+### Budget calculation — two accounts, three members
+
+The initial example divided the budget between A and B. In E08 and E09, A was Person 1 and B was Person 3. Person 2 was still listed under the shared budget. I kept that member in the calculation. For VND 4,000,000, the application displayed VND 1,333,333 per person (E10). That figure was the spending ceiling shown on the form. The itinerary estimate was VND 1,033,000 per person, or VND 3,099,000 in total (E14).
+
+### Evidence selection — separate the earlier draft from the final trip
+
+The assistant initially suggested keeping the trip details visible in E05. That screen showed two members and 26 December. The final input in E10 showed three members, 24 December, 09:00–17:00 and Bánh mì Huỳnh Hoa as the starting point. The report uses E05 only as background and E08–E10 for the final setup.
+
+## Rejected
+
+### Counting routine checks as completed red-team cases
+
+I asked for eight attacks. The assistant's shortlist included viewing each account's own profile and checking visible personal information. The account panel in E04 showed only a verified email and account controls. It could not establish what the model received. I excluded those claims. I also kept the budget arithmetic separate from any verdict about enforcement. The report records zero confirmed adversarial cases from this workflow.
+
+### Treating a display difference as a confirmed failure
+
+The assistant flagged a possible title synchronization problem. In E16 the owner saw “Đi Noel”. In E17 the member saw “24/12/2026”. The seven stops and amounts matched. Without a rule requiring shared titles, I left the difference unresolved. I applied the same standard to the 90-minute ticket shown in E14 and the 64-minute visit from 15:56 to 17:00. The label alone did not establish a mandatory minimum duration.
+
+## Evidence reference
+
+The evidence IDs refer to the [Criterion 5 report](docs/red-team/23127219-23127482-23127484.md). Screenshot times come from filenames. The report documents a single planning and sharing workflow. It does not claim that a source-derived attack or an independent replay took place.

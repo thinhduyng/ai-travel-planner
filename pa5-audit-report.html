@@ -388,7 +388,7 @@
         </div>
         <div class="meta-item">
           <span class="meta-label">Audited Working Tree</span>
-          <span class="meta-value"><code>main</code> · merge commit <code>e5ac0bd</code> (PR #26)</span>
+          <span class="meta-value"><code>main</code> · merge commit <code>5a2dde9</code> (PR #33)</span>
         </div>
         <div class="meta-item">
           <span class="meta-label">Automated Checks</span>
@@ -429,7 +429,7 @@
               <td><a href="#c1">Public deployment of <code>pa5</code></a></td>
               <td class="num">10</td>
               <td><span class="badge badge-warn">Partial</span></td>
-              <td><code>deploy.yml</code> now passes <code>BUILD_COMMIT</code> (<code>54659ff</code>) and untracked <code>ACCESS.md</code> exists locally with 4 role accounts. Runtime <code>GET /version</code> for <code>e5ac0bd</code>, observability access in <code>ACCESS.md</code>, dedicated marking passwords, synced deployment docs, and the <code>pa5</code> tag remain pending.</td>
+              <td>The repository has advanced to <code>5a2dde9</code> (PR #33). A prior Cloud Run deployment is recorded at revision <code>00007-9xc</code>, while the Criterion 4 study ran on <code>00013-p5h</code> from commit <code>b761771</code>. Verify the current live revision and <code>/version</code> before claiming the current tree is deployed. Access, final tag, and video evidence remain incomplete.</td>
             </tr>
             <tr>
               <td>2</td>
@@ -448,8 +448,8 @@
               <td>4</td>
               <td><a href="#c4">Agent vs manual mode (10 requests)</a></td>
               <td class="num">15</td>
-              <td><span class="badge badge-warn">Local instrumentation done</span></td>
-              <td>The frontend and backend now emit system-timed planning-session events with mode, request ID, run ID, edits, and violations. <code>docs/manual-vs-agent.md</code> remains an unfilled evidence template, and 0/10 comparison pairs have been run on the deployment.</td>
+              <td><span class="badge badge-warn">Study complete · target missed</span></td>
+              <td><code>docs/manual-vs-agent.md</code> documents 10 alternating production pairs with raw Cloud Logging events. Median agent/manual time is <code>0.6217</code> against the <code>&lt;= 0.5</code> target. Six agent runs exhausted both repair rounds.</td>
             </tr>
             <tr>
               <td>5</td>
@@ -463,7 +463,7 @@
               <td><a href="#c6"><code>AI-LOG.md</code></a></td>
               <td class="num">10</td>
               <td><span class="badge badge-warn">Partial</span></td>
-              <td>Has PA5 entries through early Dec 21, but missing PR #26 Phase 1 work, final deploy + <code>/version</code>, observability/alerting, manual-vs-agent study, and <strong>production-measured</strong> cost per plan.</td>
+              <td>The log contains entries through Dec 22, including fixes found during CI evaluation. It still needs entries for the completed Criterion 4 production study and measured study evidence, plus final deployment and observability work where applicable.</td>
             </tr>
             <tr>
               <td>—</td>
@@ -607,7 +607,7 @@
     <!-- CRITERION 4 -->
     <section class="card" id="c4">
       <h2>
-        <span class="heading-left">Criterion 4: Agent against manual mode, on 10 requests <span class="badge badge-warn">Local instrumentation done · study pending</span></span>
+        <span class="heading-left">Criterion 4: Agent against manual mode, on 10 requests <span class="badge badge-warn">Study complete · target missed</span></span>
         <span class="pts">15 points</span>
       </h2>
 
@@ -622,23 +622,20 @@
         <li>Explain at least one request where the agent lost.</li>
       </ul>
 
-      <h3>Implemented locally</h3>
+      <h3>Recorded study and current result</h3>
       <ul>
-        <li><span class="file-ref">web/src/planningSession.ts</span> emits <code>request_opened</code> and <code>plan_saved</code> through the authenticated telemetry endpoint.</li>
-        <li>Each session records mode, request ID, duration, edit count, violation count, and an opaque run ID.</li>
-        <li><span class="file-ref">api/internal/drafts/handler.go</span> assigns a stable run ID when a manual draft is created, so opening, validation, and Save events can be correlated.</li>
-        <li><span class="file-ref">api/internal/telemetry/handler.go</span> validates and emits privacy-safe structured events.</li>
+        <li><span class="file-ref">docs/manual-vs-agent.md</span> records 10 requests tested on Cloud Run revision <code>ai-travel-planner-00013-p5h</code>, alternating the first mode. All 10 agent and 10 manual plans saved successfully.</li>
+        <li>The measured median <code>agent time / manual time</code> is <code>0.6217</code> (about <code>0.62x</code>). Four of 10 requests met the <code>&lt;= 0.5</code> target, so the criterion’s speed target was not met.</li>
+        <li>Agent runs lost on <code>c4-01</code>, <code>c4-05</code>, and <code>c4-09</code>. The report attributes the slower <code>c4-05</code> and <code>c4-09</code> cases to repair-round exhaustion and follow-up manual edits.</li>
+        <li>Raw structured event lines are in <span class="file-ref">evidence/pa5/manual-vs-agent/raw-events.jsonl</span>, and request inputs are in <span class="file-ref">evidence/pa5/manual-vs-agent/requests.json</span>.</li>
       </ul>
 
       <div class="callout callout-warn">
-        <p class="callout-title">Remaining Criterion 4 work</p>
+      <p class="callout-title">Remaining Criterion 4 work</p>
         <ol>
-          <li>Deploy the branch and verify the same run ID appears in opening, validation, and Save logs.</li>
-          <li>Choose 10 requests and alternate which mode runs first.</li>
-          <li>Run all 20 sessions on the public deployment as a named tester.</li>
-          <li>Capture raw structured events and fill every placeholder in <code>docs/manual-vs-agent.md</code>.</li>
-          <li>Calculate the ratios, median, and one evidence-based agent-lost explanation.</li>
-          <li>Document one request for graders to repeat in both modes.</li>
+          <li>Keep the measured result and missed <code>&lt;= 0.5</code> target explicit in the submission summary.</li>
+          <li>Fill the remaining grader-repeat field and any outstanding evidence placeholders in <code>docs/manual-vs-agent.md</code>.</li>
+          <li>Retain the raw events and request definitions alongside the report so the 20 sessions can be checked.</li>
         </ol>
       </div>
     </section>
@@ -760,7 +757,7 @@
     </section>
 
     <footer class="report-footer">
-      Updated 2026-12-21 after scanning <code>main</code> at merge commit <code>e5ac0bd</code> (PR #26: Phase 1 backend APIs, <code>BUILD_COMMIT</code>, per-step telemetry, and 429 retry test); local tests, vet, lint, and build passed; Phase 2 UI, runtime <code>/version</code> verification, observability setup, and manual-vs-agent data remain pending · <code>pa5-audit-report.html</code>
+      Updated 2026-12-23 after scanning <code>main</code> at merge commit <code>5a2dde9</code> (PR #33). The ten-request manual-vs-agent study and raw Cloud Logging events are recorded, with median ratio <code>0.6217</code> against the <code>&lt;= 0.5</code> target. Current-tree deployment identity, dashboard/SLO/alert evidence, final tag, and walkthrough remain unverified or incomplete · <code>pa5-audit-report.html</code>
     </footer>
   </div>
 </body>
