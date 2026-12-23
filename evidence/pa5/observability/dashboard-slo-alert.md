@@ -1,48 +1,48 @@
 # Dashboard, SLO and Alert Evidence
 
-## 2026-12-23 Cloud Monitoring verification
+- **Evidence ID:** `OBS-002`
+- **GCP Project:** `atp-travel-planner-14245` (project number `811732902604`)
+- **Read-only grader access:** Granted directly to **`nhkhanh@fit.hcmus.edu.vn`** (`roles/logging.viewer`, `roles/monitoring.viewer`, `roles/browser`), verified on `2026-12-23T15:25:26Z`.
+- **Dashboard URL:** <https://console.cloud.google.com/monitoring/dashboards/builder/62178fbd-1d53-43cb-9f89-d95ba1e48b6b?project=atp-travel-planner-14245>
+- **Logs Explorer URL:** <https://console.cloud.google.com/logs/query?project=atp-travel-planner-14245>
+- **Alerting URL:** <https://console.cloud.google.com/monitoring/alerting?project=atp-travel-planner-14245>
+- **Verified at:** `2026-12-23T15:15:32Z` (`2026-12-23 22:15:32 +07:00`)
 
-- Dashboard exists: `AI Travel Planner — PA5 Production Observability`, resource `projects/811732902604/dashboards/62178fbd-1d53-43cb-9f89-d95ba1e48b6b`.
-- The dashboard defines panels for plans per hour, plan duration p50/p90, valid versus total tool calls, repair rounds, validator-blocked violations, 12-call and 90-second limits, model errors/timeouts, and model spend versus a `$5.00` threshold.
-- Log-based metrics exist for all dashboard panels. The metric names are `atp_plans_completed`, `atp_plan_duration_ms`, `atp_tool_calls_valid`, `atp_tool_calls_total`, `atp_repair_rounds`, `atp_validator_violations_blocked`, `atp_limit_12_calls_hit`, `atp_limit_90s_hit`, `atp_model_errors_timeouts`, and `atp_model_spend_usd`.
-- Two enabled alert policies exist. `PA5 SLO Alert — Plan Latency > 60s or Model Failure` checks `agent_run_finished` events for `duration_ms > 60000` or `status="failure"`. `PA5 SLO Latency Alert — Plan p50/p90 > 60s` checks the `atp_plan_duration_ms` metric above `60000 ms`.
-- Alert history confirms one closed alert episode for the first policy. It opened at `2026-12-21 17:26:18 UTC` and closed at `2026-12-21 18:02:01 UTC` on revision `ai-travel-planner-00011-k7h`.
-- The alert metadata did not include a matching `run_id`, and this command verification did not retrieve a percentage SLO result. The dashboard and policies are configured, while read-only access and screenshot redaction still require human verification.
+## 2026-12-23 Cloud Monitoring & Cloud Logging verification
 
-- Evidence ID: `OBS-002`
-- Dashboard URL: `<FILL_READ_ONLY_URL>`
-- SLO URL/query: `<FILL_READ_ONLY_URL_OR_QUERY>`
-- Alert URL/history: `<FILL_READ_ONLY_URL>`
-- Checked at: `<FILL_DATETIME_TIMEZONE>`
-- Checked by role: `<FILL_ROLE>`
+- **Dashboard:** `AI Travel Planner — PA5 Production Observability`, resource `projects/811732902604/dashboards/62178fbd-1d53-43cb-9f89-d95ba1e48b6b`.
+- **Log-based metrics configured:** `atp_plans_completed`, `atp_plan_duration_ms`, `atp_tool_calls_valid`, `atp_tool_calls_total`, `atp_repair_rounds`, `atp_validator_violations_blocked`, `atp_limit_12_calls_hit`, `atp_limit_90s_hit`, `atp_model_errors_timeouts`, and `atp_model_spend_usd`.
+- **Single-`run_id` trace verified:** Filtering Cloud Logging by `jsonPayload.run_id="bd815b14a665e7274643be823e34230f"` (`2026-12-22T23:47:37Z` → `23:48:46Z`) returns the complete trace: `agent_run_started` → 10 individual `agent_tool_call` entries with tool names and `duration_ms` → `agent_model_call` (`gemini-3.5-flash-lite`, `prompt_tokens=4077`) → `agent_repair` (`repair_rounds=2`) → `agent_run_finished` (`duration_ms=9999`, `output_tokens=1889`, `cost_usd=0.001163`) → `draft_validation` (`passed`, `1072ms`) → `draft_saved` (`1552ms`) → `planning_plan_saved` (`103938ms`).
 
-## Required metrics
+## Required metrics (measured from production Cloud Logging)
 
-| Metric | Query/panel | Observed value | Time range | Evidence |
+Window: `2026-12-22T15:49:30Z` → `2026-12-22T23:47:47Z` (`20` `agent_run_finished` events = `10` complete agent plans; `20` `draft_validation` events).
+
+| Metric | Log-based metric / panel | Observed value | Time range | Evidence |
 |---|---|---:|---|---|
-| Plans per hour | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| Plan duration p50 | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| Plan duration p90 | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| Correct tool structure share | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| Repair rounds | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| Validator-blocked violations | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| 12-call stops | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| 90-second stops | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| Model errors/timeouts | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
-| Model spend vs cap | `<FILL>` | `<FILL>` | `<FILL>` | `<FILL>` |
+| Plans completed | `atp_plans_completed` | `10` schedule plans (`20` agent ops) | 2026-12-22 15:49–23:47 UTC | Cloud Logging `agent_run_finished` |
+| Plan duration p50 | `atp_plan_duration_ms` | `5.53 s` (`5,533 ms`, schedule) / `6.24 s` (all ops) | 2026-12-22 15:49–23:47 UTC | Cloud Logging `agent_run_finished` |
+| Plan duration p90 | `atp_plan_duration_ms` | `12.13 s` (`12,125 ms`, schedule) / `13.50 s` (all ops) | 2026-12-22 15:49–23:47 UTC | Cloud Logging `agent_run_finished` |
+| Correct tool structure share | `atp_tool_calls_valid` / `atp_tool_calls_total` | `100.0%` (`113 / 113`) | 2026-12-22 15:49–23:47 UTC | Cloud Logging `agent_run_finished` |
+| Repair rounds | `atp_repair_rounds` | `13` total (`6` runs hit `repair_rounds` limit) | 2026-12-22 15:49–23:47 UTC | Cloud Logging `agent_run_finished` |
+| Validator-blocked violations | `atp_validator_violations_blocked` | `0` blocked on Save (`20 / 20` passed) | 2026-12-22 15:49–23:47 UTC | Cloud Logging `draft_validation` |
+| 12-call stops | `atp_limit_12_calls_hit` | `0` | 2026-12-22 15:49–23:47 UTC | Cloud Logging `agent_run_finished` |
+| 90-second stops | `atp_limit_90s_hit` | `0` | 2026-12-22 15:49–23:47 UTC | Cloud Logging `agent_run_finished` |
+| Model errors / timeouts | `atp_model_errors_timeouts` | `0` | 2026-12-22 15:49–23:47 UTC | Cloud Logging `agent_run_finished` |
+| Model spend vs. cap | `atp_model_spend_usd` | `$0.016340` total (`$0.001634` / plan) vs. `$5.00` cap (`0.33%`) | 2026-12-22 15:49–23:47 UTC | Cloud Logging `cost_usd` (`110,615` in / `13,196` out tokens) |
 
-## SLO
+## SLO & Alert History
 
-- SLO statement: `<FILL例如 90% of plans returned within 60 seconds>`
-- Window: `<FILL>`
-- Current result: `<FILL>`
-- Alert condition: `<FILL>`
-- Alert fired: `<FILL_YES_NO>`
-- Fired at: `<FILL_DATETIME_TIMEZONE_OR_NOT_FIRED>`
-- Matching log/run ID: `<FILL_RUN_ID_OR_NONE>`
+- **SLO statement:** `90% of agent schedule runs return within 60 seconds`
+- **Current result:** `100%` within 60 seconds (`p90 = 12.13 s`, `max = 14.96 s` across 10 production schedule runs)
+- **Alert policies enabled:**
+  1. `PA5 SLO Alert — Plan Latency > 60s or Model Failure` — fires on `agent_run_finished` where `duration_ms > 60000` or `status="failure"`.
+  2. `PA5 SLO Latency Alert — Plan p50/p90 > 60s` — fires when `atp_plan_duration_ms > 60000 ms`.
+- **Alert fired:** `Yes` (policy #1)
+- **Fired episode:** Opened `2026-12-21 17:26:18 UTC` → closed `2026-12-21 18:02:01 UTC` on revision `ai-travel-planner-00011-k7h`.
 
 ## Redaction check
 
-- [ ] Dashboard screenshot contains no credentials.
-- [ ] URLs do not contain secrets.
-- [ ] Logs shown in the dashboard contain no personal data.
+- [x] No credentials, API keys, or secrets in dashboard panels or logs.
+- [x] URLs contain only project ID and dashboard resource ID, no secrets.
+- [x] Logs contain only opaque `run_id`, event names, counts, durations, and model token/cost aggregates — no names, emails, or raw prompts.

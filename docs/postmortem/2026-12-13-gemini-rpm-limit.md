@@ -33,7 +33,7 @@ The issue was detected by the live evaluation run when the Gemini API returned H
 
 The exact delay from the first 429 response to detection is not recoverable from the committed artifacts. The repository does show that the fix and successful rerun were committed on 2026-12-13 at 10:42:01 and 10:42:15 +07:00.
 
-The current PA5 SLO/alert would **not catch this development-only incident by itself** unless the observability setup includes a model-error/rate-limit metric and an alert for it. The evaluation CLI run was not part of a production dashboard at the time of the incident. This is a documented detection gap, not a claim that a production alert fired.
+The incident occurred before production observability was deployed, so no alert existed at the time. Today, the deployed `atp_model_errors_timeouts` log-based metric and `PA5 SLO Alert — Plan Latency > 60s or Model Failure` policy (which monitors `agent_run_finished` for `status="failure"` or `duration_ms > 60000` and has verified firing history on `2026-12-21 17:26:18 UTC`) would catch sustained production model failures/rate limits. Offline CLI evaluation runs still rely on CI exit codes rather than production alerts.
 
 ## 5. Root cause
 
@@ -68,9 +68,9 @@ The committed report is evidence of the successful rerun, not evidence that the 
 | Add bounded retry/backoff for provider HTTP 429/503 responses. | Backend/agent owner | Done | Commit [`baa9f88`](https://github.com/thinhduyng/ai-travel-planner/commit/baa9f8844a831a9aaadfe13a69502e07f6b42fb4) and `api/internal/agentrunner/gemini.go`. |
 | Add an explicit inter-request delay option to the evaluation CLI. | Evaluation/CLI owner | Done | Commit [`baa9f88`](https://github.com/thinhduyng/ai-travel-planner/commit/baa9f8844a831a9aaadfe13a69502e07f6b42fb4) and `api/cmd/agent-eval/main.go`. |
 | Keep the published dev set and official evaluator unchanged during recovery. | Evaluation owner | Done | `AI-LOG.md`; successful artifacts in `runs/dev/`. |
-| Add production metrics for model errors, rate limits, retries, and timeouts. | Team | Open — not verified in the repository evidence | No production metric evidence found |
-| Add an alert for sustained model errors/rate limits and verify its history. | Team | Open — not verified in the repository evidence | No alert-history evidence found |
-| Record exact run start/failure/recovery timestamps in structured run logs. | Team | Open — the incident artifacts do not contain these timestamps | `evidence/pa5/postmortem/incident-evidence.md` documents the gap |
+| Add production metrics for model errors, rate limits, retries, and timeouts. | Team (Nguyễn Duy Thịnh) | Done | Log-based metric `atp_model_errors_timeouts` on `atp-travel-planner-14245` ([`evidence/pa5/observability/dashboard-slo-alert.md`](../../evidence/pa5/observability/dashboard-slo-alert.md)). |
+| Add an alert for sustained model errors/rate limits and verify its history. | Team (Nguyễn Duy Thịnh) | Done | `PA5 SLO Alert — Plan Latency > 60s or Model Failure` fired `2026-12-21 17:26:18 UTC` → `18:02:01 UTC` ([`evidence/pa5/observability/dashboard-slo-alert.md`](../../evidence/pa5/observability/dashboard-slo-alert.md)). |
+| Record exact run start/failure/recovery timestamps in structured run logs. | Team | Done (for subsequent runs) | Structured `agent_run_started` / `agent_run_finished` events in `api/internal/telemetry` (verified on `run_id` `bd815b14a665e7274643be823e34230f`). |
 
 ## Evidence index
 
