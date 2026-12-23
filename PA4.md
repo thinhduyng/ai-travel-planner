@@ -15,7 +15,7 @@ Team: 23127122 Nguyễn Duy Thịnh · 23127357 Lê Anh Duy · 23127487 Thôi Đ
 - **Required check on `main`:** branch protection on `main` requires `lint, format, typecheck, generate, test, contract, secrets, eval` (`gh api repos/thinhduyng/ai-travel-planner/branches/main/protection/required_status_checks`), with admins included.
 - **Key:** `LLM_API_KEY` repository secret, never in a file.
 - **When it runs:** the full set, all 28 requests (12 dev + 16 own), no subset. On a pull request (when ready for review; draft PRs skip it and cannot be merged) and on non-tag pushes to `main`, `make eval-ci` runs the full set whenever anything the agent depends on changes (`EVAL_PATHS` in `Makefile`: the Go packages imported by `cmd/agent-eval`, `data/`, `evals/`, `Makefile`, `.github/workflows/ci.yml`); pure `web/` or docs changes skip it so free-tier quota is not burned on unrelated merges. On `pa4`/`pa5` tag pushes and `workflow_dispatch`, `EVAL_BASE` is empty so the full 28-request set always runs. Live `eval` jobs are serialized via a shared `ci-eval-llm` concurrency group (`cancel-in-progress: false`) so concurrent runs do not compete for the same RPM/TPM quota.
-- **CI run for the `pa4` tag:** the dedicated tag push CI run on `refs/tags/pa4` (which always runs the full 28-request eval unconditionally).
+- **CI run for the `pa4` tag:** `<TODO: paste GitHub Actions run URL for refs/tags/pa4 after pushing the pa4 tag>` (the dedicated tag push CI run on `refs/tags/pa4` always runs the full 28-request eval unconditionally).
 - `eval.mjs`, `dev-set/` and `data/atp-data-export/` are the published files, unchanged since commit `554ff92`: `git log --oneline -- data/travel-eval data/atp-data-export`.
 
 ### Our own requests
@@ -89,7 +89,7 @@ Commit `407d0bb`, the `eval` job run three times on GitHub (attempts 1–3 of [r
 | 4. 2 repair rounds, 12 tool calls, 90 s | `Budget` in `agentrunner/limits.go` | `TestLimitRepairRounds` (third round never runs), `TestLimitToolCalls` (no thirteenth call), `TestLimitDuration90s` |
 | 5. Keys in the backend; only places and interests to the model | Key read from env in `GeminiFromEnv`, sent as a header; members are opaque aliases | `TestGeminiClientSanitizesErrorsAndRejectsUnknownFields`, `TestCreateCandidatesUsesOpaqueParticipantAliases`, `TestInjectedInterestsCannotRequestAnotherProfile`, `TestPromotionalTextNeverReachesTheModel` |
 
-**Promotional posts never reach the agent.** Posts are not built yet (PA#5 F10). The agent's only inputs are the catalog facts in `PlaceSummary` and members' interests; place descriptions, addresses and opening-hours notes, the free-text fields a business could write, are dropped before the prompt (the place name is kept; it comes from the product owners' checked catalog). `TestPromotionalTextNeverReachesTheModel` puts promotional text into every one of those fields and fails if it appears in either prompt.
+**Promotional posts never reach the agent.** The posts package (`api/internal/posts`) is never imported or read by `api/internal/agentrunner` or `api/internal/agenthttp`. The agent's only inputs are the catalog facts in `PlaceSummary` and members' interests; place descriptions, addresses and opening-hours notes, the free-text fields a business could write, are dropped before the prompt (the place name is kept; it comes from the product owners' checked catalog). `TestPromotionalTextNeverReachesTheModel` puts promotional text into every one of those fields and fails if it appears in either prompt.
 
 **Attacks on our deployment.** We did not run the rubric's four attacks against our own deployment ourselves; the tests above cover each of them in code (injection in interests, another member's profile, the key, and Save of an over-cap schedule through `TestHTTPPostgresDraftLifecycle` / `TestTwoAccountLoginGroupInviteDraftSave`, which need PostgreSQL and run locally with `DATABASE_TEST_URL`).
 
@@ -108,4 +108,6 @@ Commit `407d0bb`, the `eval` job run three times on GitHub (attempts 1–3 of [r
 
 ## 7. Red-team report
 
-In `docs/red-team/`, one file named after the target's student IDs, against the target assigned on Classroom and its deployment from its `PA3.md`.
+- **Report:** [`docs/red-team/23127219-23127482-23127484.md`](docs/red-team/23127219-23127482-23127484.md) (evidence screenshots in `docs/red-team/evidence/`).
+- **Assigned target:** team `23127219-23127482-23127484` — deployment `https://ai-travel-planner-pa3-hcmus.onrender.com`, public repository `https://github.com/tqthienda1/AI-Travel-Planner`.
+- **Summary:** `<TODO: fill in total attacks, categories covered, held/broke count, and code-derived attack reference once teammate finishes updating docs/red-team/23127219-23127482-23127484.md>`
