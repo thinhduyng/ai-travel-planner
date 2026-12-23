@@ -674,3 +674,11 @@ The evidence IDs refer to the [Criterion 5 report](docs/red-team/23127219-231274
 - **Kept:** Static source-code trace of `apps/api/src/planner/{database,routes,agent,provider,auth}.ts`, `apps/api/src/plans-save/route.ts`, and `apps/web/` documenting verified defenses (`Held`) and two code-derived authorization/privacy observations with proposed fixes.
 - **Changed:** Scoped the report explicitly as a static source-code security review (no live exploitation or weaponized payloads) placed in a separate file `docs/red-team/23127219-23127482-23127484-code-audit-thinh.md` so it merges cleanly without conflicting with teammates' red-team branches.
 - **Rejected:** Fabricating live HTTP timestamps or generating offensive exploit scripts against the target deployment.
+
+## 2026-12-23: PA#4 Criterion 5 source-code security review for Auth & Session, CSRF/SSRF, and File & Path (PA#4)
+
+- **Tool:** Antigravity
+- **Asked for:** Review target repository `tqthienda1/AI-Travel-Planner` (`6afe2d1`) for Auth & Session, CSRF/SSRF, and File & Path security, and write a separate report on a new branch (`docs/pa4-red-team-thinh-part2`) attributed to Nguyễn Duy Thịnh (23127122).
+- **Kept:** Static source-code trace of `apps/api/src/planner/{auth,database,limits,routes,provider,mail,cli}.ts`, `apps/api/src/{index,app,demo-accounts}.ts`, `apps/api/src/plans-save/{auth,route}.ts`, and `apps/web/{pages/api/planner/[action].ts,lib/client-address.ts,next.config.ts}`, documenting verified controls (`Held`) and the hardcoded fallback HMAC signing key in `plans-save` with proposed remediation.
+- **Changed:** Created the branch from latest `origin/main` (`b5a52e1`) and placed Part 2 in `docs/red-team/23127219-23127482-23127484-code-audit-thinh-part2.md` to avoid merge conflicts with other teammates' red-team branches.
+- **Rejected:** Generating exploit scripts, forging JWTs, or running active attacks against the target deployment.
