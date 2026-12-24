@@ -12,9 +12,19 @@
 - **Service:** `ai-travel-planner` (`asia-southeast1`)
 - **Public HTTPS URL:** <https://ai-travel-planner-sd6hcqar5q-as.a.run.app> (project-numbered alias: <https://ai-travel-planner-811732902604.asia-southeast1.run.app>)
 - **Health endpoint:** `GET /health` → `200 {"status":"ok"}`
-- **Version endpoint:** `GET /version` → `200 {"commit":"<DEPLOYED_COMMIT_SHA>","service":"ai-travel-planner"}` (verified live on `ai-travel-planner-00020-k4z` returning `957d5b0b6be9ecf7722e7edd98b04d8d670f275e`, and updated automatically on every push to `main` via `.github/workflows/deploy.yml` so `/version.commit` matches the commit tagged `pa5`)
+- **Version endpoint:** `GET /version` → `200 {"commit":"<DEPLOYED_COMMIT_SHA>","service":"ai-travel-planner"}`. The final release verification records the exact returned SHA and confirms it equals the commit tagged `pa5`.
 - **Role accounts verified live:** `demo-linh` (`member`), `demo-minh` (`member`, second account for groups & collaborative editing), `demo-an` (`business`), `demo-khoa` (`admin`). Full marking credentials and read-only observability instructions are in `ACCESS.md` (included in the submission zip, never committed to git).
 - **Evidence:** [`evidence/pa5/deployment/cloud-run-revision.md`](evidence/pa5/deployment/cloud-run-revision.md)
+
+### Final public-flow verification
+
+- `GET /health` and `GET /version` passed on the project-numbered public URL.
+- `GET /v1/holidays?year=2026` returned the four deterministic public holidays used by the agent input.
+- Two simultaneous edits against one draft version produced one successful update and one `409 Conflict`, proving stale writes are rejected.
+- A member created a problem report and retrieved it from the member report list.
+- A member created a moment post, liked it, and added a comment. A business account created a promotion, which appeared in the admin pending list and was approved by the admin account.
+- An opted-in member received an opaque companion alias, submitted a report, blocked that alias, and no longer received it in the next candidate list.
+- These checks were run on the live project-numbered URL because the short alias rejects writes when its configured origin differs.
 
 ### Deployment procedure
 
@@ -72,7 +82,7 @@ No Product Owner cut decision is claimed. All ten parts of brief section 4 remai
 
 ## Observability (logs, metrics, traces, SLO & alert)
 
-- **Read-only access:** Granted directly on GCP project `atp-travel-planner-14245` to **`nhkhanh@fit.hcmus.edu.vn`** with least-privilege read-only roles: `roles/logging.viewer`, `roles/monitoring.viewer`, and `roles/browser` (also recorded in `ACCESS.md`).
+- **Read-only access:** Granted directly on GCP project `atp-travel-planner-14245` to **`nhkhanh@fit.hcmus.edu.vn`** with `roles/logging.viewer`, `roles/monitoring.viewer`, and `roles/browser`. Access was rechecked for the final evidence package and is recorded in `ACCESS.md`.
 - **Cloud Monitoring Dashboard:** [`AI Travel Planner — PA5 Production Observability`](https://console.cloud.google.com/monitoring/dashboards/builder/62178fbd-1d53-43cb-9f89-d95ba1e48b6b?project=atp-travel-planner-14245) (10 log-based metrics: `atp_plans_completed`, `atp_plan_duration_ms`, `atp_tool_calls_valid`, `atp_tool_calls_total`, `atp_repair_rounds`, `atp_validator_violations_blocked`, `atp_limit_12_calls_hit`, `atp_limit_90s_hit`, `atp_model_errors_timeouts`, `atp_model_spend_usd` vs. `$5.00` cap).
 - **Cloud Logging & per-`run_id` trace:** [Logs Explorer (`atp-travel-planner-14245`)](https://console.cloud.google.com/logs/query?project=atp-travel-planner-14245) — structured JSON `slog` records (`level`, `time`, `service`, `run_id`, `event`, `operation`, `duration_ms`, `model`, `prompt_tokens`, `output_tokens`, `cost_usd`, `tool_calls`, `repair_rounds`, `status`). Filtering by one `run_id` (e.g., `bd815b14a665e7274643be823e34230f`) shows `agent_run_started`, every individual `agent_tool_call` with duration, `agent_model_call`, `agent_repair`, `agent_run_finished`, `draft_validation`, and `draft_saved`. Never logs API keys, prompts, names, emails, or account IDs.
 - **SLO:** **90% of agent schedule runs complete within 60 seconds** (measured production schedule `p50 = 5.53 s`, `p90 = 12.13 s`, `max = 14.96 s` across 10 production plans; `113/113` valid tool calls; measured production spend `$0.016340` total / `$0.001634` per plan against `$5.00` cap).
