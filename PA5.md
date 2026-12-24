@@ -12,7 +12,7 @@
 - **Service:** `ai-travel-planner` (`asia-southeast1`)
 - **Public HTTPS URL:** <https://ai-travel-planner-sd6hcqar5q-as.a.run.app> (project-numbered alias: <https://ai-travel-planner-811732902604.asia-southeast1.run.app>)
 - **Health endpoint:** `GET /health` → `200 {"status":"ok"}`
-- **Version endpoint:** `GET /version` → `200 {"commit":"<DEPLOYED_COMMIT_SHA>","service":"ai-travel-planner"}`. The final release verification records the exact returned SHA and confirms it equals the commit tagged `pa5`.
+- **Version endpoint:** `GET /version` → `200 {"commit":"61b2f2ed3ec717c705243dad1e20242109afe4da","service":"ai-travel-planner"}` on revision `ai-travel-planner-00022-nw4`. The returned SHA equals the commit tagged `pa5`.
 - **Role accounts verified live:** `demo-linh` (`member`), `demo-minh` (`member`, second account for groups & collaborative editing), `demo-an` (`business`), `demo-khoa` (`admin`). Full marking credentials and read-only observability instructions are in `ACCESS.md` (included in the submission zip, never committed to git).
 - **Evidence:** [`evidence/pa5/deployment/cloud-run-revision.md`](evidence/pa5/deployment/cloud-run-revision.md)
 

@@ -5,12 +5,12 @@
 - **Service:** `ai-travel-planner`
 - **Region:** `asia-southeast1`
 - **Public HTTPS URL:** `https://ai-travel-planner-sd6hcqar5q-as.a.run.app` (alias: `https://ai-travel-planner-811732902604.asia-southeast1.run.app`)
-- **Verified Commit SHA (pre-tag check):** `957d5b0b6be9ecf7722e7edd98b04d8d670f275e`
-- **Cloud Run revision (pre-tag check):** `ai-travel-planner-00020-k4z` (100% traffic)
-- **Artifact image:** `asia-southeast1-docker.pkg.dev/atp-travel-planner-14245/cloud-run-source-deploy/ai-travel-planner:957d5b0b6be9ecf7722e7edd98b04d8d670f275e`
+- **Verified Commit SHA (tagged `pa5`):** `61b2f2ed3ec717c705243dad1e20242109afe4da`
+- **Cloud Run revision:** `ai-travel-planner-00022-nw4` (100% traffic)
+- **Artifact image:** `asia-southeast1-docker.pkg.dev/atp-travel-planner-14245/cloud-run-source-deploy/ai-travel-planner:61b2f2ed3ec717c705243dad1e20242109afe4da`
 - **CI URL:** <https://github.com/thinhduyng/ai-travel-planner/actions/runs/51362318740>
-- **Deploy URL:** <https://github.com/thinhduyng/ai-travel-planner/actions/runs/51362580292>
-- **Verified at:** `2026-12-23T15:14:11Z` (`2026-12-23 22:14:11 +07:00`)
+- **Deploy URL:** <https://github.com/thinhduyng/ai-travel-planner/actions/runs/51477172200>
+- **Verified at:** `2026-12-24T00:58:12Z` (`2026-12-24 07:58:12 +07:00`)
 - **Verified by:** Automated check via `gcloud run services describe` + HTTPS `curl`
 
 ## Checks
@@ -19,9 +19,9 @@
 - **Deploy passed:** Yes (`.github/workflows/deploy.yml` builds with `--build-arg BUILD_COMMIT="${{ github.event.workflow_run.head_sha }}"`)
 - **HTTPS reachable:** Yes
 - **Health endpoint passed:** Yes (`GET /health` → `HTTP 200`, `{"status":"ok"}`)
-- **Version endpoint verified:** Yes (`GET /version` → `HTTP 200`, `{"commit":"957d5b0b6be9ecf7722e7edd98b04d8d670f275e","service":"ai-travel-planner"}`)
-- **Revision matches commit:** Yes (`957d5b0b6be9ecf7722e7edd98b04d8d670f275e`)
-- **Active traffic:** `100%` to `ai-travel-planner-00020-k4z`
+- **Version endpoint verified:** Yes (`GET /version` → `HTTP 200`, `{"commit":"61b2f2ed3ec717c705243dad1e20242109afe4da","service":"ai-travel-planner"}`)
+- **Revision matches commit:** Yes (`61b2f2ed3ec717c705243dad1e20242109afe4da`)
+- **Active traffic:** `100%` to `ai-travel-planner-00022-nw4`
 - **Role accounts verified live (`POST /v1/sessions` + `GET /v1/me`):**
   - `demo-linh` → `204` / `200`, `role: "member"`
   - `demo-minh` → `204` / `200`, `role: "member"`
@@ -45,4 +45,4 @@ curl -fsS https://ai-travel-planner-811732902604.asia-southeast1.run.app/version
 
 ## Notes
 
-- When the PA#5 finalization PR merges to `main`, `.github/workflows/deploy.yml` automatically deploys a new revision with `BUILD_COMMIT` set to the merged commit SHA, which is then tagged `pa5`.
+- The finalization PR merged as `61b2f2ed3ec717c705243dad1e20242109afe4da`. Deploy run `51477172200` created revision `ai-travel-planner-00022-nw4`, and tag `pa5` points to that same SHA.

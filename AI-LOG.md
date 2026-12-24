@@ -632,6 +632,14 @@
 - **Changed:** Verified live health/version and deterministic 2026 holiday responses, member login, optimistic concurrent edit conflict (one `200`, one `409`), problem reports, moment post like/comment, business promotion plus admin approval, and companion opt-in/report/block behavior. Filled the evidence index and ACCESS checklist and recorded the observed public-flow results.
 - **Rejected:** Treating the older `00013-p5h` agent-save study as final-release evidence, and exposing credentials, invitation tokens, or account identifiers in submitted evidence.
 
+## 2026-12-24: verify final PA5 release deployment and tag (PA#5)
+
+- **Tool:** Codex with GitHub Actions, Chrome DevTools MCP, and git
+- **Asked for:** Deploy the final release, verify `/version`, and tag the exact commit `pa5`.
+- **Kept:** The protected-branch PR workflow and deploy workflow’s source-SHA build argument.
+- **Changed:** Verified CI run `51477004033`, deploy run `51477172200`, Cloud Run revision `ai-travel-planner-00022-nw4`, live `/health`, and `/version` returning `61b2f2ed3ec717c705243dad1e20242109afe4da`. Moved remote tag `pa5` to that exact SHA and recorded the deployment evidence and tag time.
+- **Rejected:** Keeping the earlier `957d5b0` deployment and old `pa5` tag after the merged final release was deployed.
+
 ---
 
 # AI usage log — PA4 | AI Travel Planner
