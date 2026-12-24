@@ -106,7 +106,7 @@ No Product Owner cut decision is claimed. All ten parts of brief section 4 remai
 
 ## Walkthrough recording
 
-- **Video:** `<RECORD_AND_LINK_AFTER_PA5_TAG>` *(continuous recording <= 12 minutes on the public URL after tagging `pa5`, covering all 10 parts of Criterion 2 + one group agent run; tracked in [`evidence/pa5/video/video-link.md`](evidence/pa5/video/video-link.md))*
+- **Video:** [PA5 walkthrough recording](https://github.com/thinhduyng/ai-travel-planner/releases/download/pa5/screencast.mp4), duration `05:55`, recorded continuously on the tagged public deployment and attached to the `pa5` release. The exact walkthrough scope is tracked in [`evidence/pa5/video/video-link.md`](evidence/pa5/video/video-link.md).
 
 ## Evidence index
 

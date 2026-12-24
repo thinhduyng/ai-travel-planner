@@ -24,7 +24,7 @@
 | EVAL-001 | 4 | `../../docs/manual-vs-agent.md` | `2026-12-22 UTC` | `10 production pairs` | `verified` |
 | INC-001 | 5 | `postmortem/incident-evidence.md` | `2026-12-20 UTC` | `Gemini RPM incident` | `verified` |
 | LOG-001 | 6 | `../../AI-LOG.md` | `2026-12-24 +07:00` | `61b2f2e` | `verified` |
-| VID-001 | 2/3 | `video/video-link.md` | `pending recording` | `61b2f2e` | `recording link pending` |
+| VID-001 | 2/3 | `video/video-link.md` and [release asset](https://github.com/thinhduyng/ai-travel-planner/releases/download/pa5/screencast.mp4) | `2026-12-24 +07:00` | `61b2f2e / 05:55` | `verified` |
 
 ## Redaction check
 

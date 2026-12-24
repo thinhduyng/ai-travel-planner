@@ -640,6 +640,14 @@
 - **Changed:** Verified CI run `51477004033`, deploy run `51477172200`, Cloud Run revision `ai-travel-planner-00022-nw4`, live `/health`, and `/version` returning `61b2f2ed3ec717c705243dad1e20242109afe4da`. Moved remote tag `pa5` to that exact SHA and recorded the deployment evidence and tag time.
 - **Rejected:** Keeping the earlier `957d5b0` deployment and old `pa5` tag after the merged final release was deployed.
 
+## 2026-12-24: record and publish PA5 walkthrough video (PA#5)
+
+- **Tool:** Codex with Chrome DevTools MCP and GitHub Releases
+- **Asked for:** Record the final walkthrough before marking PA5 complete.
+- **Kept:** Continuous recording requirement, final tagged public URL, and secrets redaction.
+- **Changed:** Recorded a `05:55` continuous walkthrough on the tagged deployment, covering public exploration/place detail, group caps, agent candidates, schedule confirmation and save, companions opt-in, and run-linked reports. Attached `screencast.mp4` to the `pa5` release and updated the video evidence link, PA5 report, and evidence index.
+- **Rejected:** Leaving the video placeholder in place after the recording was captured and publicly attached to the release.
+
 ---
 
 # AI usage log — PA4 | AI Travel Planner
