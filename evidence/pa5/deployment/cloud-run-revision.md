@@ -8,7 +8,7 @@
 - **Verified Commit SHA (tagged `pa5`):** `61b2f2ed3ec717c705243dad1e20242109afe4da`
 - **Cloud Run revision:** `ai-travel-planner-00022-nw4` (100% traffic)
 - **Artifact image:** `asia-southeast1-docker.pkg.dev/atp-travel-planner-14245/cloud-run-source-deploy/ai-travel-planner:61b2f2ed3ec717c705243dad1e20242109afe4da`
-- **CI URL:** <https://github.com/thinhduyng/ai-travel-planner/actions/runs/51362318740>
+- **CI URL:** <https://github.com/thinhduyng/ai-travel-planner/actions/runs/51477004033>
 - **Deploy URL:** <https://github.com/thinhduyng/ai-travel-planner/actions/runs/51477172200>
 - **Verified at:** `2026-12-24T00:58:12Z` (`2026-12-24 07:58:12 +07:00`)
 - **Verified by:** Automated check via `gcloud run services describe` + HTTPS `curl`
