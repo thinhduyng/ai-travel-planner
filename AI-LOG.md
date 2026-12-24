@@ -616,6 +616,22 @@
 - **Changed:** Reset `evidence/pa5/deployment/cloud-run-revision.md` to explicit placeholders for the final deployed SHA, revision, image, health/version checks, runtime configuration, and CI/deploy results.
 - **Rejected:** Carrying forward the previous revision, artifact digest, URL, or tag claim because they do not identify the final release commit.
 
+## 2026-12-24: verify PA5 product evidence in Chrome (PA#5)
+
+- **Tool:** Codex with Chrome DevTools MCP
+- **Asked for:** Use the live browser to complete observable PA5 product evidence.
+- **Kept:** Existing evidence format and redaction requirements.
+- **Changed:** Verified public place detail and `/version`; verified authenticated profile interest save and persistence, then restored the account’s initial profile state; verified group cap display/editor and second-member invite join. Updated product evidence with the observed deployed SHA and limitations.
+- **Rejected:** Claiming the current deployed agent-save flow from the older Criterion 4 study revision; that flow remains documented against its actual historical revision.
+
+## 2026-12-24: complete PA5 public-flow checks and release preparation (PA#5)
+
+- **Tool:** Codex with Chrome DevTools MCP and local repository tools
+- **Asked for:** Complete weather/holiday, concurrent editing, reports, posts, companions, observability access, and final release evidence before recording.
+- **Kept:** Existing privacy redaction, opaque identifiers, and historical manual-vs-agent study boundaries.
+- **Changed:** Verified live health/version and deterministic 2026 holiday responses, member login, optimistic concurrent edit conflict (one `200`, one `409`), problem reports, moment post like/comment, business promotion plus admin approval, and companion opt-in/report/block behavior. Filled the evidence index and ACCESS checklist and recorded the observed public-flow results.
+- **Rejected:** Treating the older `00013-p5h` agent-save study as final-release evidence, and exposing credentials, invitation tokens, or account identifiers in submitted evidence.
+
 ---
 
 # AI usage log — PA4 | AI Travel Planner

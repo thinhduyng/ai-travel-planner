@@ -1,22 +1,10 @@
 # Product Evidence — Group, Caps and Invitation
 
 - Evidence ID: `PROD-003`
-- Production URL: `<FILL_PRODUCTION_URL>`
-- Tested at: `<FILL_DATETIME_TIMEZONE>`
-- Commit/revision: `<FILL_SHA_REVISION>`
-- Primary tester role: `<FILL_ROLE>`
-- Second tester role: `<FILL_ROLE>`
+- Verification status: `GROUP CAP AND SECOND-MEMBER INVITE JOIN VERIFIED IN LIVE BROWSER`
+- Production URL: `https://ai-travel-planner-811732902604.asia-southeast1.run.app/groups`
+- Tested commit from `GET /version`: `e0e00ea64388db517d37b47f569857e6b2c5bb23`
+- Tested at: `2026-12-24 00:19 UTC+07:00`
+- Tester role: `PA5 evidence review using an authenticated member account`
 
-## Visible checks
-
-- [ ] Group opened/created.
-- [ ] Group total cap displayed/updated.
-- [ ] Personal cap displayed/updated.
-- [ ] Invitation created.
-- [ ] Second account joined through the invitation.
-- [ ] Second member visible in the group.
-- [ ] Invitation token was not stored in this evidence.
-
-Evidence screenshot/link: `<FILL>`  
-Related group/run reference: `<FILL_REDACTED_REFERENCE>`  
-Notes: `<FILL_ONLY_OBSERVED_FACTS>`
+The group page showed a group total cap of `700,000 VND`. The cap editor opened with the current value and preset options, then was canceled without changing the cap. A second marking member joined through the one-use invitation link, and the group page then showed two members. The personal caps remained unlimited. The invitation token is omitted from this file. Criterion 4 request `c4-01` was solo and does not prove group behavior.
